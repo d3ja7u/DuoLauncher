@@ -183,7 +183,7 @@
     <string name="np_output_bluetooth">Bluetooth output</string>
     <string name="np_output_usb">USB audio</string>
     <string name="np_output_other">Other output</string>
-    <string name="now_playing_note">The capsule uses Notification Access to read the track and control playback; without it only system status shows.</string>
+    <string name="now_playing_note">The music capsule relies on Notification access to read the song title and control playback. Without it, only system status can be shown.</string>
     <string name="unknown_title">Unknown track</string>
     <string name="sec_status_bar">iOS-style Status Bar</string>
     <string name="status_time_signal">Show time and arc signal</string>
@@ -547,11 +547,9 @@
     <string name="letter_key_sys_block">This key is also assigned in the system shortcut settings (%1$s). The system intercepts the key before it reaches the launcher, so the setting here has no effect.</string>
     <string name="letter_key_sys_clear">Clear in system settings</string>
     <string name="letter_keys_sys_shadowed">Keys marked in orange are also bound in the system settings, so the launcher binding does not take effect</string>
-    <string name="grp_island">Dynamic Capsule</string>
-    <string name="grp_island_desc">Always visible at the top</string>
-    <string name="island_enable">Enable Dynamic Capsule</string>
-    <string name="island_enable_desc">Stays on top through the accessibility service and hides the home music capsule</string>
-    <string name="island_need_service">The capsule can only be shown while the accessibility service is running. Turn the service off and on again after an update</string>
+    <string name="grp_island">Music Capsule</string>
+    <string name="grp_island_desc">Show the capsule while music is playing</string>
+    <string name="island_need_service">The music capsule needs the accessibility service to show: after an in-place update the system does not reconnect it automatically — turn the service off and on again.</string>
     <string name="island_top">Top offset</string>
     <string name="island_width">Capsule width</string>
     <string name="island_height">Capsule height</string>
@@ -567,13 +565,6 @@
     <string name="island_call_incoming">Incoming call</string>
     <string name="island_call_active">On call</string>
     <string name="island_rec_recording">Recording</string>
-    <string name="island_call_screen">Hide the incoming call screen</string>
-    <string name="island_call_screen_desc">While enabled, calls are handled by the capsule only and the system call screen stays hidden</string>
-    <string name="island_call_screen_btn">Enable</string>
-    <string name="island_call_screen_on">Enabled</string>
-    <string name="island_call_screen_off">Not enabled</string>
-    <string name="island_call_screen_perm">Phone permission is required to answer calls on your behalf</string>
-    <string name="island_call_screen_perm_btn">Grant</string>
     <string name="island_call_perm">Phone permission is required to show the call status on the capsule</string>
     <string name="island_color">Capsule color</string>
     <string name="island_color_desc">Black / dark gray / white; text and spectrum adapt automatically</string>

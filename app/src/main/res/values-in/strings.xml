@@ -181,7 +181,7 @@
     <string name="np_output_bluetooth">Output Bluetooth</string>
     <string name="np_output_usb">Audio USB</string>
     <string name="np_output_other">Output lain</string>
-    <string name="now_playing_note">Kapsul memakai Akses Notifikasi untuk membaca lagu dan mengendalikan pemutaran; tanpa itu hanya status sistem yang tampil.</string>
+    <string name="now_playing_note">Kapsul Musik memerlukan akses notifikasi untuk membaca judul lagu dan mengendalikan pemutaran. Tanpa izin, hanya status sistem yang ditampilkan.</string>
     <string name="unknown_title">Lagu tidak dikenal</string>
     <string name="sec_status_bar">Bilah Status Gaya iOS</string>
     <string name="status_time_signal">Tampilkan jam dan sinyal melengkung</string>
@@ -531,11 +531,9 @@
     <string name="letter_key_sys_block">Tombol ini juga dipakai di pengaturan pintasan sistem (%1$s). Sistem menangkap tombol sebelum sampai ke launcher, jadi pengaturan di sini tidak berlaku.</string>
     <string name="letter_key_sys_clear">Hapus di pengaturan sistem</string>
     <string name="letter_keys_sys_shadowed">Tombol bertanda oranye juga terikat di pengaturan sistem, jadi ikatan di launcher tidak berlaku</string>
-    <string name="grp_island">Kapsul Dinamis</string>
-    <string name="grp_island_desc">Selalu terlihat di bagian atas</string>
-    <string name="island_enable">Aktifkan Kapsul Dinamis</string>
-    <string name="island_enable_desc">Tetap di atas lewat layanan aksesibilitas dan menyembunyikan kapsul musik di layar utama</string>
-    <string name="island_need_service">Kapsul hanya bisa ditampilkan saat layanan aksesibilitas berjalan. Matikan lalu nyalakan lagi layanannya setelah pembaruan</string>
+    <string name="grp_island">Kapsul Musik</string>
+    <string name="grp_island_desc">Tampilkan kapsul di atas saat musik diputar</string>
+    <string name="island_need_service">Kapsul Musik memerlukan layanan aksesibilitas untuk ditampilkan: setelah pembaruan di tempat, sistem tidak tersambung otomatis — matikan lalu hidupkan lagi layanannya.</string>
     <string name="island_top">Jarak dari atas</string>
     <string name="island_width">Lebar kapsul</string>
     <string name="island_height">Tinggi kapsul</string>
@@ -551,13 +549,6 @@
     <string name="island_call_incoming">Panggilan masuk</string>
     <string name="island_call_active">Sedang menelepon</string>
     <string name="island_rec_recording">Merekam</string>
-    <string name="island_call_screen">Sembunyikan layar panggilan masuk sistem</string>
-    <string name="island_call_screen_desc">Selama aktif, panggilan hanya ditangani kapsul dan layar panggilan sistem tetap tersembunyi</string>
-    <string name="island_call_screen_btn">Aktifkan</string>
-    <string name="island_call_screen_on">Aktif</string>
-    <string name="island_call_screen_off">Tidak aktif</string>
-    <string name="island_call_screen_perm">Izin telepon diperlukan untuk menjawab panggilan atas nama Anda</string>
-    <string name="island_call_screen_perm_btn">Beri izin</string>
     <string name="island_call_perm">Izin telepon diperlukan untuk menampilkan status panggilan di kapsul</string>
     <string name="island_color">Warna kapsul</string>
     <string name="island_color_desc">Hitam / abu-abu gelap / putih; teks dan spektrum menyesuaikan otomatis</string>

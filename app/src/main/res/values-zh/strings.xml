@@ -183,7 +183,7 @@
     <string name="np_output_bluetooth">蓝牙输出</string>
     <string name="np_output_usb">USB 音频</string>
     <string name="np_output_other">其它输出</string>
-    <string name="now_playing_note">灵动胶囊依赖「通知使用权」读取歌名与控制播放，未授予时只能显示系统状态。</string>
+    <string name="now_playing_note">音乐胶囊依赖「通知使用权」读取歌名与控制播放，未授予时只能显示系统状态。</string>
     <string name="unknown_title">未知曲目</string>
     <string name="sec_status_bar">iOS 风格状态栏</string>
     <string name="status_time_signal">显示时间与弧形信号</string>
@@ -542,11 +542,9 @@
     <string name="letter_key_sys_block">这个键在系统按键设置里也占了（%1$s）。系统会先把按键吞掉，这里的设置不会生效。</string>
     <string name="letter_key_sys_clear">去系统里清除</string>
     <string name="letter_keys_sys_shadowed">带橙色标记的键，系统里也绑了同一个键，桌面这条暂时不生效</string>
-    <string name="grp_island">灵动胶囊</string>
-    <string name="grp_island_desc">任意界面顶部显示</string>
-    <string name="island_enable">启用灵动胶囊</string>
-    <string name="island_enable_desc">无障碍服务常驻，任意界面显示；开启后桌面音乐胶囊自动隐藏</string>
-    <string name="island_need_service">灵动胶囊要靠无障碍服务才能显示：覆盖安装后系统不会自动重连，把服务关一下再打开即可</string>
+    <string name="grp_island">音乐胶囊</string>
+    <string name="grp_island_desc">有音乐在播时在顶部显示</string>
+    <string name="island_need_service">音乐胶囊要靠无障碍服务才能显示：覆盖安装后系统不会自动重连，把服务关一下再打开即可</string>
     <string name="island_top">顶部距离</string>
     <string name="island_width">胶囊宽度</string>
     <string name="island_height">胶囊高度</string>
@@ -562,13 +560,6 @@
     <string name="island_call_incoming">来电</string>
     <string name="island_call_active">通话中</string>
     <string name="island_rec_recording">正在录音</string>
-    <string name="island_call_screen">屏蔽系统来电界面</string>
-    <string name="island_call_screen_desc">开启后，来电只由灵动胶囊接管，系统自带的来电界面不再出现</string>
-    <string name="island_call_screen_btn">开启</string>
-    <string name="island_call_screen_on">已开启</string>
-    <string name="island_call_screen_off">未开启</string>
-    <string name="island_call_screen_perm">还需要「电话」权限才能替你接听来电</string>
-    <string name="island_call_screen_perm_btn">去授权</string>
     <string name="island_call_perm">开启「通话」后需要「电话」权限，才能在胶囊上显示来电与通话状态</string>
     <string name="island_color">胶囊颜色</string>
     <string name="island_color_desc">黑 / 深灰 / 白，文字与频谱自动反色</string>

@@ -183,7 +183,7 @@
     <string name="np_output_bluetooth">Bluetooth 出力</string>
     <string name="np_output_usb">USB オーディオ</string>
     <string name="np_output_other">その他の出力</string>
-    <string name="now_playing_note">カプセルは曲名の取得と再生操作に「通知へのアクセス」権限を使用します。未許可の場合はシステム状態のみ表示します。</string>
+    <string name="now_playing_note">ミュージックカプセルは「通知的使用」に依存して曲名取得と再生操作を行います。未許可の場合はシステム状態のみ表示できます。</string>
     <string name="unknown_title">不明な曲</string>
     <string name="sec_status_bar">iOS 風ステータスバー</string>
     <string name="status_time_signal">時刻と円弧シグナルを表示</string>
@@ -542,11 +542,9 @@
     <string name="letter_key_sys_block">このキーはシステムのショートカット設定でも使用中です（%1$s）。キーはランチャーに届く前にシステムが取得するため、ここの設定は反映されません。</string>
     <string name="letter_key_sys_clear">システム設定で解除</string>
     <string name="letter_keys_sys_shadowed">オレンジ印のキーはシステム側でも同じキーに割り当てがあるため、ランチャーの設定は反映されません</string>
-    <string name="grp_island">ダイナミックカプセル</string>
-    <string name="grp_island_desc">どの画面でも上部に表示</string>
-    <string name="island_enable">ダイナミックカプセルを有効にする</string>
-    <string name="island_enable_desc">ユーザー補助サービスで常駐表示し、ホームの音楽カプセルを隠します</string>
-    <string name="island_need_service">カプセルの表示にはユーザー補助サービスが必要です。更新後はサービスを一度オフにしてからオンにしてください</string>
+    <string name="grp_island">ミュージックカプセル</string>
+    <string name="grp_island_desc">音楽を再生している間だけ上部に表示</string>
+    <string name="island_need_service">ミュージックカプセルを表示するにはユーザー補助サービスが必要です。上書きインストール後、自動で再接続されないため、サービスを一度オフにしてからオンにしてください。</string>
     <string name="island_top">上部からの距離</string>
     <string name="island_width">カプセルの幅</string>
     <string name="island_height">カプセルの高さ</string>
@@ -562,13 +560,6 @@
     <string name="island_call_incoming">着信</string>
     <string name="island_call_active">通話中</string>
     <string name="island_rec_recording">録音中</string>
-    <string name="island_call_screen">着信画面の非表示</string>
-    <string name="island_call_screen_desc">有効にすると、着信はダイナミックカプセルだけで受け、システム側の着信画面は表示されません</string>
-    <string name="island_call_screen_btn">有効にする</string>
-    <string name="island_call_screen_on">有効</string>
-    <string name="island_call_screen_off">無効</string>
-    <string name="island_call_screen_perm">着信を代わって出 answering するには「電話」の権限が必要です</string>
-    <string name="island_call_screen_perm_btn">許可する</string>
     <string name="island_call_perm">「通話」を表示するには「電話」の権限が必要です</string>
     <string name="island_color">カプセルの色</string>
     <string name="island_color_desc">黒 / ダークグレー / 白、文字とスペクトラムは自動で反転</string>

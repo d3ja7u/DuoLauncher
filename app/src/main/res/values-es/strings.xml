@@ -181,7 +181,7 @@
     <string name="np_output_bluetooth">Salida Bluetooth</string>
     <string name="np_output_usb">Audio USB</string>
     <string name="np_output_other">Otra salida</string>
-    <string name="now_playing_note">La cápsula usa el acceso a notificaciones para leer la pista y controlar la reproducción; sin él solo se muestra el estado del sistema.</string>
+    <string name="now_playing_note">La cápsula de música necesita el acceso a las notificaciones para leer el título y controlar la reproducción. Sin permiso, solo se muestra el estado del sistema.</string>
     <string name="unknown_title">Pista desconocida</string>
     <string name="sec_status_bar">Barra de estado estilo iOS</string>
     <string name="status_time_signal">Mostrar la hora y el arco de señal</string>
@@ -531,11 +531,9 @@
     <string name="letter_key_sys_block">Esta tecla también está asignada en los ajustes de atajos del sistema (%1$s). El sistema intercepta la tecla antes de que llegue al launcher, así que lo configurado aquí no tiene efecto.</string>
     <string name="letter_key_sys_clear">Borrar en los ajustes del sistema</string>
     <string name="letter_keys_sys_shadowed">Las teclas marcadas en naranja también están asignadas en los ajustes del sistema, así que la asignación del launcher no tiene efecto</string>
-    <string name="grp_island">Cápsula dinámica</string>
-    <string name="grp_island_desc">Siempre visible arriba</string>
-    <string name="island_enable">Activar la cápsula dinámica</string>
-    <string name="island_enable_desc">Permanece arriba gracias al servicio de accesibilidad y oculta la cápsula de música del inicio</string>
-    <string name="island_need_service">La cápsula solo puede mostrarse mientras el servicio de accesibilidad esté activo. Desactiva y vuelve a activar el servicio tras una actualización</string>
+    <string name="grp_island">Cápsula de música</string>
+    <string name="grp_island_desc">Muestra la cápsula arriba mientras se reproduce música</string>
+    <string name="island_need_service">La cápsula de música necesita el servicio de accesibilidad para mostrarse: tras una actualización en el lugar, el sistema no se reconecta solo; apaga el servicio y vuelva a encenderlo.</string>
     <string name="island_top">Desplazamiento superior</string>
     <string name="island_width">Ancho de la cápsula</string>
     <string name="island_height">Alto de la cápsula</string>
@@ -551,13 +549,6 @@
     <string name="island_call_incoming">Llamada entrante</string>
     <string name="island_call_active">En llamada</string>
     <string name="island_rec_recording">Grabando</string>
-    <string name="island_call_screen">Ocultar la pantalla de llamada entrante</string>
-    <string name="island_call_screen_desc">Mientras está activada, las llamadas las gestiona solo la cápsula y la pantalla de llamada del sistema permanece oculta</string>
-    <string name="island_call_screen_btn">Activar</string>
-    <string name="island_call_screen_on">Activada</string>
-    <string name="island_call_screen_off">No activada</string>
-    <string name="island_call_screen_perm">Se necesita el permiso de teléfono para contestar llamadas en tu lugar</string>
-    <string name="island_call_screen_perm_btn">Conceder</string>
     <string name="island_call_perm">Se necesita el permiso de teléfono para mostrar el estado de la llamada en la cápsula</string>
     <string name="island_color">Color de la cápsula</string>
     <string name="island_color_desc">Negro / gris oscuro / blanco; el texto y el espectro se adaptan solos</string>

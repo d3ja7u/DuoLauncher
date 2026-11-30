@@ -187,7 +187,7 @@ private val SETTINGS_GROUPS = listOf(
     ),
     SettingsGroup(
         "g_island", R.string.grp_island, R.string.grp_island_desc,
-        Icons.Filled.Notifications, Color(0xFF5AC8FA)
+        Icons.Filled.MusicNote, Color(0xFF5AC8FA)
     ),
     SettingsGroup(
         "g_gesture", R.string.grp_gesture, R.string.grp_gesture_desc,
@@ -668,18 +668,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 SectionTitle(Lang.s(R.string.grp_island), dark)
                 GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
-                        SettingToggle(Lang.s(R.string.island_enable), Lang.s(R.string.island_enable_desc),
-                            DuoState.islandEnabled, dark) {
-                            DuoState.islandEnabled = it; DuoState.save()
-                            com.duolauncher.overlay.IslandOverlay.refresh()
-                            com.duolauncher.overlay.IslandTriggers.recompute()
-                        }
-                        // 胶囊内容只保留「音乐胶囊」一种：关掉它，有歌在播时胶囊也不再出现
+                        // 只剩一个总开关：胶囊的内容已经收敛成只有「音乐胶囊」一种，
+                        // 原来「启用灵动胶囊」+「显示内容」两层开关合并成这一个。
                         SettingToggle(Lang.s(R.string.island_t_music), Lang.s(R.string.island_music_capsule_desc),
-                            "music" in DuoState.islandTriggers, dark) {
-                            DuoState.islandTriggers =
-                                if (it) DuoState.islandTriggers + "music" else DuoState.islandTriggers - "music"
+                            DuoState.islandEnabled, dark) {
+                            DuoState.islandEnabled = it
                             DuoState.save()
+                            com.duolauncher.overlay.IslandOverlay.refresh()
                             com.duolauncher.overlay.IslandTriggers.recompute()
                         }
                         // 真实窗口状态：不显示时先看这一行，能直接分清「没挂窗」还是「没内容」

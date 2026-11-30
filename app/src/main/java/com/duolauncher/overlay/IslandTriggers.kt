@@ -14,7 +14,7 @@ import com.duolauncher.service.DuoLockService
 import com.duolauncher.service.DuoNotificationListener
 
 /**
- * 灵动胶囊的触发源。
+ * 音乐胶囊的触发源。
  *
  * 现在只剩「音乐胶囊」一种：胶囊只在真的有音乐在播时出现，
  * 其余类别（通知 / 低电量 / 充电 / 耳机 / 录音 / 录屏 / 静音 / 热点 / 免扰 / WiFi / VPN）
@@ -24,19 +24,6 @@ import com.duolauncher.service.DuoNotificationListener
  * 状态变化都汇到 [recompute]，由它决定要不要发布内容给覆盖层。
  */
 object IslandTriggers {
-
-    /**
-     * key 到名称资源，设置页按这个顺序渲染开关。
-     *
-     * 只留音乐这一项：胶囊的定位已经收敛成「音乐胶囊」，
-     * 其他类别既没人用，又要多注册一堆广播/回调白费电。
-     */
-    val ALL: List<Pair<String, Int>> = listOf(
-        "music" to com.duolauncher.R.string.island_t_music
-    )
-
-    /** ALL 里的全部 key（存档迁移时用来裁掉已下线的项） */
-    val ALL_KEYS: Set<String> = ALL.map { it.first }.toSet()
 
     private var ctx: Context? = null
     private var registered = false
@@ -48,6 +35,15 @@ object IslandTriggers {
      * 全屏时一律不显示，退出全屏自动回来。
      */
     @Volatile private var fullscreen = false
+
+    /**
+     * 调试用：强制「全屏」状态。
+     *
+     * 真实全屏靠状态栏 inset 判据（见 [detectFullscreen]），但那台机器上没有视频应用，
+     * 没法复现「进全屏 → 退出全屏」这条路径。这个标志给调试广播用：
+     * 设成 true 时 [detectFullscreen] 直接返回 true，探测循环也就不会把它改回去。
+     */
+    @Volatile private var forcedFullscreen: Boolean? = null
 
     private val audioHandler = Handler(Looper.getMainLooper())
 
@@ -76,7 +72,15 @@ object IslandTriggers {
     private val fullscreenRunnable = object : Runnable {
         override fun run() {
             var need = false
-            if (DuoState.islandEnabled && IslandState.current != null) {
+            // 探测条件用「音乐在不在播」，**不能**用 IslandState.current：
+            // 全屏时我们主动 publish(null) 把内容清掉了，current 会变成 null；
+            // 拿它当条件，探测链会自己把自己掐断——退出全屏后再没人触发 recompute，
+            // 胶囊就再也回不来（表现就是「从全屏退回来，胶囊不出现」）。
+            //
+            // 判据用 nowPlaying（音乐会话还在不在）而不是 current（胶囊有没有内容）：
+            // 前者不受「全屏时清空内容」影响，探测链才能一直活着。
+            // 已经在全屏态时更是必须继续探测——哪怕音乐这时停了，也得知道「退出了全屏」。
+            if (DuoState.islandEnabled && (DuoState.nowPlaying != null || fullscreen)) {
                 need = true
                 val now = detectFullscreen()
                 if (now != fullscreen) {
@@ -85,7 +89,10 @@ object IslandTriggers {
                     recompute()
                 }
             } else if (fullscreen) {
+                // 不在播了但之前判成过全屏：标志要复位，而且必须重算一次，
+                // 否则内容还停在「全屏时被清空」的状态上。
                 fullscreen = false
+                recompute()
             }
             // 没有内容的时候胶囊根本不显示，没必要盯全屏，放慢到 6 秒
             audioHandler.postDelayed(this, if (need) 1_500L else 6_000L)
@@ -138,7 +145,7 @@ object IslandTriggers {
                         "IslandDbg",
                         "dump enabled=${DuoState.islandEnabled} " +
                             "attached=${IslandOverlay.isAttached()} status=[${IslandOverlay.statusText()}] " +
-                            "content=${c?.key}/${c?.text} trig=${DuoState.islandTriggers}"
+                            "content=${c?.key}/${c?.text} fullscreen=$fullscreen"
                     )
                 }
             }
@@ -147,6 +154,48 @@ object IslandTriggers {
             } else {
                 @Suppress("DEPRECATION")
                 context.registerReceiver(r3, dbgDump)
+            }
+            // adb shell am broadcast -a com.duolauncher.action.ISLAND_FAKE_MEDIA
+            // 造一段假的「正在播放」，用来到没有播放器的机器上核对胶囊外观。
+            // adb shell am broadcast -a com.duolauncher.action.ISLAND_FAKE_MEDIA --ez stop true
+            // 传 stop=true 就把假播放撤掉（相当于「暂停」）。
+            val dbgFake = IntentFilter("com.duolauncher.action.ISLAND_FAKE_MEDIA")
+            val r4 = object : BroadcastReceiver() {
+                override fun onReceive(ctx2: Context?, intent: Intent?) {
+                    if (intent?.getBooleanExtra("stop", false) == true) {
+                        DuoState.nowPlaying = null
+                    } else {
+                        DuoState.nowPlaying = com.duolauncher.data.NowPlaying(
+                            "测试曲目", "测试歌手", null, "com.duolauncher.debug", null, true, "debug|1"
+                        )
+                    }
+                    recompute()
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(r4, dbgFake, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                context.registerReceiver(r4, dbgFake)
+            }
+            // adb shell am broadcast -a com.duolauncher.action.ISLAND_FAKE_FULLSCREEN --ez on true
+            // 强制进入/退出「全屏」状态，用来在没有视频应用的机器上核对
+            // 「全屏时收起胶囊、退出全屏后自动恢复」这条链路。
+            val dbgFs = IntentFilter("com.duolauncher.action.ISLAND_FAKE_FULLSCREEN")
+            val r5 = object : BroadcastReceiver() {
+                override fun onReceive(ctx2: Context?, intent: Intent?) {
+                    val on = intent?.getBooleanExtra("on", true) ?: true
+                    forcedFullscreen = if (intent?.hasExtra("release") == true) null else on
+                    android.util.Log.i("IslandTriggers", "fake fullscreen=$forcedFullscreen")
+                    // 让探测循环立刻走一遍：模拟「退出全屏」时全靠它把胶囊叫回来
+                    fullscreenRunnable.run()
+                }
+            }
+            if (Build.VERSION.SDK_INT >= 33) {
+                context.registerReceiver(r5, dbgFs, Context.RECEIVER_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                context.registerReceiver(r5, dbgFs)
             }
         }
 
@@ -180,6 +229,7 @@ object IslandTriggers {
      * 读不到就判「不全屏」：宁可多显示一次，也不能因为读不到就让胶囊永远不出现。
      */
     private fun detectFullscreen(): Boolean {
+        forcedFullscreen?.let { return it }
         if (DuoState.homeForeground) return false
         if (Build.VERSION.SDK_INT < 30) return false
         val svc = DuoLockService.current() ?: return false
@@ -221,11 +271,10 @@ object IslandTriggers {
             IslandState.publish(null)
             return
         }
-        val on = DuoState.islandTriggers
 
-        // 只有音乐一种内容：真的在播才上岛，其余情况胶囊整体消失
-        val content: IslandState.Content? = if ("music" in on && DuoState.nowPlaying != null) {
-            val np = DuoState.nowPlaying!!
+        // 唯一的内容：音乐真的在播才上岛，其余情况胶囊整体消失
+        val np = DuoState.nowPlaying
+        val content: IslandState.Content? = if (np != null) {
             IslandState.Content(
                 "music", np.title, np.artist,
                 { DuoNotificationListener.togglePlayPause() }, np.packageName, np.sessionActivity,

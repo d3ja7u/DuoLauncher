@@ -314,11 +314,17 @@ object DuoState {
     /** 是否显示右上角「正在播放」音乐胶囊 */
     var showNowPlaying by mutableStateOf(true)
 
-    // ── 全局灵动岛：无障碍服务常驻覆盖层，任意界面顶部中间显示 ──
+    // ── 音乐胶囊：无障碍服务常驻覆盖层，任意界面顶部中间显示 ──
     // 默认值照着齐老师那台 Titan 2 Elite 上调好的样子来：深灰胶囊、60% 不透明度、
     // 圆角 15、显示歌曲标题。
-    /** 总开关。开启后桌面原音乐胶囊隐藏，统一由灵动岛显示 */
+    /**
+     * 音乐胶囊总开关。
+     *
+     * 胶囊的内容已经收敛成只剩「音乐胶囊」一种，所以设置页里只留这一个开关：
+     * 关掉它 = 整个胶囊功能不启用（不等价于「有歌在播但不显示」）。
+     */
     var islandEnabled by mutableStateOf(true)
+    /** 长按胶囊弹出的播放面板位置：top = 贴顶，center = 居中（默认，不挡右上角状态），bottom = 靠底 */
     /** 与屏幕顶部的垂直距离（dp）。最小 0：负值会把胶囊顶出屏幕、底部被裁平 */
     var islandTopDp by mutableStateOf(10f)
     var islandWidthDp by mutableStateOf(180.5f)
@@ -350,15 +356,6 @@ object DuoState {
     @Volatile var recorderStartAt: Long = 0L
     /** 音乐胶囊里是否显示歌曲标题；关闭时只留封面与频谱 */
     var islandShowTitle by mutableStateOf(true)
-    /**
-     * 当前启用的触发项 key（见 IslandTriggers.ALL）。
-     *
-     * 触发项整体收敛成只剩「音乐胶囊」一种，设置页里不再有「显示内容」这一组开关，
-     * 这里保留字段只是为了存档兼容：老存档里的旧 key 会被迁移逻辑裁掉。
-     */
-    var islandTriggers by mutableStateOf(setOf("music"))
-    /** 触发项集合迁移版本：1 = 已补上充电/耳机/蓝牙/VPN；2 = 只留通知/音乐/低电量/充电/耳机；3 = 只留音乐 */
-    var islandTriggersVer by mutableStateOf(0)
     /** 长按胶囊弹出的播放面板位置：top = 贴顶，center = 居中（默认，不挡右上角状态），bottom = 靠底 */
     var playerPanelPosition by mutableStateOf("center")
     /** 播放面板是否显示「歌词」按钮（还需播放器提供 lyric 入口才会真正显示） */
@@ -573,7 +570,16 @@ object DuoState {
             sidebarGlass = o.optDouble("sbGlass", 1.2).toFloat().coerceIn(0.4f, 2.4f)
             sidebarAlign = o.optString("sbAlign", "center").let { if (it == "bottom") "bottom" else "center" }
             showNowPlaying = o.optBoolean("npOn", true)
-            islandEnabled = o.optBoolean("isleOn", false)
+            // 音乐胶囊合并成一个总开关了。老存档里是两层：
+            //   isleOn  = 胶囊总开关
+            //   isleTrig = 触发项集合（只有 "music" 在集合里，胶囊才会有内容）
+            // 新的开关代表「音乐胶囊」这一个功能，所以两层都满足才算开：
+            // 总开关关着 → 从来就没显示过；触发项里没有 music → 用户当时是特意关的。
+            val oldOn = o.optBoolean("isleOn", false)
+            val oldTrig = o.optJSONArray("isleTrig")?.let { arr ->
+                (0 until arr.length()).mapNotNull { idx -> arr.optString(idx).takeIf { s -> s.isNotBlank() } }.toSet()
+            }
+            islandEnabled = oldOn && (oldTrig == null || "music" in oldTrig)
             // 早期版本允许负值，把胶囊顶到屏幕外面，看起来就是「不显示 / 底部被裁平」。
             // 老存档里的负值一律归位到默认 6dp，之后只允许 0..120。
             islandTopDp = o.optDouble("isleTop", 6.0).toFloat().let { if (it < 0f) 6f else it.coerceIn(0f, 120f) }
@@ -589,30 +595,6 @@ object DuoState {
             islandTheme = o.optInt("isleTheme", 0).coerceIn(0, 2)
             islandAlpha = o.optDouble("isleAlpha", 1.0).toFloat().coerceIn(0.15f, 1f)
             islandShowTitle = o.optBoolean("isleTitle", false)
-            islandTriggers = o.optJSONArray("isleTrig")?.let { arr ->
-                (0 until arr.length()).mapNotNull { idx -> arr.optString(idx).takeIf { s -> s.isNotBlank() } }.toSet()
-            } ?: setOf("music")
-            // 触发项集合是一次性迁移：新版本加的项给老存档补上，
-            // 用户之后自己关掉就不再补（版本号只前进不后退）。
-            islandTriggersVer = o.optInt("isleTrigVer", 0)
-            if (islandTriggersVer < 1) {
-                islandTriggers = islandTriggers + setOf("charger", "headset", "bluetooth", "vpn")
-                islandTriggersVer = 1
-            }
-            if (islandTriggersVer < 2) {
-                // 2：功能选择只留通知/音乐/低电量/充电/耳机，
-                // 其余（通话、录音、录屏、蓝牙、VPN、铃声、热点、免扰、WiFi、人脸解锁）整体下线。
-                islandTriggers = islandTriggers
-                    .intersect(com.duolauncher.overlay.IslandTriggers.ALL_KEYS)
-                islandTriggersVer = 2
-            }
-            if (islandTriggersVer < 3) {
-                // 3：触发项整体收敛成只剩「音乐胶囊」。
-                // 直接置为 {music}：老存档里音乐可能是关着的，
-                // 而现在它是唯一触发项，关着就等于胶囊再也不出现。
-                islandTriggers = setOf("music")
-                islandTriggersVer = 3
-            }
             playerPanelPosition = o.optString("npPos", "center").let {
                 if (it == "top" || it == "bottom") it else "center"
             }
@@ -842,8 +824,6 @@ object DuoState {
             o.put("isleTheme", islandTheme)
             o.put("isleAlpha", islandAlpha.toDouble())
             o.put("isleTitle", islandShowTitle)
-            o.put("isleTrig", JSONArray(islandTriggers.toList()))
-            o.put("isleTrigVer", islandTriggersVer)
             o.put("npPos", playerPanelPosition)
             o.put("npLyric", showLyricButton)
             val favArr = JSONArray()
@@ -928,7 +908,9 @@ object DuoState {
         "smart", "left", "cutout", "glass", "dark", "hideStatus", "dots", "reverse",
         "dblSleep", "lockLayout", "gsPanels", "gsSearch", "iconScale", "sidebarIconScale", "sbGap",
         "homeCols", "homeRows", "autoNew", "sbGlass", "sbAlign",
-        "npOn", "npPos", "npLyric", "isleOn", "isleTop", "isleW", "isleH", "isleR", "isleTrig",
+        "npOn", "npPos", "npLyric", "isleOn", "isleTop", "isleW", "isleH", "isleR",
+        // "isleTrig" 是老版本的多触发项集合，已经并进 "isleOn"，重置时一并清掉
+        "isleTrig",
         "isleSide", "isleTheme", "isleAlpha", "isleTitle",
         "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
         "battNum", "stTime", "stBadge",
