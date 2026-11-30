@@ -779,7 +779,8 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier) {
                 } else {
                     drawSignalDots(cx, cy, k, inkColor, shade, off, status.level)
                 }
-                if (!status.wifi) drawNetLabel(measurer, netLabel, cx, cy, k, inkColor, shade)
+                // 耳机形态下制式文字会压在耳机图标/信号点上，只留图标 + 信号点
+                if (specialGlyph == 2 && !status.wifi) drawNetLabel(measurer, netLabel, cx, cy, k, inkColor, shade)
             } else if (status.wifi) {
                 drawWifiGlyph(cx, cy, k, inkColor, shade, off)
                 if (dualSim) {

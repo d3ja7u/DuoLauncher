@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
+import android.media.AudioPlaybackConfiguration
 import android.media.AudioManager
 import android.media.MediaMetadata
 import android.media.Rating
@@ -71,9 +73,25 @@ class DuoNotificationListener : NotificationListenerService() {
     /** 晚到封面的重试计数（按 artKey 归零，最多重试几次） */
     private var artRetryKey: String = ""
     private var artRetryCount: Int = 0
+    /**
+     * 连续多少次「活跃会话列表为空」。
+     *
+     * 部分 ROM（含 Titan 系列）在回到桌面的瞬间会把媒体通知收起，这时
+     * getActiveSessions 会短暂返回空表；若一次就清空 nowPlaying，
+     * 表现就是「一按 Home 胶囊就没了」。要连续空够几次才真正收起。
+     */
+    private var emptyMediaHits = 0
     /** 切歌后播放器的通知大图标常晚于元数据到达，延后再取一次封面 */
     private val artRefreshHandler = Handler(Looper.getMainLooper())
     private var artRefreshRunnable: Runnable? = null
+    /**
+     * 暂停后已经收起的会话。播放器（网易云 / YouTube Music 这类）退出界面后
+     * 媒体会话还会常驻一段时间、状态是 PAUSED/STOPPED，如果只看「会话在不在」，
+     * 灵动胶囊就会一直顶着一首没在播的歌。同一会话要重新开始播放才再次进岛。
+     */
+    private var pausedHiddenToken: Any? = null
+    /** 从「播放中」切到暂停时给几秒缓冲：切歌、短按暂停不闪一下 */
+    private var pauseHideRunnable: Runnable? = null
 
     // ── 音乐胶囊：监听系统媒体会话 ──
     private var mediaSessionManager: MediaSessionManager? = null
@@ -101,6 +119,8 @@ class DuoNotificationListener : NotificationListenerService() {
         // 音乐胶囊：连上后开始监听系统媒体会话
         initMedia()
         refreshMedia()
+        artRefreshHandler.removeCallbacks(mediaWatch)
+        artRefreshHandler.postDelayed(mediaWatch, MEDIA_WATCH_MS)
         // 服务未绑定期间用户点开过的应用，连上之后补做「已读」
         val pending = pendingDismiss.toList()
         pendingDismiss.clear()
@@ -116,10 +136,17 @@ class DuoNotificationListener : NotificationListenerService() {
             runCatching { it.removeOnActiveSessionsChangedListener(mediaListener) }
         }
         mediaRegistered = false
+        artRefreshHandler.removeCallbacks(mediaWatch)
+        cancelPauseHide()
+        pausedHiddenToken = null
         DuoState.nowPlaying = null
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        // 录屏识别：MediaProjection 的常驻通知标题
+        com.duolauncher.overlay.IslandTriggers.onNotificationPosted(
+            sbn.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE), true
+        )
         val n = sbn.notification
         // 音乐胶囊兜底：媒体播放类通知出现、但当前还没拿到活跃会话时，
         // 主动重拉一次（部分 ROM 的 onActiveSessionsChanged 收不到，仅靠回调会漏掉）
@@ -156,10 +183,15 @@ class DuoNotificationListener : NotificationListenerService() {
         if (entries[key] != count) {
             entries[key] = count
             publish()
+            // 只有「新通知真的进来」才弹一次通知胶囊，6 秒后退回时间电量
+            com.duolauncher.overlay.IslandTriggers.onNotificationArrived()
         }
     }
 
     private fun handleRemoved(sbn: StatusBarNotification) {
+        com.duolauncher.overlay.IslandTriggers.onNotificationPosted(
+            sbn.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE), false
+        )
         val key = keyOf(sbn)
         val had = entries.remove(key) != null
         // 通知真的从通知栏消失了，已读标记也撤掉：下次再发就是一条新通知
@@ -315,12 +347,32 @@ class DuoNotificationListener : NotificationListenerService() {
             ?: controllers.firstOrNull { hasMeta(it) }
 
         if (chosen == null) {
+            // 会话列表可能只是抖了一下：回桌面 / 锁屏 / 播放器短暂刷新时，
+            // 系统给的活跃会话表会瞬时为空。旧会话还能报出「在播 / 有曲目」就继续用它，
+            // 否则一次空表就把胶囊（和灵动岛）收掉，看起来就是「一按 Home 就消失」。
+            val keep = activeController?.let { c ->
+                runCatching {
+                    val st = c.playbackState
+                    if (st != null && (isActiveState(st.state) || hasMeta(c))) c else null
+                }.getOrNull()
+            }
+            if (keep != null) {
+                emptyMediaHits = 0
+                // 用旧会话重新对齐一次元数据（歌名/封面/播放态），不改变会话对象
+                handleMedia(listOf(keep), forceArt)
+                return
+            }
+            // 连续空够 3 次才认定会话真的没了（含着上面的抖动兜底）
+            if (++emptyMediaHits < 3) return
+            emptyMediaHits = 0
             // 会话彻底消失（应用不在后台了）才收起胶囊
             activeController?.unregisterCallback(controllerCb)
             activeController = null
             DuoState.nowPlaying = null
+            com.duolauncher.overlay.IslandTriggers.onNotificationStateChanged()
             return
         }
+        emptyMediaHits = 0
         if (activeController == null || activeController?.sessionToken != chosen.sessionToken) {
             activeController?.unregisterCallback(controllerCb)
             activeController = chosen
@@ -338,7 +390,32 @@ class DuoNotificationListener : NotificationListenerService() {
             PlaybackState.STATE_STOPPED,
             PlaybackState.STATE_NONE,
             PlaybackState.STATE_ERROR -> false
+            // 网易云这类会话根本不报 playbackState（state=null），元数据却一直在。
+            // 以前把「未知」当成「在播」，退出播放器后胶囊就一直顶着一首没在播的歌。
+            // 这种情况改问系统：当前有没有音频真的在输出。
+            null -> isMusicAudiblyPlaying()
             else -> true
+        }
+        // 会话还在、但根本没在播：不进岛。
+        // 网易云 / YouTube Music 这类退出界面后媒体会话会常驻好一阵（状态 PAUSED / STOPPED），
+        // 光看「会话在不在」就会一直顶着一首没在播的歌。从「播放中」刚暂停时给 8 秒缓冲
+        // （切歌、短按暂停不闪），之后收起；同一会话要重新播放才再进岛。
+        if (!playing) {
+            val token = chosen.sessionToken
+            if (pausedHiddenToken == token) {
+                hideMusic()
+                return
+            }
+            val showing = DuoState.nowPlaying?.packageName == pkg
+            if (!showing) {
+                pausedHiddenToken = token
+                hideMusic()
+                return
+            }
+            schedulePauseHide(token)
+        } else {
+            pausedHiddenToken = null
+            cancelPauseHide()
         }
         // 封面身份必须包含专辑和封面 URI：同一首歌在不同专辑里封面不同；
         // 很多播放器先给歌名、封面 URI 晚一拍才到，旧逻辑只比歌名就把后到的封面挡掉了。
@@ -360,6 +437,80 @@ class DuoNotificationListener : NotificationListenerService() {
         val art: Bitmap? = artFor(meta, pkg, newArtKey, forceArt) ?: cur?.art
         if (metaSame && art === cur?.art) return
         DuoState.nowPlaying = NowPlaying(title, artist, art, pkg, act, playing, newArtKey)
+        com.duolauncher.overlay.IslandTriggers.onNotificationStateChanged()
+    }
+
+    /**
+     * 系统层面是否真有音乐在输出。
+     *
+     * 不能只看 `AudioManager.isMusicActive`：部分 ROM 把「已暂停」也算 active，
+     * 网易云这类又根本不发 playbackState 回调。这里直接查系统的播放配置，
+     * 只有 usage=MEDIA 且 playerState=STARTED 才算真的在播。
+     */
+    private fun isMusicAudiblyPlaying(): Boolean = runCatching {
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.activePlaybackConfigurations.any { c ->
+            c.audioAttributes.usage == AudioAttributes.USAGE_MEDIA && playerStarted(c)
+        }
+    }.getOrDefault(false)
+
+    /**
+     * `AudioPlaybackConfiguration.getPlayerState()` 在部分 SDK 里没进公开 API，
+     * 直接反射拿；PLAYER_STATE_STARTED 的稳定值就是 2（IDLE=1 / PAUSED=3 / STOPPED=4）。
+     */
+    private fun playerStarted(c: AudioPlaybackConfiguration): Boolean = runCatching {
+        val m = c.javaClass.getMethod("getPlayerState")
+        (m.invoke(c) as Int) == 2
+    }.getOrDefault(false)
+
+    /**
+     * 看门狗：有些播放器（网易云）报不出 playbackState、暂停时也不发任何回调，
+     * 靠事件驱动永远发现不了「已经停了」。每 3 秒对一次系统音频状态，
+     * 停了就交给 [handleMedia] 走「暂停 → 收起」那条路。
+     */
+    private val mediaWatch = object : Runnable {
+        override fun run() {
+            val ctrl = activeController
+            if (ctrl != null) {
+                val st = runCatching { ctrl.playbackState?.state }.getOrNull()
+                // 只处理「报不出状态」的会话；能报状态的靠系统回调就够了
+                if (st == null) {
+                    val sysPlaying = isMusicAudiblyPlaying()
+                    // 系统里真的在响（恢复播放），或岛上正挂着音乐（需要收掉）时才重新判定
+                    if (sysPlaying || DuoState.nowPlaying != null) handleMedia(listOf(ctrl))
+                }
+            }
+            artRefreshHandler.postDelayed(this, MEDIA_WATCH_MS)
+        }
+    }
+
+    /** 暂停缓冲到点，或已经被判定「没在播」时，把音乐内容从岛上收掉 */
+    private fun hideMusic() {
+        cancelPauseHide()
+        if (DuoState.nowPlaying != null) {
+            DuoState.nowPlaying = null
+            com.duolauncher.overlay.IslandTriggers.onNotificationStateChanged()
+        }
+    }
+
+    /** 从头播到暂停时给 8 秒缓冲，避免切歌 / 短按暂停闪一下 */
+    private fun schedulePauseHide(token: Any) {
+        if (pauseHideRunnable != null) return
+        val r = Runnable {
+            pauseHideRunnable = null
+            val np = DuoState.nowPlaying
+            if (np != null && !np.playing) {
+                pausedHiddenToken = token
+                hideMusic()
+            }
+        }
+        pauseHideRunnable = r
+        artRefreshHandler.postDelayed(r, PAUSE_HIDE_MS)
+    }
+
+    private fun cancelPauseHide() {
+        pauseHideRunnable?.let { artRefreshHandler.removeCallbacks(it) }
+        pauseHideRunnable = null
     }
 
     /**
@@ -440,6 +591,8 @@ class DuoNotificationListener : NotificationListenerService() {
             agg[pkg] = (agg[pkg] ?: 0) + v
         }
         DuoState.setNotifCounts(agg)
+        // 灵动岛的通知计数 / 媒体状态都从这里刷新
+        com.duolauncher.overlay.IslandTriggers.onNotificationStateChanged()
     }
 
     /** 是否算「未读消息」。常驻 / 前台服务 / 媒体控制类通知不产生角标 */
@@ -512,6 +665,10 @@ class DuoNotificationListener : NotificationListenerService() {
     }
 
     companion object {
+        /** 从播放切到暂停后，音乐内容在岛上多留多久再收起 */
+        private const val PAUSE_HIDE_MS = 8_000L
+        /** 系统音频状态轮询间隔 */
+        private const val MEDIA_WATCH_MS = 3_000L
         /** 还没有封面时，同一首最多补几次 */
         private const val ART_RETRY_LIMIT = 4
         /** 已有封面后，再补几次（等晚到的高清图） */
@@ -569,6 +726,18 @@ class DuoNotificationListener : NotificationListenerService() {
             runCatching {
                 requestRebind(ComponentName(ctx, DuoNotificationListener::class.java))
             }
+        }
+
+        /**
+         * 回到桌面时对齐一次媒体会话。
+         *
+         * 切换前后台是媒体通知 / 活跃会话最容易「闪一下」的时刻：
+         * 这里主动重拉一遍，配合 [handleMedia] 里的抖动兜底，胶囊不会因为一次空表就消失。
+         */
+        fun refreshFromHome() {
+            val cur = instance ?: return
+            if (!cur.mediaRegistered) return
+            runCatching { cur.refreshMedia() }
         }
 
         /** 打开应用后清角标：内部计数和对外状态一起清，否则下条通知会把旧数字带回来 */

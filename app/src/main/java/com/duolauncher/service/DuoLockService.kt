@@ -85,6 +85,18 @@ class DuoLockService : AccessibilityService() {
         instance = this
         // 覆盖安装后服务会稍晚才连上；连上就立刻装好包过滤监听
         applyCaptureConfig()
+        // 灵动岛挂在这个无障碍服务上：TYPE_ACCESSIBILITY_OVERLAY 不需要额外悬浮窗授权，
+        // 服务断开时覆盖层也会被系统一起收掉
+        com.duolauncher.overlay.IslandOverlay.ensure(this)
+        com.duolauncher.overlay.IslandTriggers.start(this)
+        // 进程刚起来时 DuoState 的存档可能还没落定，ensure 会看到默认的「关」而跳过挂窗。
+        // 稍后再对齐一次，避免用户明明开着灵动岛、重启后却要进设置里拨一下开关才出现。
+        // 用独立 Handler：captureHandler 会被 cancelChains() 一次性清掉所有延时任务，
+        // 服务刚连上时系统可能紧接着走一次 unbind，那条对齐任务就没了。
+        Handler(Looper.getMainLooper()).postDelayed({
+            com.duolauncher.overlay.IslandOverlay.refresh()
+            com.duolauncher.overlay.IslandTriggers.recompute()
+        }, 800L)
     }
 
     /**
@@ -536,6 +548,8 @@ class DuoLockService : AccessibilityService() {
     override fun onDestroy() {
         if (instance === this) instance = null
         cancelChains()
+        com.duolauncher.overlay.IslandTriggers.stop()
+        com.duolauncher.overlay.IslandOverlay.remove()
         super.onDestroy()
     }
 
@@ -580,6 +594,15 @@ class DuoLockService : AccessibilityService() {
          * 记进 Crashed services 且不再自动重连，此时设置里仍显示「已开启」，但这里是 null。
          */
         fun isConnected(): Boolean = instance != null
+
+        /** 灵动岛补挂窗口时要拿到服务实例（只有服务进程能添加无障碍覆盖层） */
+        fun current(): DuoLockService? = instance
+
+        /** 灵动岛显示通知数量时，点一下拉下通知栏 */
+        fun expandNotifications() {
+            val s = instance ?: return
+            runCatching { s.performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS) }
+        }
 
         /** 旧名，等价于 [isConnected] */
         fun isRunning(): Boolean = isConnected()

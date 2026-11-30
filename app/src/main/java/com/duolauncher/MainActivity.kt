@@ -181,6 +181,9 @@ class MainActivity : ComponentActivity() {
         }
         // 从系统「通知使用权」授权页返回、或监听服务被回收后回到桌面，都重新对齐一次角标
         runCatching { com.duolauncher.service.DuoNotificationListener.ensureBound(this) }
+        // 灵动岛：切前后台时媒体会话最容易抖，回桌面主动对齐一次，胶囊不会因此消失
+        runCatching { com.duolauncher.service.DuoNotificationListener.refreshFromHome() }
+        runCatching { com.duolauncher.overlay.IslandTriggers.recompute() }
         // 匿名统计：只有已确认告知且开关打开才会联网，内部有 24 小时心跳节流
         InstallStats.reportIfAllowed(this)
         // 自动检查更新：回到桌面就查一次（间隔可设 12/24/48/72 小时），不必先进设置页。

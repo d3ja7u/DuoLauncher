@@ -290,8 +290,13 @@ object DuoState {
     var gestureSearch by mutableStateOf(true)       // 桌面最左页右滑打开搜索
     var iconScale by mutableStateOf(1.0f)            // 主屏图标大小
     var sidebarIconScale by mutableStateOf(0.82f)   // 侧边栏图标相对主屏更小（参考 iPhone Duo）
-    /** 侧边栏图标之间的纵向间距（dp）。数量多时按需自动收窄，绝不重叠 */
-    var sidebarGapDp by mutableStateOf(9f)
+    /**
+     * 侧边栏图标之间的纵向间距（dp）。数量多时按需自动收窄，绝不重叠。
+     *
+     * 默认 15dp 对应当前图标尺寸（54 × 0.82 ≈ 44dp）的约 1/3，也就是 iPhone Duo 实机上
+     * 那条竖排托盘的比例（图标:间距 ≈ 106:36 px）；旧的 9dp 只有 1/5，整条挤成一根。
+     */
+    var sidebarGapDp by mutableStateOf(15f)
     /** 主屏图标每行列数：手机 4–5、平板 6–7 */
     var homeColumns by mutableStateOf(4)
     /** 主屏图标每页行数：手机 5–6、平板可更多；每页容量 = 列数 × 行数 */
@@ -308,6 +313,43 @@ object DuoState {
     var sidebarAlign by mutableStateOf("center")
     /** 是否显示右上角「正在播放」音乐胶囊 */
     var showNowPlaying by mutableStateOf(true)
+
+    // ── 全局灵动岛：无障碍服务常驻覆盖层，任意界面顶部中间显示 ──
+    /** 总开关。开启后桌面原音乐胶囊隐藏，统一由灵动岛显示 */
+    var islandEnabled by mutableStateOf(false)
+    /** 常驻显示：没有任何事件时也挂一枚小胶囊（时间 + 电量），关掉则只在事件发生时出现 */
+    var islandAlwaysOn by mutableStateOf(true)
+    /** 与屏幕顶部的垂直距离（dp）。最小 0：负值会把胶囊顶出屏幕、底部被裁平 */
+    var islandTopDp by mutableStateOf(6f)
+    var islandWidthDp by mutableStateOf(180f)
+    var islandHeightDp by mutableStateOf(38f)
+    /** 圆角半径（dp）；等于高度一半时是胶囊 */
+    var islandRadiusDp by mutableStateOf(19f)
+    /** 有挖孔模式：中间给前摄留空，内容拆成左右两段；关闭时是音符与文字相连的一整块 */
+    var islandPunchHole by mutableStateOf(false)
+    /** 有挖孔模式中间预留的宽度（dp），按前摄孔径调 */
+    var islandPunchWidthDp by mutableStateOf(44f)
+    /**
+     * 展开弹窗的左右留白（dp，左右对称）。挖孔在左侧的机型靠它把封面推到挖孔右边；
+     * 有挖孔模式下会自动再抬到「预留宽度 + 12」，保证不小于孔径。
+     */
+    var islandSidePadDp by mutableStateOf(16f)
+    /**
+     * 展开弹窗的圆角（dp）。0 = 跟随屏幕圆角（读系统 RoundedCorner）：
+     * 弹窗自己一圈小圆角跟屏幕边缘的弧度对不上，看着像贴了两层皮。
+     */
+    var islandCardRadiusDp by mutableStateOf(0f)
+    /** 胶囊配色：0 = 黑、1 = 深灰、2 = 白；文字与频谱按底色自动反色 */
+    var islandTheme by mutableStateOf(0)
+    /** 胶囊背景不透明度（0.15..1） */
+    var islandAlpha by mutableStateOf(1f)
+    /** 音乐胶囊里是否显示歌曲标题；关闭时只留封面与频谱 */
+    var islandShowTitle by mutableStateOf(false)
+    /** 当前启用的触发项 key（见 IslandTriggers.ALL），空集合表示任何状态都不显示 */
+    var islandTriggers by mutableStateOf(setOf(
+        "notification", "call", "music", "recorder", "screenrecord",
+        "battery", "ringer", "hotspot", "dnd", "wifi"
+    ))
     /** 长按胶囊弹出的播放面板位置：top = 贴顶，center = 居中（默认，不挡右上角状态），bottom = 靠底 */
     var playerPanelPosition by mutableStateOf("center")
     /** 播放面板是否显示「歌词」按钮（还需播放器提供 lyric 入口才会真正显示） */
@@ -427,7 +469,10 @@ object DuoState {
                 ?.let { a -> (0 until a.length()).mapNotNull { FolderItem.decode(a.optString(it)) } } ?: emptyList())
             iconPack = o.optString("iconPack", "")
             sidebarIconScale = o.optDouble("sidebarIconScale", 0.82).toFloat()
-            sidebarGapDp = o.optDouble("sbGap", 9.0).toFloat().coerceIn(0f, 24f)
+            // v2（2026-11-28）：默认间距 9dp → 15dp，按 iPhone Duo 实机的托盘比例。
+            // 老存档一律切到新默认（9dp 正是这次要改掉的那个旧默认值），升级后不用手动调。
+            sidebarGapDp = if (o.optInt("sbGapVer", 0) < 2) 15f
+            else o.optDouble("sbGap", 15.0).toFloat().coerceIn(0f, 40f)
             categoryOverride.clear()
             o.optJSONObject("cats")?.let { obj ->
                 obj.keys().forEach { k -> categoryOverride[k] = obj.optString(k) }
@@ -519,6 +564,27 @@ object DuoState {
             sidebarGlass = o.optDouble("sbGlass", 1.2).toFloat().coerceIn(0.4f, 2.4f)
             sidebarAlign = o.optString("sbAlign", "center").let { if (it == "bottom") "bottom" else "center" }
             showNowPlaying = o.optBoolean("npOn", true)
+            islandEnabled = o.optBoolean("isleOn", false)
+            islandAlwaysOn = o.optBoolean("isleAlways", true)
+            // 早期版本允许负值，把胶囊顶到屏幕外面，看起来就是「不显示 / 底部被裁平」。
+            // 老存档里的负值一律归位到默认 6dp，之后只允许 0..120。
+            islandTopDp = o.optDouble("isleTop", 6.0).toFloat().let { if (it < 0f) 6f else it.coerceIn(0f, 120f) }
+            islandWidthDp = o.optDouble("isleW", 180.0).toFloat().coerceIn(80f, 280f)
+            islandHeightDp = o.optDouble("isleH", 38.0).toFloat().coerceIn(24f, 72f)
+            islandRadiusDp = o.optDouble("isleR", 19.0).toFloat().coerceIn(4f, 36f)
+            islandPunchHole = o.optBoolean("islePunch", false)
+            islandPunchWidthDp = o.optDouble("islePW", 44.0).toFloat().coerceIn(16f, 110f)
+            islandSidePadDp = o.optDouble("isleSide", 16.0).toFloat().let { if (it == 28f) 16f else it }.coerceIn(0f, 40f)
+            islandCardRadiusDp = o.optDouble("isleCardR", 0.0).toFloat().coerceIn(0f, 48f)
+            islandTheme = o.optInt("isleTheme", 0).coerceIn(0, 2)
+            islandAlpha = o.optDouble("isleAlpha", 1.0).toFloat().coerceIn(0.15f, 1f)
+            islandShowTitle = o.optBoolean("isleTitle", false)
+            islandTriggers = o.optJSONArray("isleTrig")?.let { arr ->
+                (0 until arr.length()).mapNotNull { idx -> arr.optString(idx).takeIf { s -> s.isNotBlank() } }.toSet()
+            } ?: setOf(
+                "notification", "call", "music", "recorder", "screenrecord",
+                "battery", "ringer", "hotspot", "dnd", "wifi"
+            )
             playerPanelPosition = o.optString("npPos", "center").let {
                 if (it == "top" || it == "bottom") it else "center"
             }
@@ -692,6 +758,7 @@ object DuoState {
             o.put("iconPack", iconPack)
             o.put("sidebarIconScale", sidebarIconScale.toDouble())
             o.put("sbGap", sidebarGapDp.toDouble())
+            o.put("sbGapVer", 2)
             val cats = JSONObject(); categoryOverride.forEach { (k, v) -> cats.put(k, v) }
             o.put("cats", cats)
             o.put("userCats", JSONArray(customCategories.map { it.encode() }))
@@ -736,6 +803,20 @@ object DuoState {
             o.put("sbGlass", sidebarGlass.toDouble())
             o.put("sbAlign", sidebarAlign)
             o.put("npOn", showNowPlaying)
+            o.put("isleOn", islandEnabled)
+            o.put("isleAlways", islandAlwaysOn)
+            o.put("isleTop", islandTopDp.toDouble())
+            o.put("isleW", islandWidthDp.toDouble())
+            o.put("isleH", islandHeightDp.toDouble())
+            o.put("isleR", islandRadiusDp.toDouble())
+            o.put("islePunch", islandPunchHole)
+            o.put("islePW", islandPunchWidthDp.toDouble())
+            o.put("isleSide", islandSidePadDp.toDouble())
+            o.put("isleCardR", islandCardRadiusDp.toDouble())
+            o.put("isleTheme", islandTheme)
+            o.put("isleAlpha", islandAlpha.toDouble())
+            o.put("isleTitle", islandShowTitle)
+            o.put("isleTrig", JSONArray(islandTriggers.toList()))
             o.put("npPos", playerPanelPosition)
             o.put("npLyric", showLyricButton)
             val favArr = JSONArray()
@@ -820,7 +901,8 @@ object DuoState {
         "smart", "left", "cutout", "glass", "dark", "hideStatus", "dots", "reverse",
         "dblSleep", "lockLayout", "gsPanels", "gsSearch", "iconScale", "sidebarIconScale", "sbGap",
         "homeCols", "homeRows", "autoNew", "sbGlass", "sbAlign",
-        "npOn", "npPos", "npLyric",
+        "npOn", "npPos", "npLyric", "isleOn", "isleTop", "isleW", "isleH", "isleR", "isleTrig",
+        "islePunch", "islePW", "isleSide", "isleTheme", "isleAlpha", "isleTitle",
         "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
         "battNum", "stTime", "stBadge",
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉

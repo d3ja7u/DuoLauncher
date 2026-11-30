@@ -10,7 +10,8 @@ import java.util.Locale
 /**
  * 应用内语言。
  *
- * - 不指定时完全交给系统：values/（中文）、values-en/、values-ja/ 由资源系统按设备语言自动匹配。
+ * - 不指定时完全交给系统：values/ 是英文兜底，其它语言在 values-xx/ 里，由资源系统按设备语言匹配；
+ *   系统语言没有对应资源时按 Android 规则回退到 values/，也就是英文。
  * - 在设置里手动指定后，用 createConfigurationContext 给 Application / Activity 套一层 Locale，
  *   再 recreate() 重建界面。比 AppCompatDelegate 少一个依赖，minSdk 28 也能用。
  * - [s] 是普通函数，在 Composable、onClick lambda、Service、工具类中都能直接取到当前语言的文案。
@@ -21,8 +22,16 @@ object Lang {
     const val ZH = "zh"
     const val EN = "en"
     const val JA = "ja"
+    const val KO = "ko"
+    const val FR = "fr"
+    const val DE = "de"
+    const val ES = "es"
+    const val RU = "ru"
+    const val PT = "pt"
+    const val IT = "it"
 
-    /** 与设置页单选顺序一致，也是 string-array language_options 的顺序 */
+    /** 与设置页语言列表的顺序一致 */
+    /** 与 values-xx 目录一一对应；未收录的语言由资源系统回退到 values/（英文） */
     val CHOICES = listOf(SYSTEM, ZH, EN, JA)
 
     private const val PREF = "duo_prefs_v1"
@@ -74,32 +83,30 @@ object Lang {
      */
     fun wrap(base: Context): Context {
         val tag = get(base)
-        if (tag == SYSTEM) {
-            // 只内置了中 / 英 / 日三套文案，values/ 是中文，所以系统遇到其他语言
-            // 会回退到默认的中文。产品口径是「三语之外回退英文」：跟随系统时
-            // 若系统（或按应用指定的）语言不在这三种里，就包一层英文 Configuration，
-            // 让资源系统去取 values-en/。中文 / 英文 / 日文仍原样交给系统匹配。
-            val sys = base.resources.configuration.locales[0]?.language.orEmpty()
-            if (sys == "zh" || sys == "en" || sys == "ja") return base
-            return runCatching {
-                val cfg = Configuration(base.resources.configuration)
-                cfg.setLocale(Locale.ENGLISH)
-                cfg.setLayoutDirection(Locale.ENGLISH)
-                base.createConfigurationContext(cfg)
-            }.getOrDefault(base)
-        }
+        // 跟随系统：直接放行。values/ 是英文，系统语言没有对应资源时自动回退英文
+        if (tag == SYSTEM) return base
         return runCatching {
-            val locale = when (tag) {
-                ZH -> Locale.SIMPLIFIED_CHINESE
-                EN -> Locale.ENGLISH
-                JA -> Locale.JAPANESE
-                else -> return base
-            }
+            val locale = localeOf(tag) ?: return base
             val cfg = Configuration(base.resources.configuration)
             cfg.setLocale(locale)
             cfg.setLayoutDirection(locale)
             base.createConfigurationContext(cfg)
         }.getOrDefault(base)
+    }
+
+    /** tag → Locale；未收录的语言返回 null（交给系统） */
+    fun localeOf(tag: String): Locale? = when (tag) {
+        ZH -> Locale.SIMPLIFIED_CHINESE
+        EN -> Locale.ENGLISH
+        JA -> Locale.JAPANESE
+        KO -> Locale.KOREAN
+        FR -> Locale.FRENCH
+        DE -> Locale.GERMAN
+        ES -> Locale("es", "ES")
+        RU -> Locale("ru", "RU")
+        PT -> Locale("pt", "BR")
+        IT -> Locale.ITALIAN
+        else -> null
     }
 
     /** 最终生效的语言：跟随系统时按当前资源 locale 推断 */
@@ -111,15 +118,18 @@ object Lang {
             return when (sys) {
                 "zh" -> ZH
                 "ja" -> JA
+                "ko" -> KO
+                "fr" -> FR
+                "de" -> DE
+                "es" -> ES
+                "ru" -> RU
+                "pt" -> PT
+                "it" -> IT
                 else -> EN
             }
         }
 
-    fun locale(): Locale = when (tag) {
-        ZH -> Locale.SIMPLIFIED_CHINESE
-        JA -> Locale.JAPANESE
-        else -> Locale.ENGLISH
-    }
+    fun locale(): Locale = localeOf(tag) ?: Locale.ENGLISH
 
     /** 小组件里的长日期格式，按语言换写法 */
     fun datePattern(): String = when (tag) {

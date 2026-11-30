@@ -1,0 +1,1001 @@
+package com.duolauncher.overlay
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.os.SystemClock
+import android.text.TextPaint
+import android.text.TextUtils
+import android.view.MotionEvent
+import android.view.View
+import com.duolauncher.data.DuoState
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ * 灵动岛的绘制层。
+ *
+ * 为什么不用 ViewGroup 拼：胶囊与展开卡之间要做形状渐变（胶囊 → 全宽卡片），
+ * 用 LinearLayout 拼出来的东西没法在中间态插值，圆角、封面内边距、频谱宽度
+ * 都得靠一层层 margin 去凑，改一版歪一版。
+ *
+ * 这里的做法参照 LiquidIsland：**所有东西画在一张 Canvas 上**，尺寸即内容尺寸
+ * （窗口按内容收缩），坐标全部自己算，想插值哪一项就插值哪一项。
+ */
+class IslandView(c: Context) : View(c) {
+
+    // ───────────────────────── 数据 ─────────────────────────
+
+    var content: IslandState.Content? = null
+        set(v) {
+            val old = field
+            field = v
+            if (old?.text != v?.text || old?.key != v?.key) marqueeStart = SystemClock.uptimeMillis()
+            preparedArtKey = null
+            invalidate()
+        }
+
+    var playing: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
+    var posMs: Long = 0L
+    var durMs: Long = 0L
+
+    /** 0 = 胶囊，1 = 展开卡。窗口在展开时由控制器撑到全宽 */
+    var expand: Float = 0f
+        set(v) {
+            field = v.coerceIn(0f, 1f)
+            invalidate()
+        }
+
+    /** 窗口此刻是否是「全宽 + 卡片高」，决定胶囊画在窗口内还是屏幕内 */
+    var windowFull: Boolean = false
+
+    // ───────────────────────── 回调 ─────────────────────────
+
+    var onTapPill: (() -> Unit)? = null
+    var onCollapse: (() -> Unit)? = null
+    var onOpenApp: (() -> Unit)? = null
+    var onPlayPause: (() -> Unit)? = null
+    var onPrev: (() -> Unit)? = null
+    var onNext: (() -> Unit)? = null
+    var onSeek: ((Float) -> Unit)? = null
+
+    // ───────────────────────── 画笔与缓存 ─────────────────────────
+
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val path = Path()
+    private val rectA = RectF()
+    private val rectB = RectF()
+    private val tmpRect = Rect()
+
+    private var marqueeStart = SystemClock.uptimeMillis()
+    private var preparedArtKey: Bitmap? = null
+    private var preparedArt: Bitmap? = null
+
+    private val density = resources.displayMetrics.density
+    private val scaled = resources.displayMetrics.scaledDensity
+
+    private fun d(v: Float) = v * density
+    private fun sp(v: Float) = v * scaled
+
+    private fun statusBarPx(): Float {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        val px = if (id > 0) resources.getDimensionPixelSize(id) else (24 * density).roundToInt()
+        return px.toFloat()
+    }
+
+    private fun screenW(): Float = resources.displayMetrics.widthPixels.toFloat()
+
+    // ───────────────────────── 配色 ─────────────────────────
+
+    private fun baseRgb(): Triple<Int, Int, Int> = when (DuoState.islandTheme) {
+        2 -> Triple(238, 238, 242)
+        1 -> Triple(58, 58, 64)
+        else -> Triple(8, 8, 10)
+    }
+
+    private fun pillBg(): Int {
+        val (r, g, b) = baseRgb()
+        val a = (DuoState.islandAlpha * 255f).roundToInt().coerceIn(38, 255)
+        return Color.argb(a, r, g, b)
+    }
+
+    /** 展开卡的不透明度单独抬一档，否则胶囊调透之后卡片糊成一片 */
+    private fun cardBg(): Int {
+        val (r, g, b) = baseRgb()
+        val a = ((0.86f + 0.14f * DuoState.islandAlpha).coerceIn(0.86f, 1f) * 255f).roundToInt()
+        return Color.argb(a, r, g, b)
+    }
+
+    /**
+     * 音乐卡的底色：封面主色竖向渐变（上浓下暗）。
+     *
+     * 纯 accent 当底色会看瞎白字（尤其封面是亮橙、亮黄时），所以上面只掺 86%、
+     * 下面掺 34% 再压黑，文字对比度始终够。
+     */
+    private fun accentShader(r: RectF, k: Float): Shader {
+        val a = accentColor()
+        val top = withAlpha(blend(Color.BLACK, a, 0.86f), 0.96f * k)
+        val bot = withAlpha(blend(Color.BLACK, a, 0.34f), 0.98f * k)
+        return LinearGradient(r.left, r.top, r.left, r.bottom, top, bot, Shader.TileMode.CLAMP)
+    }
+
+    private fun fgColor(): Int = if (DuoState.islandTheme == 2) Color.rgb(26, 26, 30) else Color.WHITE
+    private fun subColor(): Int =
+        if (DuoState.islandTheme == 2) Color.rgb(110, 110, 118) else Color.rgb(168, 168, 176)
+
+    private fun accentColor(): Int = content?.accent
+        ?: if (DuoState.islandTheme == 2) Color.rgb(230, 30, 90) else Color.rgb(255, 55, 100)
+
+    private fun trackColor(): Int =
+        if (DuoState.islandTheme == 2) Color.argb(38, 0, 0, 0) else Color.argb(54, 255, 255, 255)
+
+    private fun borderColor(): Int =
+        if (DuoState.islandTheme == 2) Color.argb(46, 0, 0, 0) else Color.argb(34, 255, 255, 255)
+
+    // ───────────────────────── 尺寸 ─────────────────────────
+
+    private fun pillW(): Float {
+        val base = d(DuoState.islandWidthDp)
+        val c = content ?: return base
+        if (c.key != "music") return base
+        // 音乐胶囊只有「封面 + 频谱」时按内容收紧（跟参考图一样是紧凑的一小条）；
+        // 只有当用户开了标题、且宽度真的放得下歌名时才用设置的宽度
+        val h = d(DuoState.islandHeightDp)
+        val fit = h + d(33f)
+        val wantTitle = DuoState.islandShowTitle && c.text.isNotBlank()
+        return if (wantTitle && base - fit >= d(36f)) base else fit.coerceAtMost(base)
+    }
+    private fun pillH(): Float = d(DuoState.islandHeightDp)
+
+    /** 胶囊在屏幕上的左上角 x（窗口全宽时居中，否则就是窗口原点） */
+    private fun pillX(): Float = if (windowFull) (screenW() - pillW()) / 2f else 0f
+    private fun pillY(): Float = d(DuoState.islandTopDp.coerceIn(0f, 120f))
+
+    /**
+     * 窗口内画胶囊时的纵向原点。
+     *
+     * 收起态窗口高度**就等于**胶囊高度，窗口本身已经被控制器放到 `topDp` 的位置了，
+     * 这里再平移一次 topDp 就会把胶囊底部推出窗口、被裁成一条平底。
+     * 只有窗口被撑成整屏（展开动画期间）时，画布才是屏幕坐标，才需要补上 topDp。
+     */
+    private fun pillInWindowY(): Float = if (windowFull) pillY() else 0f
+
+    /**
+     * 屏幕圆角半径（px）：弹窗的圆角要和屏幕边缘一致，否则「卡片一圈小圆角」很违和。
+     * API 31 起直接问系统要 RoundedCorner；老系统或取不到时给 28dp 兜底。
+     */
+    private fun screenCornerPx(): Float {
+        if (cachedCornerPx > 0f) return cachedCornerPx
+        var r = 0f
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            runCatching {
+                val dm = context.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
+                val display = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+                if (display != null) {
+                    // 四个角都要看：有的机型只报其中两个，取最大那个
+                    for (i in 0..3) {
+                        val c = display.getRoundedCorner(i) ?: continue
+                        if (c.radius > r) r = c.radius.toFloat()
+                    }
+                }
+            }
+        }
+        if (r <= 0f) r = d(28f)
+        cachedCornerPx = r
+        return r
+    }
+
+    /**
+     * 弹窗圆角：设置里 0 = 跟随屏幕；否则用设置值（再夹到不超多半个卡片高）。
+     *
+     * 「跟随屏幕」时取 `屏幕圆角 - 左右留白`：卡片是往里缩的，半径也减掉那段留白，
+     * 弧线才跟屏幕边缘平行（同一个圆心），否则看着比屏幕还圆。
+     */
+    private fun cardCorner(cardH: Float): Float {
+        val set = DuoState.islandCardRadiusDp
+        val ix = d(DuoState.islandSidePadDp.coerceIn(0f, 40f))
+        val want = if (set > 0.5f) d(set) else (screenCornerPx() - ix).coerceAtLeast(d(16f))
+        return want.coerceIn(d(8f), minOf(d(52f), cardH / 2f))
+    }
+
+    /**
+     * 挖孔占掉的左侧/右侧宽度（px）。内容从这里起步，封面和歌名就不会压到前摄。
+     * 取不到挖孔信息时返回 0，靠「弹窗左右留白」兜底。
+     */
+    private fun cutoutEdge(): Pair<Float, Float> {
+        if (cachedCutL >= 0f) return cachedCutL to cachedCutR
+        var l = 0f
+        var r = 0f
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            runCatching {
+                val wm = context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
+                val cutout = wm.currentWindowMetrics.windowInsets.displayCutout
+                val w = screenW()
+                cutout?.boundingRects?.forEach { rect ->
+                    if (rect.width() <= 0 || rect.height() <= 0) return@forEach
+                    // 只认贴着左右边缘、且在上半屏的挖孔
+                    if (rect.top > resources.displayMetrics.heightPixels / 3) return@forEach
+                    if (rect.left <= 2) l = max(l, rect.right.toFloat())
+                    if (rect.right >= w - 2) r = max(r, w - rect.left.toFloat())
+                }
+            }
+        }
+        cachedCutL = l
+        cachedCutR = r
+        return l to r
+    }
+
+    private var cachedCornerPx = 0f
+    private var cachedCutL = -1f
+    private var cachedCutR = -1f
+
+    class Card(
+        val h: Float,
+        val pad: Float,
+        val header: RectF,
+        val icon: RectF,
+        val source: RectF,
+        val close: RectF,
+        val cover: RectF,
+        val title: RectF,
+        val artist: RectF,
+        val spectrum: RectF,
+        val times: RectF,
+        val progress: RectF,
+        val prev: RectF,
+        val play: RectF,
+        val next: RectF,
+        val music: Boolean
+    )
+
+    fun card(): Card {
+        val w = screenW()
+        val music = content?.key == "music"
+        // 悬浮圆角卡：左右按「弹窗留白」、离顶 6dp，四角全圆
+        val insetX = d(DuoState.islandSidePadDp.coerceIn(0f, 40f))
+        val insetTop = d(6f)
+        // 内容起点还要让开挖孔：左前摄机型上封面/歌名整体往右挪，不然压在摄像头上。
+        // 但只让到「孔宽」为止（再封顶 52dp），孔特别大时也不至于把内容挤到屏幕中间。
+        val (cutL, cutR) = cutoutEdge()
+        val basePad = insetX + d(16f)
+        val left = max(basePad, minOf(cutL + d(6f), d(52f)))
+        val right = w - max(basePad, minOf(cutR + d(6f), d(52f)))
+        val pad = left
+        // 卡片从天而降时盖住系统状态栏，内容必须让开时间/电量/信号，否则会压在图标上
+        val top = maxOf(insetTop + d(12f), statusBarPx() + d(2f))
+
+        if (!music) {
+            val hasDetail = !content?.detail.isNullOrBlank()
+            val title = RectF(left, top, right, top + d(22f))
+            val detail = RectF(left, top + d(24f), right, top + d(44f))
+            // 只有一行字时不要按两行留高，否则卡片下半截是空的
+            val totalH = if (hasDetail) top + d(46f) + d(18f) else top + d(26f) + d(16f)
+            return Card(
+                h = totalH, pad = pad,
+                header = RectF(), icon = RectF(), source = RectF(), close = RectF(),
+                cover = RectF(), title = title, artist = detail,
+                spectrum = RectF(), times = RectF(), progress = RectF(),
+                prev = RectF(), play = RectF(), next = RectF(),
+                music = false
+            )
+        }
+
+        val coverSize = d(58f)
+        val cover = RectF(left, top, left + coverSize, top + coverSize)
+        val textLeft = cover.right + d(13f)
+        val specW = d(36f)
+        val specH = d(26f)
+        // 频谱不要贴到卡片右边：留一段呼吸位，整组往左靠一点
+        val specRight = right - d(14f)
+        val textRight = (specRight - specW - d(10f)).coerceAtLeast(textLeft + d(18f))
+        val title = RectF(textLeft, top + d(7f), textRight, top + d(33f))
+        val artist = RectF(textLeft, top + d(33f), textRight, top + d(51f))
+        val spectrum = RectF(specRight - specW, cover.centerY() - specH / 2f, specRight, cover.centerY() + specH / 2f)
+
+        // 时间与进度条同一行：左侧 0:20、右侧 -3:33，中间的条随两侧文字宽度伸缩
+        val timesTop = cover.bottom + d(12f)
+        val times = RectF(left, timesTop, right, timesTop + d(14f))
+        textPaint.textSize = sp(10.5f)
+        val lw = textPaint.measureText(clock(posMs))
+        val rw = textPaint.measureText(clock(durMs))
+        val barLeft = left + lw + d(9f)
+        val barRight = (right - rw - d(9f)).coerceAtLeast(barLeft + d(24f))
+        val barMid = times.centerY()
+        val progress = RectF(barLeft, barMid - d(1.5f), barRight, barMid + d(1.5f))
+
+        val ctrlTop = times.bottom + d(12f)
+        val ctrlH = d(36f)
+        val centerX = w / 2f
+        val play = RectF(centerX - d(18f), ctrlTop, centerX + d(18f), ctrlTop + ctrlH)
+        val prev = RectF(centerX - d(56f), ctrlTop + d(10f), centerX - d(36f), ctrlTop + ctrlH - d(10f))
+        val next = RectF(centerX + d(36f), ctrlTop + d(10f), centerX + d(56f), ctrlTop + ctrlH - d(10f))
+
+        val totalH = ctrlTop + ctrlH + d(18f)
+        return Card(
+            totalH, pad, RectF(), RectF(), RectF(), RectF(),
+            cover, title, artist, spectrum, times, progress,
+            prev, play, next, music = true
+        )
+    }
+
+    fun cardHeightPx(): Int = card().h.roundToInt()
+    fun pillHeightPx(): Int = pillH().roundToInt()
+    fun pillWidthPx(): Int = pillW().roundToInt()
+
+    // ───────────────────────── 绘制 ─────────────────────────
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val c = content
+        if (c == null) return
+
+        val t = expand
+        if (t <= 0.001f) {
+            canvas.save()
+            canvas.translate(pillX(), pillInWindowY())
+            drawPill(canvas, c, 1f)
+            canvas.restore()
+            animating()
+            return
+        }
+
+        val card = card()
+        val from = RectF(pillX(), pillY(), pillX() + pillW(), pillY() + pillH())
+        // 展开后是一块悬浮圆角卡（左右按设置留白、离顶 6dp），不是整屏贴边的板子
+        val ix = d(DuoState.islandSidePadDp.coerceIn(0f, 40f))
+        val to = RectF(ix, d(6f), screenW() - ix, card.h)
+        val cur = rectA
+        cur.set(
+            lerp(from.left, to.left, t), lerp(from.top, to.top, t),
+            lerp(from.right, to.right, t), lerp(from.bottom, to.bottom, t)
+        )
+
+        // 圆角：胶囊四角全圆 → 卡片圆角跟屏幕边缘一致（设置里可调），看着才是一整块
+        val pr = d(DuoState.islandRadiusDp).coerceAtMost(pillH() / 2f)
+        val cr = cardCorner(card.h)
+        val radii = floatArrayOf(
+            lerp(pr, cr, t), lerp(pr, cr, t),
+            lerp(pr, cr, t), lerp(pr, cr, t),
+            lerp(pr, cr, t), lerp(pr, cr, t),
+            lerp(pr, cr, t), lerp(pr, cr, t)
+        )
+
+        path.reset()
+        path.addRoundRect(cur, radii, Path.Direction.CW)
+        fill.shader = null
+        fill.color = blend(pillBg(), cardBg(), t)
+        fill.style = Paint.Style.FILL
+        canvas.drawPath(path, fill)
+
+        // 音乐卡：叠一层封面主色的竖向渐变，占上浓下暗，白字始终能看清
+        if (isMusic() && t > 0.45f) {
+            val k = ((t - 0.45f) / 0.55f).coerceIn(0f, 1f)
+            fill.shader = accentShader(cur, k)
+            canvas.drawPath(path, fill)
+            fill.shader = null
+        }
+
+        if (t < 0.55f) {
+            canvas.save()
+            canvas.translate(pillX(), pillInWindowY())
+            canvas.scale(1f - t * 0.06f, 1f - t * 0.06f, pillW() / 2f, pillH() / 2f)
+            drawPill(canvas, c, 1f - t / 0.55f)
+            canvas.restore()
+        }
+        if (t > 0.45f) {
+            val a = ((t - 0.45f) / 0.55f).coerceIn(0f, 1f)
+            drawCard(canvas, c, card, a)
+        }
+        animating()
+    }
+
+    /** 还需要下一帧：形状在变、频谱在跳、或歌名在滚 */
+    private fun animating() {
+        if (expand > 0.001f && expand < 0.999f) {
+            postInvalidateOnAnimation()
+            return
+        }
+        if (isMusic() && playing) {
+            postInvalidateOnAnimation()
+            return
+        }
+        if (expand > 0.5f && marqueeNeeded(marqueeRect)) postInvalidateOnAnimation()
+    }
+
+    private var marqueeRect = RectF()
+
+    private fun isMusic() = content?.key == "music"
+
+    private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+    private fun blend(c1: Int, c2: Int, t: Float): Int = Color.argb(
+        lerp(Color.alpha(c1).toFloat(), Color.alpha(c2).toFloat(), t).roundToInt(),
+        lerp(Color.red(c1).toFloat(), Color.red(c2).toFloat(), t).roundToInt(),
+        lerp(Color.green(c1).toFloat(), Color.green(c2).toFloat(), t).roundToInt(),
+        lerp(Color.blue(c1).toFloat(), Color.blue(c2).toFloat(), t).roundToInt()
+    )
+
+    /** 收起态胶囊。调用前画布已平移到胶囊左上角 */
+    private fun drawPill(canvas: Canvas, c: IslandState.Content, alpha: Float) {
+        val w = pillW()
+        val h = pillH()
+        val r = d(DuoState.islandRadiusDp).coerceAtMost(h / 2f)
+        val bg = pillBg()
+        fill.style = Paint.Style.FILL
+
+        if (DuoState.islandPunchHole) {
+            // 中间给摄像头让出一条空隙：左右两个半胶囊
+            val gap = d(DuoState.islandPunchWidthDp).coerceAtMost(w * 0.6f)
+            val lw = (w - gap) / 2f
+            val nr = d(8f)
+            fill.color = bg
+            path.reset()
+            path.addRoundRect(RectF(0f, 0f, lw, h), floatArrayOf(r, nr, nr, r, r, nr, nr, r), Path.Direction.CW)
+            canvas.drawPath(path, fill)
+            path.reset()
+            path.addRoundRect(RectF(w - lw, 0f, w, h), floatArrayOf(nr, r, r, nr, nr, r, r, nr), Path.Direction.CW)
+            canvas.drawPath(path, fill)
+        } else {
+            fill.color = bg
+            canvas.drawRoundRect(0f, 0f, w, h, r, r, fill)
+        }
+
+        // 内容区：左边（或左右两块）内部
+        val segs: List<RectF> = if (DuoState.islandPunchHole) {
+            val gap = d(DuoState.islandPunchWidthDp).coerceAtMost(w * 0.6f)
+            val lw = (w - gap) / 2f
+            listOf(RectF(0f, 0f, lw, h), RectF(w - lw, 0f, w, h))
+        } else {
+            listOf(RectF(0f, 0f, w, h))
+        }
+
+        if (c.key == "idle") {
+            // 常驻态：时间（粗体）+ 电量（次级色），整组居中；挖孔模式左右分段各放一半
+            drawIdle(canvas, c, segs, h, alpha)
+            return
+        }
+
+        if (!isMusic()) {
+            // 状态胶囊：图标 + 文字，多段时左段图标、右段文字
+            val fg = fgColor()
+            val iconSize = (h - d(4f)).coerceIn(d(14f), d(30f))
+            textPaint.typeface = Typeface.DEFAULT
+            textPaint.textSize = sp(12.5f)
+            textPaint.color = withAlpha(fg, alpha)
+            val glyph = glyphOf(c.key)
+            val label = if (c.detail.isBlank()) c.text else "${c.text}  ·  ${c.detail}"
+
+            if (segs.size == 2) {
+                val left = segs[0]
+                fill.color = withAlpha(accentColor(), 0.85f * alpha)
+                fill.style = Paint.Style.FILL
+                canvas.drawCircle(left.centerX(), h / 2f, iconSize / 2.6f, fill)
+                textPaint.color = withAlpha(fg, alpha)
+                textPaint.textAlign = Paint.Align.CENTER
+                canvas.drawText(glyph, left.centerX(), h / 2f + textPaint.textSize * 0.36f, textPaint)
+
+                val right = segs[1]
+                textPaint.textAlign = Paint.Align.LEFT
+                val pad = d(8f)
+                marqueeRect.set(right.left + pad, 0f, right.right - pad, h)
+                drawText(canvas, label, textPaint, right.left + pad, right.right - pad, h / 2f + textPaint.textSize * 0.36f, true)
+            } else {
+                var x = d(10f)
+                textPaint.textAlign = Paint.Align.LEFT
+                canvas.drawText(glyph, x, h / 2f + textPaint.textSize * 0.36f, textPaint)
+                x += textPaint.measureText(glyph) + d(7f)
+                val avail = w - x - d(10f)
+                if (avail > d(12f)) {
+                    marqueeRect.set(x, 0f, x + avail, h)
+                    drawText(canvas, label, textPaint, x, x + avail, h / 2f + textPaint.textSize * 0.36f, true)
+                }
+            }
+            return
+        }
+
+        // 音乐胶囊：左侧圆角方形封面（几乎顶满胶囊高度），右侧频谱；标题可选
+        val cover = d(3f)
+        val size = h - cover * 2f
+        val left = segs[0]
+        val artRect = RectF(left.left + cover, cover, left.left + cover + size, cover + size)
+        drawArtRound(canvas, c, artRect, (size * 0.3f).coerceIn(d(5f), d(12f)))
+
+        val barsW = d(22f)
+        val barsH = h * 0.56f
+        if (segs.size == 2) {
+            val right = segs[1]
+            val barsLeft = right.left + d(7f)
+            drawSpectrum(canvas, barsLeft, (h - barsH) / 2f, minOf(barsW, right.width() - d(14f)), barsH, alpha)
+        } else {
+            var textLeft = artRect.right + d(9f)
+            val textRight = w - barsW - d(14f)
+            if (DuoState.islandShowTitle && c.text.isNotBlank() && textRight - textLeft > d(20f)) {
+                textPaint.typeface = Typeface.DEFAULT
+                textPaint.textSize = sp(12.5f)
+                textPaint.color = withAlpha(fgColor(), alpha)
+                textPaint.textAlign = Paint.Align.LEFT
+                marqueeRect.set(textLeft, 0f, textRight, h)
+                drawText(canvas, c.text, textPaint, textLeft, textRight, h / 2f + textPaint.textSize * 0.36f, true)
+            }
+            drawSpectrum(canvas, w - barsW - d(8f), (h - barsH) / 2f, barsW, barsH, alpha)
+        }
+    }
+
+    /** 常驻胶囊：时间 + 电量 */
+    private fun drawIdle(canvas: Canvas, c: IslandState.Content, segs: List<RectF>, h: Float, alpha: Float) {
+        val fg = fgColor()
+        if (segs.size == 2) {
+            // 挖孔模式：左段只放时间，右段只放电量
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.typeface = Typeface.DEFAULT_BOLD
+            textPaint.textSize = sp(13f)
+            textPaint.color = withAlpha(fg, alpha)
+            val left = segs[0]
+            canvas.drawText(c.text, left.centerX(), h / 2f + textPaint.textSize * 0.36f, textPaint)
+            if (c.detail.isNotBlank()) {
+                textPaint.typeface = Typeface.DEFAULT
+                textPaint.textSize = sp(11f)
+                textPaint.color = withAlpha(fg, alpha * 0.62f)
+                val right = segs[1]
+                canvas.drawText(c.detail, right.centerX(), h / 2f + textPaint.textSize * 0.36f, textPaint)
+            }
+            return
+        }
+
+        val w = segs[0].width()
+        textPaint.textAlign = Paint.Align.LEFT
+        // 先量时间，再按「时间 + 间距 + 电量」总宽算居中起点
+        textPaint.typeface = Typeface.DEFAULT_BOLD
+        textPaint.textSize = sp(13f)
+        val timeW = textPaint.measureText(c.text)
+        textPaint.typeface = Typeface.DEFAULT
+        textPaint.textSize = sp(11f)
+        val detW = if (c.detail.isBlank()) 0f else textPaint.measureText(c.detail)
+        val gap = if (detW > 0f) d(7f) else 0f
+        val start = ((w - (timeW + gap + detW)) / 2f).coerceAtLeast(d(6f))
+
+        textPaint.typeface = Typeface.DEFAULT_BOLD
+        textPaint.textSize = sp(13f)
+        textPaint.color = withAlpha(fg, alpha)
+        canvas.drawText(c.text, start, h / 2f + textPaint.textSize * 0.36f, textPaint)
+
+        if (detW > 0f) {
+            textPaint.typeface = Typeface.DEFAULT
+            textPaint.textSize = sp(11f)
+            textPaint.color = withAlpha(fg, alpha * 0.62f)
+            canvas.drawText(
+                c.detail, start + timeW + gap,
+                h / 2f + textPaint.textSize * 0.36f, textPaint
+            )
+        }
+    }
+
+    private fun withAlpha(color: Int, a: Float): Int =
+        Color.argb((Color.alpha(color) * a).roundToInt().coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
+
+    private fun glyphOf(key: String): String = when (key) {
+        "music" -> "♪"
+        "call" -> "📞"
+        "recorder" -> "🎙"
+        "screenrecord" -> "⏺"
+        "battery" -> "🔋"
+        "ringer" -> "🔔"
+        "hotspot" -> "📶"
+        "dnd" -> "🌙"
+        "wifi" -> "📡"
+        "notification" -> "💬"
+        else -> "•"
+    }
+
+    /** 圆形封面；没有封面时画一个 accent 圆底 + 播放/暂停符号 */
+    private fun drawArtCircle(canvas: Canvas, c: IslandState.Content, cx: Float, cy: Float, radius: Float, alpha: Float) {
+        val art = c.art
+        bitmapPaint.alpha = (alpha * 255).roundToInt()
+        canvas.save()
+        path.reset()
+        path.addCircle(cx, cy, radius, Path.Direction.CW)
+        canvas.clipPath(path)
+        if (art != null) {
+            val bmp = prepared(art) ?: art
+            val side = minOf(bmp.width, bmp.height).toFloat()
+            val src = Rect(
+                ((bmp.width - side) / 2).toInt(), ((bmp.height - side) / 2).toInt(),
+                ((bmp.width + side) / 2).toInt(), ((bmp.height + side) / 2).toInt()
+            )
+            bitmapPaint.alpha = (alpha * 255).roundToInt()
+            canvas.drawBitmap(bmp, src, RectF(cx - radius, cy - radius, cx + radius, cy + radius), bitmapPaint)
+        } else {
+            fill.color = withAlpha(accentColor(), alpha)
+            fill.style = Paint.Style.FILL
+            canvas.drawCircle(cx, cy, radius, fill)
+            textPaint.textSize = sp(11f)
+            textPaint.color = Color.WHITE
+            textPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText(if (playing) "❚❚" else "▶", cx, cy + textPaint.textSize * 0.36f, textPaint)
+        }
+        canvas.restore()
+    }
+
+    /** 圆角方形封面（展开卡用） */
+    private fun drawArtRound(canvas: Canvas, c: IslandState.Content, r: RectF, radius: Float) {
+        bitmapPaint.alpha = 255
+        val art = c.art
+        canvas.save()
+        path.reset()
+        path.addRoundRect(r, radius, radius, Path.Direction.CW)
+        canvas.clipPath(path)
+        if (art != null) {
+            val bmp = prepared(art) ?: art
+            val scale = max(r.width() / bmp.width, r.height() / bmp.height)
+            val dw = bmp.width * scale
+            val dh = bmp.height * scale
+            canvas.drawBitmap(
+                bmp, null,
+                RectF(r.centerX() - dw / 2f, r.centerY() - dh / 2f, r.centerX() + dw / 2f, r.centerY() + dh / 2f),
+                bitmapPaint
+            )
+        } else {
+            fill.color = withAlpha(accentColor(), 0.9f)
+            fill.style = Paint.Style.FILL
+            canvas.drawRect(r, fill)
+            textPaint.textSize = sp(18f)
+            textPaint.color = Color.WHITE
+            textPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText("♪", r.centerX(), r.centerY() + textPaint.textSize * 0.36f, textPaint)
+        }
+        canvas.restore()
+    }
+
+    /** 小图缩放一次就够，避免每帧对大图做双线性采样 */
+    private fun prepared(src: Bitmap): Bitmap? {
+        if (preparedArtKey === src && preparedArt != null) return preparedArt
+        val side = minOf(src.width, src.height)
+        if (side <= 512) {
+            preparedArtKey = src
+            preparedArt = src
+            return src
+        }
+        val out = runCatching { Bitmap.createBitmap(src, 0, 0, side, side).let { it } }.getOrNull()
+        val scaledBmp = runCatching {
+            Bitmap.createScaledBitmap(
+                Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side),
+                512, 512, true
+            )
+        }.getOrNull() ?: out ?: src
+        preparedArtKey = src
+        preparedArt = scaledBmp
+        return scaledBmp
+    }
+
+    // ───────────────────────── 展开卡 ─────────────────────────
+
+    private fun drawCard(canvas: Canvas, c: IslandState.Content, card: Card, alpha: Float) {
+        val fg = withAlpha(fgColor(), alpha)
+        val sub = withAlpha(subColor(), alpha)
+
+        if (!card.music) {
+            textPaint.textAlign = Paint.Align.LEFT
+            textPaint.typeface = Typeface.DEFAULT_BOLD
+            textPaint.textSize = sp(16.5f)
+            textPaint.color = fg
+            marqueeRect.set(card.title.left, card.title.top, card.title.right, card.title.bottom)
+            drawText(
+                canvas, c.text, textPaint, card.title.left, card.title.right,
+                baselineIn(card.title, textPaint), true
+            )
+            if (c.detail.isNotBlank()) {
+                textPaint.typeface = Typeface.DEFAULT
+                textPaint.textSize = sp(12.5f)
+                textPaint.color = sub
+                canvas.drawText(c.detail, card.artist.left, baselineIn(card.artist, textPaint), textPaint)
+            }
+            return
+        }
+
+        // 封面：圆角方形，圆角随尺寸走
+        drawArtRound(canvas, c, card.cover, card.cover.width() * 0.27f)
+
+        // 歌名 / 歌手
+        textPaint.textAlign = Paint.Align.LEFT
+        textPaint.typeface = Typeface.DEFAULT_BOLD
+        textPaint.textSize = sp(16f)
+        textPaint.color = fg
+        marqueeRect.set(card.title.left, card.title.top, card.title.right, card.title.bottom)
+        drawText(
+            canvas, c.text, textPaint, card.title.left, card.title.right,
+            baselineIn(card.title, textPaint), true
+        )
+
+        textPaint.typeface = Typeface.DEFAULT
+        textPaint.textSize = sp(12f)
+        textPaint.color = sub
+        if (c.detail.isNotBlank()) {
+            canvas.drawText(c.detail, card.artist.left, baselineIn(card.artist, textPaint), textPaint)
+        }
+
+        // 频谱：右上，与封面竖直居中，两端带小圆点
+        drawSpectrum(canvas, card.spectrum.left, card.spectrum.top, card.spectrum.width(), card.spectrum.height(), alpha)
+
+        // 时间：与进度条同一行，左右两端
+        textPaint.typeface = Typeface.DEFAULT
+        textPaint.textSize = sp(10.5f)
+        textPaint.color = sub
+        textPaint.textAlign = Paint.Align.LEFT
+        canvas.drawText(clock(posMs), card.times.left, baselineIn(card.times, textPaint), textPaint)
+        textPaint.textAlign = Paint.Align.RIGHT
+        canvas.drawText(clock(durMs), card.times.right, baselineIn(card.times, textPaint), textPaint)
+
+        // 进度条：两端圆头
+        val pr = card.progress.height() / 2f
+        fill.shader = null
+        fill.style = Paint.Style.FILL
+        fill.color = trackColor()
+        canvas.drawRoundRect(card.progress, pr, pr, fill)
+        val frac = if (durMs > 0) (posMs.toFloat() / durMs).coerceIn(0f, 1f) else 0f
+        if (frac > 0f) {
+            fill.color = withAlpha(fgColor(), alpha * 0.92f)
+            canvas.drawRoundRect(
+                card.progress.left, card.progress.top,
+                card.progress.left + (card.progress.width() * frac).coerceAtLeast(pr * 2f),
+                card.progress.bottom, pr, pr, fill
+            )
+        }
+
+        // 控制：上一首 / 播放暂停 / 下一首
+        val iconColor = withAlpha(fgColor(), alpha * 0.94f)
+        skipIcon(canvas, card.prev, false, iconColor)
+        skipIcon(canvas, card.next, true, iconColor)
+        playButton(canvas, card.play, alpha)
+    }
+
+    /** 让文字在 rect 里竖直居中 */
+    private fun baselineIn(r: RectF, p: TextPaint): Float {
+        val fm = p.fontMetrics
+        return r.centerY() - (fm.ascent + fm.descent) / 2f
+    }
+
+    /** ⏮ / ⏭：一根竖条 + 一个三角，用 Path 画，不靠字体里有没有这些符号 */
+    private fun skipIcon(canvas: Canvas, r: RectF, forward: Boolean, color: Int) {
+        if (r.width() <= 0f || r.height() <= 0f) return
+        fill.shader = null
+        fill.style = Paint.Style.FILL
+        fill.color = color
+        val barW = d(2.6f)
+        val gap = d(2.2f)
+        val triW = (r.width() - barW - gap).coerceAtLeast(d(4f))
+        path.reset()
+        if (forward) {
+            path.moveTo(r.left, r.top)
+            path.lineTo(r.left, r.bottom)
+            path.lineTo(r.left + triW, r.centerY())
+            path.close()
+            canvas.drawPath(path, fill)
+            canvas.drawRoundRect(RectF(r.right - barW, r.top, r.right, r.bottom), barW / 2f, barW / 2f, fill)
+        } else {
+            path.moveTo(r.right, r.top)
+            path.lineTo(r.right, r.bottom)
+            path.lineTo(r.right - triW, r.centerY())
+            path.close()
+            canvas.drawPath(path, fill)
+            canvas.drawRoundRect(RectF(r.left, r.top, r.left + barW, r.bottom), barW / 2f, barW / 2f, fill)
+        }
+    }
+
+    /** 中间那颗播放键：跟参考图一致，白图标直接压在卡片上，不垫白圆 */
+    private fun playButton(canvas: Canvas, r: RectF, alpha: Float) {
+        if (r.height() <= 0f) return
+        fill.shader = null
+        fill.style = Paint.Style.FILL
+        fill.color = withAlpha(fgColor(), alpha * 0.96f)
+        if (playing) {
+            val barW = d(4.2f)
+            val gapW = d(4.6f)
+            val bh = d(19f)
+            val left = r.centerX() - gapW / 2f - barW
+            val top = r.centerY() - bh / 2f
+            canvas.drawRoundRect(RectF(left, top, left + barW, top + bh), barW / 2.4f, barW / 2.4f, fill)
+            canvas.drawRoundRect(
+                RectF(left + barW + gapW, top, left + barW * 2 + gapW, top + bh),
+                barW / 2.4f, barW / 2.4f, fill
+            )
+        } else {
+            val s = d(9f)
+            path.reset()
+            path.moveTo(r.centerX() - s * 0.6f, r.centerY() - s)
+            path.lineTo(r.centerX() - s * 0.6f, r.centerY() + s)
+            path.lineTo(r.centerX() + s * 0.95f, r.centerY())
+            path.close()
+            canvas.drawPath(path, fill)
+        }
+    }
+
+    // ───────────────────────── 文字 / 频谱 ─────────────────────────
+
+    private fun marqueeNeeded(r: RectF): Boolean {
+        val c = content ?: return false
+        if (r.width() <= 0f) return false
+        textPaint.textSize = sp(16f)
+        return textPaint.measureText(c.text) > r.width()
+    }
+
+    /** 单行文字；超长就滚动（先停 1.2 秒再走），否则就地截断 */
+    private fun drawText(canvas: Canvas, text: String, paint: TextPaint, left: Float, right: Float, baseline: Float, scroll: Boolean) {
+        if (text.isEmpty() || right - left <= 0f) return
+        val tw = paint.measureText(text)
+        canvas.save()
+        canvas.clipRect(left, baseline - paint.textSize * 1.4f, right, baseline + paint.textSize * 0.6f)
+        if (tw <= right - left) {
+            canvas.drawText(text, left, baseline, paint)
+        } else if (!scroll) {
+            val ell = TextUtils.ellipsize(text, paint, right - left, TextUtils.TruncateAt.END)
+            canvas.drawText(ell, 0, ell.length, left, baseline, paint)
+        } else {
+            val hold = 1.4f
+            val speed = d(30f)
+            val cycle = tw + d(36f)
+            val t = (SystemClock.uptimeMillis() - marqueeStart) / 1000f
+            val off = if (t < hold) 0f else ((t - hold) * speed) % cycle
+            canvas.drawText(text, left - off, baseline, paint)
+            canvas.drawText(text, left - off + cycle, baseline, paint)
+        }
+        canvas.restore()
+    }
+
+    private fun clock(ms: Long): String {
+        val s = (ms / 1000).coerceAtLeast(0)
+        return "%d:%02d".format(s / 60, s % 60)
+    }
+
+    /**
+     * 参考视频里的「声波条」：五根等宽圆头竖条，竖直居中、各自起伏。
+     *
+     * 两端的条会缩到一个小圆点那么短（视频里最典型的一帧就是「点 · 条 · 条 · 条 · 点」），
+     * 所以不再单独画点，统一按「高度可以低到接近零」处理。
+     *
+     * 高度用两条不同速度的正弦叠加（每根独立相位）算出，不做逐帧累加：
+     * 帧率变化不会失步，暂停时给一组固定高度，不会一直抖。
+     */
+    private fun drawSpectrum(canvas: Canvas, left: Float, top: Float, w: Float, h: Float, alpha: Float) {
+        if (w <= 0f || h <= 0f) return
+        val n = 5
+        val gapRatio = 0.85f
+        // 总宽 = barW*n + gap*(n-1)，其中 gap = barW*gapRatio，反解出 barW
+        val barW = w / (n + gapRatio * (n - 1))
+        if (barW < d(1.2f)) return
+        val gap = barW * gapRatio
+        val total = barW * n + gap * (n - 1)
+        var x = left + (w - total) / 2f
+        val now = SystemClock.uptimeMillis() / 1000f
+        val idle = floatArrayOf(0.55f, 1f, 0.38f, 0.82f, 0.46f)
+        fill.shader = null
+        fill.style = Paint.Style.FILL
+        fill.color = withAlpha(fgColor(), alpha * 0.96f)
+        for (i in 0 until n) {
+            val level = if (playing) {
+                val s1 = sin(now * (3.1f + i * 0.47f) + i * 1.7f) * 0.5f + 0.5f
+                val s2 = sin(now * (5.3f + i * 0.61f) + i * 2.4f) * 0.5f + 0.5f
+                0.08f + 0.92f * (s1 * 0.55f + s2 * 0.45f)
+            } else {
+                idle[i]
+            }
+            // 最矮也留一个圆点的高度（= 宽度），再矮就成了一个点
+            val bh = (h * level).coerceIn(barW, h)
+            val cy = top + h / 2f
+            canvas.drawRoundRect(
+                RectF(x, cy - bh / 2f, x + barW, cy + bh / 2f),
+                barW / 2f, barW / 2f, fill
+            )
+            x += barW + gap
+        }
+    }
+
+    // ───────────────────────── 触摸 ─────────────────────────
+
+    private var downX = 0f
+    private var downY = 0f
+    private var draggingSeek = false
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (expand < 0.5f) {
+            // 收起态：窗口只有胶囊那么大，任何触摸都是「点岛」
+            if (event.action == MotionEvent.ACTION_UP) onTapPill?.invoke()
+            return true
+        }
+        val card = card()
+        when (event.actionMasked) {
+            MotionEvent.ACTION_OUTSIDE -> {
+                onCollapse?.invoke()
+                return true
+            }
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                draggingSeek = false
+                if (card.music && abs(event.y - card.progress.centerY()) < d(16f)) {
+                    draggingSeek = true
+                    onSeek?.invoke((event.x / screenW()).coerceIn(0f, 1f))
+                    return true
+                }
+                if (card.close.contains(event.x, event.y)) {
+                    onCollapse?.invoke()
+                    return true
+                }
+                if (card.music) {
+                    if (card.play.contains(event.x, event.y)) {
+                        onPlayPause?.invoke()
+                        return true
+                    }
+                    if (card.prev.contains(event.x, event.y)) {
+                        onPrev?.invoke()
+                        return true
+                    }
+                    if (card.next.contains(event.x, event.y)) {
+                        onNext?.invoke()
+                        return true
+                    }
+                    if (card.cover.contains(event.x, event.y) || card.title.contains(event.x, event.y)) {
+                        onOpenApp?.invoke()
+                        return true
+                    }
+                } else if (card.title.contains(event.x, event.y)) {
+                    onOpenApp?.invoke()
+                    return true
+                }
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (draggingSeek) {
+                    onSeek?.invoke((event.x / screenW()).coerceIn(0f, 1f))
+                    return true
+                }
+                return abs(event.y - downY) > d(6f) || abs(event.x - downX) > d(6f)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (draggingSeek) {
+                    draggingSeek = false
+                    return true
+                }
+                return true
+            }
+        }
+        return true
+    }
+
+    companion object {
+        /** 演示用封面：没歌可放的时候也能看外观（设置页「预览」） */
+        fun demoArt(size: Int = 320): Bitmap {
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val cv = Canvas(bmp)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.shader = LinearGradient(
+                0f, 0f, size.toFloat(), size.toFloat(),
+                intArrayOf(Color.rgb(255, 92, 138), Color.rgb(120, 60, 220), Color.rgb(30, 30, 60)),
+                floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
+            )
+            cv.drawRect(0f, 0f, size.toFloat(), size.toFloat(), p)
+            p.shader = null
+            p.color = Color.argb(60, 255, 255, 255)
+            cv.drawCircle(size * 0.72f, size * 0.28f, size * 0.22f, p)
+            return bmp
+        }
+    }
+}

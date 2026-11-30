@@ -109,6 +109,13 @@ private fun languageLabelRes(tag: String): Int = when (tag) {
     Lang.ZH -> R.string.language_zh
     Lang.EN -> R.string.language_en
     Lang.JA -> R.string.language_ja
+    Lang.KO -> R.string.language_ko
+    Lang.FR -> R.string.language_fr
+    Lang.DE -> R.string.language_de
+    Lang.ES -> R.string.language_es
+    Lang.RU -> R.string.language_ru
+    Lang.PT -> R.string.language_pt
+    Lang.IT -> R.string.language_it
     else -> R.string.language_system
 }
 
@@ -175,6 +182,10 @@ private val SETTINGS_GROUPS = listOf(
     SettingsGroup(
         "g_status", R.string.grp_status, R.string.grp_status_desc,
         Icons.Filled.SignalCellularAlt, Color(0xFF30D158)
+    ),
+    SettingsGroup(
+        "g_island", R.string.grp_island, R.string.grp_island_desc,
+        Icons.Filled.Notifications, Color(0xFF5AC8FA)
     ),
     SettingsGroup(
         "g_gesture", R.string.grp_gesture, R.string.grp_gesture_desc,
@@ -645,6 +656,162 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
+        if (group == "g_island") {
+            item {
+                SectionTitle(Lang.s(R.string.grp_island), dark)
+                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        SettingToggle(Lang.s(R.string.island_enable), Lang.s(R.string.island_enable_desc),
+                            DuoState.islandEnabled, dark) {
+                            DuoState.islandEnabled = it; DuoState.save()
+                            com.duolauncher.overlay.IslandOverlay.refresh()
+                            com.duolauncher.overlay.IslandTriggers.recompute()
+                        }
+                        SettingToggle(Lang.s(R.string.island_always), Lang.s(R.string.island_always_desc),
+                            DuoState.islandAlwaysOn, dark) {
+                            DuoState.islandAlwaysOn = it; DuoState.save()
+                            com.duolauncher.overlay.IslandTriggers.recompute()
+                        }
+                        // 真实窗口状态：不显示时先看这一行，能直接分清「没挂窗」还是「没内容」
+                        var isleStat by remember { mutableStateOf("") }
+                        LaunchedEffect(Unit) {
+                            while (true) {
+                                isleStat = com.duolauncher.overlay.IslandOverlay.statusText()
+                                kotlinx.coroutines.delay(1_000L)
+                            }
+                        }
+                        if (isleStat.isNotEmpty()) {
+                            Text(
+                                isleStat,
+                                fontSize = 11.5.sp,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                                modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 8.dp)
+                            )
+                        }
+                        // 窗口没挂上就是无障碍服务没连上（覆盖安装后系统不会自动重连），给一个直达入口
+                        if (DuoState.islandEnabled && !com.duolauncher.overlay.IslandOverlay.isAttached()) {
+                            val fixCtx = LocalContext.current
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    Lang.s(R.string.island_need_service),
+                                    fontSize = 11.sp, color = Color(0xFFFFB454), modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { ScreenOff.openServiceSettings(fixCtx) }) {
+                                    Text(Lang.s(R.string.letter_keys_open_service), fontSize = 12.sp)
+                                }
+                            }
+                        }
+                        val previewCtx = LocalContext.current
+                        SettingRow(
+                            Lang.s(R.string.island_preview),
+                            Lang.s(R.string.island_preview_desc),
+                            dark,
+                            trailing = {
+                                Text(
+                                    Lang.s(R.string.island_preview_btn),
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            onClick = { com.duolauncher.overlay.IslandOverlay.preview(previewCtx) }
+                        )
+                        SettingToggle(Lang.s(R.string.island_punch), Lang.s(R.string.island_punch_desc),
+                            DuoState.islandPunchHole, dark) {
+                            DuoState.islandPunchHole = it; DuoState.save()
+                            com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        SettingSliderRow(Lang.s(R.string.island_top), "${DuoState.islandTopDp.toInt()} dp",
+                            DuoState.islandTopDp, 0f..120f, dark) {
+                            DuoState.islandTopDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        if (DuoState.islandPunchHole) {
+                            SettingSliderRow(Lang.s(R.string.island_punch_width), "${DuoState.islandPunchWidthDp.toInt()} dp",
+                                DuoState.islandPunchWidthDp, 16f..110f, dark) {
+                                DuoState.islandPunchWidthDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
+                            }
+                        }
+                        SettingSliderRow(Lang.s(R.string.island_side_pad), "${DuoState.islandSidePadDp.toInt()} dp",
+                            DuoState.islandSidePadDp, 0f..40f, dark) {
+                            DuoState.islandSidePadDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        // 0 = 跟随屏幕圆角：弹窗弧度跟屏幕边缘一致最顺眼，想自己调再往右拉
+                        SettingSliderRow(
+                            Lang.s(R.string.island_card_radius),
+                            if (DuoState.islandCardRadiusDp < 0.5f) Lang.s(R.string.island_card_radius_auto)
+                            else "${DuoState.islandCardRadiusDp.toInt()} dp",
+                            DuoState.islandCardRadiusDp, 0f..48f, dark
+                        ) {
+                            DuoState.islandCardRadiusDp = if (it < 0.5f) 0f else it
+                            DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        SettingSliderRow(Lang.s(R.string.island_width), "${DuoState.islandWidthDp.toInt()} dp",
+                            DuoState.islandWidthDp, 80f..280f, dark) {
+                            DuoState.islandWidthDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        SettingSliderRow(Lang.s(R.string.island_height), "${DuoState.islandHeightDp.toInt()} dp",
+                            DuoState.islandHeightDp, 24f..72f, dark) {
+                            DuoState.islandHeightDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        SettingSliderRow(Lang.s(R.string.island_radius), "${DuoState.islandRadiusDp.toInt()} dp",
+                            DuoState.islandRadiusDp, 4f..36f, dark) {
+                            DuoState.islandRadiusDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        SettingRow(Lang.s(R.string.island_color), Lang.s(R.string.island_color_desc), dark,
+                            trailing = {
+                                Row {
+                                    listOf(0 to Lang.s(R.string.island_black), 1 to Lang.s(R.string.island_gray), 2 to Lang.s(R.string.island_white)).forEach { (v, label) ->
+                                        val on = DuoState.islandTheme == v
+                                        Text(
+                                            label, fontSize = 13.sp,
+                                            color = if (on) Color.White else glassTextColor(dark),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
+                                                .clickable {
+                                                    DuoState.islandTheme = v; DuoState.save()
+                                                    com.duolauncher.overlay.IslandOverlay.refresh()
+                                                }
+                                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                }
+                            })
+                        SettingSliderRow(Lang.s(R.string.island_alpha), "${(DuoState.islandAlpha * 100).toInt()}%",
+                            DuoState.islandAlpha, 0.15f..1f, dark) {
+                            DuoState.islandAlpha = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        SettingToggle(Lang.s(R.string.island_show_title), Lang.s(R.string.island_show_title_desc),
+                            DuoState.islandShowTitle, dark) {
+                            DuoState.islandShowTitle = it; DuoState.save()
+                            com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        SectionTitle(Lang.s(R.string.island_triggers), dark)
+                        Text(
+                            Lang.s(R.string.island_triggers_hint),
+                            fontSize = 11.sp,
+                            color = glassSubTextColor(dark),
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp)
+                        )
+                        com.duolauncher.overlay.IslandTriggers.ALL.forEach { (key, labelRes) ->
+                            SettingToggle(Lang.s(labelRes), "", key in DuoState.islandTriggers, dark) { on ->
+                                DuoState.islandTriggers = if (on) DuoState.islandTriggers + key else DuoState.islandTriggers - key
+                                DuoState.save()
+                                com.duolauncher.overlay.IslandTriggers.recompute()
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (group == "g_sidebar") {
             item {
                 SectionTitle(Lang.s(R.string.sec_sidebar), dark)
@@ -686,7 +853,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         SettingSliderRow(Lang.s(R.string.sidebar_glass), "${"%.1f".format(DuoState.sidebarGlass)}×", DuoState.sidebarGlass,
                             0.4f..2.4f, dark) { DuoState.sidebarGlass = it; DuoState.save() }
                         SettingSliderRow(Lang.s(R.string.sidebar_gap), "${DuoState.sidebarGapDp.toInt()} dp", DuoState.sidebarGapDp,
-                            0f..24f, dark) { DuoState.sidebarGapDp = it; DuoState.save() }
+                            0f..40f, dark) { DuoState.sidebarGapDp = it; DuoState.save() }
                         SettingRow(Lang.s(R.string.sidebar_align), Lang.s(R.string.sidebar_align), dark)
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
@@ -785,50 +952,15 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 SectionTitle(Lang.s(R.string.sec_now_playing), dark)
                 GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
-                        SettingToggle(
-                            Lang.s(R.string.now_playing_switch),
-                            Lang.s(R.string.now_playing_desc),
-                            DuoState.showNowPlaying, dark
-                        ) { on ->
-                            DuoState.showNowPlaying = on; DuoState.save()
-                            if (on && !badgeAccess) DuoNotificationListener.openSettings(ctx)
-                        }
-                        if (DuoState.showNowPlaying) {
-                            SettingRow(Lang.s(R.string.np_panel_position), dark = dark)
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                                    .horizontalScroll(rememberScrollState())
-                            ) {
-                                SegmentedChips(
-                                    options = listOf(
-                                        "top" to Lang.s(R.string.np_pos_top),
-                                        "center" to Lang.s(R.string.np_pos_center),
-                                        "bottom" to Lang.s(R.string.np_pos_bottom)
-                                    ),
-                                    selected = DuoState.playerPanelPosition,
-                                    dark = dark
-                                ) {
-                                    DuoState.playerPanelPosition = it; DuoState.save()
-                                }
-                            }
-                            SettingToggle(
-                                Lang.s(R.string.np_show_lyric),
-                                Lang.s(R.string.np_show_lyric_desc),
-                                DuoState.showLyricButton, dark
-                            ) { on ->
-                                DuoState.showLyricButton = on; DuoState.save()
-                            }
-                        }
-                        if (DuoState.showNowPlaying && !badgeAccess) {
-                            SettingRow(
-                                Lang.s(R.string.notif_access),
-                                Lang.s(R.string.notif_access_off),
-                                dark,
-                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
-                                divider = false,
-                                onClick = { DuoNotificationListener.openSettings(ctx) }
-                            )
-                        }
+                        // 桌面胶囊已经去掉，媒体统一由灵动岛显示；这里只剩「读媒体要的通知使用权」。
+                        SettingRow(
+                            Lang.s(R.string.notif_access),
+                            Lang.s(R.string.notif_access_off),
+                            dark,
+                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                            divider = false,
+                            onClick = { DuoNotificationListener.openSettings(ctx) }
+                        )
                     }
                 }
                 Text(
@@ -1440,6 +1572,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
 
     if (showLangPicker) {
         DuoDialog(Lang.s(R.string.language), dark, opaque = true, onDismiss = { showLangPicker = false }) {
+            // 语言多了之后要能滚：矮屏上 11 个选项一屏放不下
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
             Lang.CHOICES.forEach { tag ->
                 Row(
                     Modifier.fillMaxWidth()
@@ -1467,6 +1601,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         Icon(Icons.Filled.Check, null, tint = glassBlue, modifier = Modifier.size(20.dp))
                     }
                 }
+            }
             }
         }
     }

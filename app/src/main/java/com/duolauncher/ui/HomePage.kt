@@ -105,8 +105,6 @@ fun HomePage(
     /** 长按主屏空白弹出的菜单（编辑主屏幕 / 设置） */
     var sidebarMenu by remember { mutableStateOf<SidebarItem?>(null) }
     var showHomeMenu by remember { mutableStateOf(false) }
-    /** 长按音乐胶囊弹出的灵动岛式播放面板 */
-    var showPlayerPanel by remember { mutableStateOf(false) }
     /** 左下角菜单「添加应用到主屏幕」打开的应用选择器 */
     var appPickerOpen by remember { mutableStateOf(false) }
     var openFolder by remember { mutableStateOf<FolderItem?>(null) }
@@ -129,9 +127,12 @@ fun HomePage(
     val sidebarItemN = DuoState.sidebar.size.coerceAtMost(9)
     val sidebarBaseSize = 54f * DuoState.sidebarIconScale
     val sbGapF = DuoState.sidebarGapDp
-    val sbAvail = 430f - 14f - (sidebarItemN - 1).coerceAtLeast(0) * sbGapF
+    val sbAvail = 430f - 18f - (sidebarItemN - 1).coerceAtLeast(0) * sbGapF
     val sbMaxByH = if (sidebarItemN > 0) sbAvail / sidebarItemN else sidebarBaseSize
-    val sidebarIconSize = minOf(sidebarBaseSize, sbMaxByH).dp
+    // 间距上限放到 40dp 后，9 个图标纯按高度算会被压到 10dp 左右（比一个字母还小）。
+    // 保底 30dp，多出来的高度交给下面 Column 的 verticalScroll —— 宁可滑一下，也不缩成小点。
+    val sidebarIconSize = minOf(sidebarBaseSize, sbMaxByH)
+        .coerceAtLeast(if (sidebarItemN > 1) 30f else 0f).dp
     val sidebarWidth = sidebarIconSize + 24.dp
     val sidebarGap = 10.dp
     val lane = sidebarGap + sidebarWidth
@@ -224,8 +225,6 @@ fun HomePage(
     Box(
         Modifier
             .fillMaxSize()
-            // 播放面板弹出时把身后的桌面（含底部）虚化，关闭即恢复清晰
-            .then(if (showPlayerPanel) Modifier.blur(8.dp) else Modifier)
             .onGloballyPositioned { pageOrigin = it.positionInRoot() }
             // 主屏空白处手势：双击息屏 + 长按进「启动器设置」，两个手势互不干扰
             // （双击在超时前等第二击；长按超过阈值即触发，并取消 pending taps）。
@@ -1063,27 +1062,14 @@ fun HomePage(
         // ── 玻璃侧边栏：与状态栏同处一条纵向通道，顶部与网格对齐 ──
         // 设置里可以整体隐藏；隐藏后状态指示器仍保留，但不再为侧栏留白
         if (showSidebar) {
-        // 胶囊是否真的在屏幕上（不只是开关打开）
-        val npVisible = DuoState.showNowPlaying && DuoState.nowPlaying != null
+        // 桌面音乐胶囊已整体去掉（媒体统一由灵动岛显示），侧栏不再需要给它让位。
         // 「靠下居中」= 在状态块下方、直到屏幕底部这条区域里垂直居中：
         // 用一个撑满该区域的 Box 居中卡片，卡片中心 = 区域中心（因此落在屏幕中线偏下）。
         // 「屏幕居中」= 区域从屏幕顶端算起，也就是整屏居中。
         // 注意：不能写成对称 padding + align(Center)，那样卡片中心仍回到屏幕中线。
-        //
-        // 齐老师 2026-11-08：没开音乐胶囊时，区域上沿就取「三合一徽标真实下沿」；
-        // 开了胶囊则让到胶囊下方，两种情况都不再拿 statusTopPad 当基准（徽标上移后
-        // 那样会让侧栏看起来还挂在半空）。
         val badgeBottom = statusDrawTop + statusHeight + 8f
-        val sbRegionTop = if (DuoState.sidebarAlign == "bottom") {
-            if (npVisible) (badgeBottom + NpCapsuleHeight.value + 8f).dp else badgeBottom.dp
-        } else 0.dp
-        val sbShiftPx = if (npVisible && sbBoxHPx > 0 && sbCardHPx > 0) {
-            val npBottomPx = with(density) { (statusDrawTop + statusHeight + 8).dp.toPx() } +
-                with(density) { NpCapsuleHeight.toPx() }
-            val cardTopPx = with(density) { sbRegionTop.toPx() } + (sbBoxHPx - sbCardHPx) / 2f
-            (npBottomPx + with(density) { 8.dp.toPx() } - cardTopPx).coerceAtLeast(0f)
-        } else 0f
-        val sbShift by animateFloatAsState(sbShiftPx, tween(220), label = "sbAvoidCapsule")
+        val sbRegionTop = if (DuoState.sidebarAlign == "bottom") badgeBottom.dp else 0.dp
+        val sbShift by remember { mutableFloatStateOf(0f) }
         Box(
             Modifier
                 .align(if (leftSide) Alignment.CenterStart else Alignment.CenterEnd)
@@ -1101,14 +1087,18 @@ fun HomePage(
                 .width(sidebarWidth)
                 .onSizeChanged { sbCardHPx = it.height }
                 .offset { IntOffset(0, sbShift.roundToInt()) },
-            radius = 32.dp,
+            // 外框 R 角跟着卡片宽度走（≈0.29 × 宽），对齐 iPhone Duo 实机那条托盘的观感：
+            // 图上托盘 151px 宽 / 45px 圆角 = 29.8%。原来写死 32dp，在 68dp 宽的卡片上
+            // 已经是 47%，看着接近胶囊；图标数量多、尺寸自动收敛时比例还会更高。
+            radius = (sidebarWidth.value * 0.29f).coerceIn(14f, 30f).dp,
             level = DuoState.glassLevel,
             fill = DuoState.sidebarGlass,
             dark = dark
         ) {
             Column(
                 Modifier
-                    .padding(vertical = 7.dp, horizontal = 4.dp)
+                    // 上下留白跟图上托盘一致（≈图标高度的 1/4），原来 7dp 在拉大间距后会显得头重脚轻
+                    .padding(vertical = 9.dp, horizontal = 4.dp)
                     .widthIn(max = 120.dp)
                     .heightIn(max = sidebarMaxHeight)
                     .verticalScroll(rememberScrollState()),
@@ -1180,27 +1170,7 @@ fun HomePage(
             )
         }
 
-        // ── 正在播放胶囊：与「时间 + 电量」「侧边栏」共用同一条纵向通道：
-        //    同宽度（sidebarWidth）、同边距（sidebarGap）、同左右侧，竖直方向落在状态块正下方，
-        //    视觉上形成「状态 → 胶囊 → 侧栏」一列，不再偏到通道左边悬在壁纸上。
-        //
-        //   nowPlaying 只在 NowPlayingSlot 内部读：旧写法在主屏顶层读，切歌 / 暂停 / 封面
-        //   晚到都会让整个主屏（几十个图标 + 小组件）重组一遍，音乐播放期间白白耗 CPU。
-        NowPlayingSlot(
-            dark = dark,
-            panelOpen = showPlayerPanel,
-            modifier = Modifier
-                .zIndex(6f)
-                .align(if (leftSide) Alignment.TopStart else Alignment.TopEnd)
-                .padding(
-                    start = if (leftSide) sidebarGap else 0.dp,
-                    end = if (leftSide) 0.dp else sidebarGap,
-                    top = (statusDrawTop + statusHeight + 8).dp
-                )
-                .width(sidebarWidth),
-            onPanel = { showPlayerPanel = true },
-            onPlayPause = { DuoNotificationListener.togglePlayPause() }
-        )
+        // ── 正在播放：已收进灵动岛（任意界面顶部），桌面不再单独放胶囊 ──
 
         // ── 底部：只剩页面指示点 ──
         // 左下角的菜单键和右下角的搜索键已经去掉：菜单项全部并入「长按主屏空白」的菜单，
@@ -1232,11 +1202,6 @@ fun HomePage(
                 }
             }
         }
-    }
-
-    // 长按音乐胶囊 → 灵动岛式播放面板（收藏 / 进度 / 音量 / 上一首 / 播放暂停 / 下一首）
-    if (showPlayerPanel) {
-        PlayerPanel(dark = dark, onDismiss = { showPlayerPanel = false })
     }
 
     // 编辑态点「-」→ iOS 风格移除确认（从主屏幕移除 / 卸载应用 / 取消）
