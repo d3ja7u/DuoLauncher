@@ -16,7 +16,7 @@ android {
         applicationId = "com.duolauncher"
         minSdk = 28
         targetSdk = 34
-        versionCode = 265
+        versionCode = 266
         versionName = "1.7.2"
     }
 

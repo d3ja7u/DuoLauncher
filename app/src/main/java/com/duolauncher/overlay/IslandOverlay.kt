@@ -13,24 +13,36 @@ import android.view.animation.DecelerateInterpolator
 import android.animation.ValueAnimator
 import com.duolauncher.data.DuoState
 import com.duolauncher.service.DuoNotificationListener
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
  * 灵动岛窗口控制器。
  *
- * 参照 LiquidIsland 的两条关键做法：
- * 1) 窗口尺寸 = 内容尺寸（胶囊多大窗口就多大），不做全屏窗口——否则整屏触摸
- *    都会被窗口吃掉，状态栏、桌面手势全废；
- * 2) 渲染交给 [IslandView] 自己画，窗口只负责 `addView` / `updateViewLayout`。
+ * **两层窗口**（这是被实机教训换来的结构）：
  *
- * 展开时窗口先撑到「全宽 × 卡片高」再播形状动画，收起动画结束后才缩回胶囊大小，
- * 这样动画期间不会有画布裁切。
+ * 1. **绘制层**：整屏宽 × 固定高，位置和尺寸从挂上那一刻起**再也不动**。
+ *    内容（胶囊 / 展开卡）全在屏幕坐标系里画，胶囊居中、卡片从上往下落。
+ * 2. **触摸层**：完全透明、不画任何东西，尺寸和位置跟着当前形状走（胶囊大小 / 整卡大小）。
+ *
+ * 为什么不能像以前那样用一个窗口「胶囊小、展开时撑成全宽」：这颗机器（以及不少
+ * 定制 ROM）会把窗口的**几何变化**当成一段约 300ms 的窗口动画——位置和尺寸被系统
+ * 慢慢插值，而客户端手里的 lp 已经是终值、日志里每一帧坐标都对。结果就是收起时
+ * 胶囊先被拉到屏幕左上角、还被拉伸，再滑回中间，用户看到的就是「胶囊往左跳一下」。
+ * 绘制层永不动、只有透明的触摸层在动，就彻底没有这个动画了。
+ *
+ * 触摸层不画东西（`render = false`），内容只用于算点击热区；它上面的手势语义和
+ * 以前完全一致：点胶囊展开、点卡片空白/外面收起、点歌名开应用。
  */
 object IslandOverlay {
+
+    /** 绘制层高度（dp）：按最高的那张卡留够余量，挂上后不再变 */
+    private const val CANVAS_H_DP = 240f
 
     private var ctx: Context? = null
     private var wm: WindowManager? = null
     private var view: IslandView? = null
+    private var touch: IslandView? = null
     private var attached = false
     private var expanded = false
     private var animator: ValueAnimator? = null
@@ -58,6 +70,8 @@ object IslandOverlay {
                 if (snap != null && snap.duration > 0) {
                     v.posMs = snap.positionNow()
                     v.durMs = snap.duration
+                    touch?.posMs = v.posMs
+                    touch?.durMs = v.durMs
                 }
             }
             v.invalidate()
@@ -80,16 +94,30 @@ object IslandOverlay {
             return
         }
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
-        val v = IslandView(context)
-        bind(v)
-        view = v
-        val lp = pillParams(context)
-        val added = runCatching { manager.addView(v, lp) }
+
+        // 绘制层：整屏宽 × 固定高，位置固定 (0,0)，不吃触摸
+        val draw = IslandView(context)
+        bind(draw)
+        val added = runCatching { manager.addView(draw, drawParams(context)) }
         if (added.isFailure) {
-            android.util.Log.w("IslandOverlay", "addView failed", added.exceptionOrNull())
-            view = null
+            android.util.Log.w("IslandOverlay", "addView(draw) failed", added.exceptionOrNull())
             return
         }
+
+        // 触摸层：透明，先按胶囊大小挂上
+        val t = IslandView(context)
+        t.render = false
+        bind(t)
+        val touchLp = touchParams(context, draw, collapsed = true)
+        val added2 = runCatching { manager.addView(t, touchLp) }
+        if (added2.isFailure) {
+            android.util.Log.w("IslandOverlay", "addView(touch) failed", added2.exceptionOrNull())
+            runCatching { manager.removeView(draw) }
+            return
+        }
+
+        view = draw
+        touch = t
         wm = manager
         attached = true
         IslandState.addListener(listener)
@@ -107,20 +135,14 @@ object IslandOverlay {
             return
         }
         val v = view ?: return
-        val manager = wm ?: return
-        val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
-        if (expanded) {
-            lp.width = screenW(context)
-            lp.height = v.cardHeightPx()
-            lp.x = 0
-            lp.y = 0
-        } else {
-            lp.width = v.pillWidthPx()
-            lp.height = v.pillHeightPx()
-            lp.x = pillX(context, lp.width)
-            lp.y = pillY(context)
+        // 绘制层几何不动，只重画；只有「内容比画布还高」这种极端设置才补一次高度
+        val need = canvasHeightPx(context)
+        val lp = v.layoutParams as? WindowManager.LayoutParams
+        if (lp != null && lp.height < need) {
+            lp.height = need
+            runCatching { wm?.updateViewLayout(v, lp) }
         }
-        runCatching { manager.updateViewLayout(v, lp) }
+        touchGeom(collapsed = !expanded)
         v.invalidate()
     }
 
@@ -130,11 +152,13 @@ object IslandOverlay {
         handler.removeCallbacksAndMessages(null)
         if (attached) {
             IslandState.removeListener(listener)
+            runCatching { touch?.let { wm?.removeView(it) } }
             runCatching { view?.let { wm?.removeView(it) } }
         }
         attached = false
         expanded = false
         view = null
+        touch = null
         wm = null
         // ctx 留着：用户可能是在设置页拨开关，那一刻只有 refresh() 会被调用
     }
@@ -146,7 +170,7 @@ object IslandOverlay {
         v.onCollapse = { collapse(false) }
         v.onOpenApp = { openApp() }
         v.onPlayPause = {
-            if (previewMode) v.playing = !v.playing
+            if (previewMode) view?.let { it.playing = !it.playing }
             else IslandState.current?.action?.invoke()
         }
         v.onPrev = { if (!previewMode) DuoNotificationListener.skipPrevious() }
@@ -154,9 +178,11 @@ object IslandOverlay {
         v.onSeek = { f ->
             if (previewMode) {
                 fakePos = (264_000L * f).toLong()
-                v.posMs = fakePos
-                v.durMs = 264_000L
-                v.invalidate()
+                view?.let {
+                    it.posMs = fakePos
+                    it.durMs = 264_000L
+                    it.invalidate()
+                }
             } else {
                 val snap = runCatching { DuoNotificationListener.snapshot() }.getOrNull()
                 if (snap != null && snap.duration > 0) {
@@ -169,9 +195,8 @@ object IslandOverlay {
     private fun applyContent(c: IslandState.Content?) {
         val v = view ?: return
         if (c == null) {
-            // 内容没了只隐藏内容，不拆窗口：拆了下次得重新 addView，期间谁都点不到。
-            // 但窗口还在屏幕上（状态栏中间那一块），必须设成不接收触摸，
-            // 否则观感上「消失了的胶囊」照样把下拉通知栏、点状态栏的点击吃掉。
+            // 内容没了只隐藏，不拆窗口：拆了下次得重新 addView，期间谁都点不到。
+            // 触摸层必须同时设成不接收触摸，否则屏幕顶部那一块会把状态栏的点击吃掉。
             if (expanded) collapse(true)
             v.visibility = View.GONE
             setTouchable(false)
@@ -180,32 +205,33 @@ object IslandOverlay {
         setTouchable(true)
         v.visibility = View.VISIBLE
         v.content = c
+        touch?.content = c
         val playing = if (previewMode) (c.key == "music" && v.playing) else DuoState.nowPlaying?.playing == true
         v.playing = playing
+        touch?.playing = playing
         if (expanded) {
-            refreshCardHeight()
+            touchGeom(collapsed = false)
             if (playing) startTicker() else stopTicker()
         } else {
-            // 音乐胶囊会收窄成「封面 + 频谱」，窗口宽度要跟着改，否则一边留一截透明
-            val lp = v.layoutParams as? WindowManager.LayoutParams
-            if (lp != null && (lp.width != v.pillWidthPx() || lp.height != v.pillHeightPx())) refresh()
+            // 胶囊宽度会随内容变（音乐紧凑条 / 普通胶囊），触摸层要跟着改
+            touchGeom(collapsed = true)
         }
         v.invalidate()
     }
 
     /**
-     * 内容为空时窗口还留着（避免反复 add/remove），但必须同时设成不接收触摸，
+     * 内容为空时窗口还留着（避免反复 add/remove），但触摸层必须同时设成不接收触摸，
      * 否则屏幕顶部中间这一块会把状态栏的点击吞掉。
      */
     private fun setTouchable(on: Boolean) {
-        val v = view ?: return
-        val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
+        val t = touch ?: return
+        val lp = t.layoutParams as? WindowManager.LayoutParams ?: return
         val flag = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
         val blocked = (lp.flags and flag) != 0
         if (on != blocked) return
         lp.flags = if (on) lp.flags and flag.inv() else lp.flags or flag
-        v.layoutParams = lp
-        runCatching { wm?.updateViewLayout(v, lp) }
+        t.layoutParams = lp
+        runCatching { wm?.updateViewLayout(t, lp) }
     }
 
     private fun startTicker() {
@@ -227,23 +253,20 @@ object IslandOverlay {
 
     private fun expand() {
         val v = view ?: return
-        val manager = wm ?: return
-        val c = ctx ?: return
         if (v.content == null) return
         expanded = true
-        val lp = v.layoutParams as WindowManager.LayoutParams
-        // 先撑满，再动画：动画期间画布不会把卡片裁掉
-        lp.width = screenW(c)
-        lp.height = v.cardHeightPx()
-        lp.x = 0
-        lp.y = 0
-        runCatching { manager.updateViewLayout(v, lp) }
+        // 触摸层先撑到整卡（它不画东西，怎么变都看不见）
+        touchGeom(collapsed = false)
 
         animator?.cancel()
         animator = ValueAnimator.ofFloat(v.expand, 1f).apply {
             duration = 240
             interpolator = DecelerateInterpolator(1.6f)
-            addUpdateListener { v.expand = it.animatedValue as Float }
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                v.expand = t
+                touch?.expand = t
+            }
             start()
         }
         if (v.playing) startTicker()
@@ -251,54 +274,33 @@ object IslandOverlay {
 
     private fun collapse(instant: Boolean) {
         val v = view ?: return
-        val manager = wm ?: return
-        val c = ctx ?: return
         if (!expanded) {
-            if (instant) { v.visibility = View.GONE }
+            if (instant) v.visibility = View.GONE
             return
         }
         stopTicker()
         animator?.cancel()
         if (instant) {
             v.expand = 0f
-            shrinkToPill(v, manager, c)
+            touch?.expand = 0f
             expanded = false
+            touchGeom(collapsed = true)
             return
         }
         animator = ValueAnimator.ofFloat(v.expand, 0f).apply {
             duration = 200
             interpolator = DecelerateInterpolator(1.4f)
-            addUpdateListener { v.expand = it.animatedValue as Float }
-            doOnEndCompat { shrinkToPill(v, manager, c); expanded = false }
+            addUpdateListener {
+                val t = it.animatedValue as Float
+                v.expand = t
+                touch?.expand = t
+            }
+            doOnEndCompat {
+                expanded = false
+                touchGeom(collapsed = true)
+            }
             start()
         }
-    }
-
-    /**
-     * 收起：窗口缩回胶囊大小并挪到屏幕中间。
-     *
-     * `lp.x` 与宽高一起改，视图下一帧就按新尺寸重绘（`pillX()` 读的是视图自身宽度），
-     * 不会出现「窗口还没挪、胶囊先画到最左边」的跳一下。
-     */
-    private fun shrinkToPill(v: IslandView, manager: WindowManager, c: Context) {
-        val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
-        lp.width = v.pillWidthPx()
-        lp.height = v.pillHeightPx()
-        lp.x = pillX(c, lp.width)
-        lp.y = pillY(c)
-        runCatching { manager.updateViewLayout(v, lp) }
-        v.invalidate()
-    }
-
-    private fun refreshCardHeight() {
-        val v = view ?: return
-        val manager = wm ?: return
-        val c = ctx ?: return
-        if (!expanded) return
-        val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
-        lp.width = screenW(c)
-        lp.height = v.cardHeightPx()
-        runCatching { manager.updateViewLayout(v, lp) }
     }
 
     private inline fun ValueAnimator.doOnEndCompat(crossinline block: () -> Unit) {
@@ -309,12 +311,34 @@ object IslandOverlay {
 
     // ───────────────────────── 窗口参数 ─────────────────────────
 
-    private fun pillParams(context: Context): WindowManager.LayoutParams {
-        val v = view
-        val w = v?.pillWidthPx() ?: 450
-        val h = v?.pillHeightPx() ?: 95
-        return WindowManager.LayoutParams(
-            w, h,
+    /**
+     * 绘制层：整屏宽 × 固定高，挂在 (0,0)，永远不接收触摸也不会被移动。
+     * 所有内容都按屏幕坐标画，所以这一层不需要任何几何变化。
+     */
+    private fun drawParams(context: Context): WindowManager.LayoutParams =
+        WindowManager.LayoutParams(
+            screenW(context), canvasHeightPx(context),
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            android.graphics.PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 0
+            y = 0
+            applyCutoutMode()
+        }
+
+    /**
+     * 触摸层：完全透明，只负责接手势。尺寸/位置跟着当前形状走——
+     * 它变形状看不见，所以系统想怎么动画都无所谓。
+     */
+    private fun touchParams(context: Context, v: IslandView, collapsed: Boolean): WindowManager.LayoutParams =
+        WindowManager.LayoutParams(
+            if (collapsed) v.pillWidthPx() else screenW(context),
+            if (collapsed) v.pillHeightPx() else v.cardHeightPx(),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -324,19 +348,49 @@ object IslandOverlay {
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = pillX(context, w)
-            y = pillY(context)
-            if (android.os.Build.VERSION.SDK_INT >= 30) {
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            } else if (android.os.Build.VERSION.SDK_INT >= 28) {
-                layoutInDisplayCutoutMode =
-                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
+            x = if (collapsed) (screenW(context) - v.pillWidthPx()) / 2 else 0
+            y = if (collapsed) pillY(context) else 0
+            applyCutoutMode()
+        }
+
+    private fun touchGeom(collapsed: Boolean) {
+        val t = touch ?: return
+        val v = view ?: return
+        val manager = wm ?: return
+        val context = ctx ?: return
+        val lp = t.layoutParams as? WindowManager.LayoutParams ?: return
+        if (collapsed) {
+            lp.width = v.pillWidthPx()
+            lp.height = v.pillHeightPx()
+            lp.x = (screenW(context) - lp.width) / 2
+            lp.y = pillY(context)
+        } else {
+            lp.width = screenW(context)
+            lp.height = v.cardHeightPx()
+            lp.x = 0
+            lp.y = 0
+        }
+        t.layoutParams = lp
+        runCatching { manager.updateViewLayout(t, lp) }
+    }
+
+    private fun WindowManager.LayoutParams.applyCutoutMode() {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        } else if (android.os.Build.VERSION.SDK_INT >= 28) {
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
     }
 
-    private fun pillX(context: Context, width: Int): Int = (screenW(context) - width) / 2
+    /** 绘制层高度：固定值，但要盖得住「离顶距离 + 胶囊高度」这种极端设置 */
+    private fun canvasHeightPx(context: Context): Int {
+        val dm = context.resources.displayMetrics
+        val base = (CANVAS_H_DP * dm.density).roundToInt()
+        val pillBottom = pillY(context) + (DuoState.islandHeightDp * dm.density).roundToInt()
+        return max(base, pillBottom + (8 * dm.density).roundToInt())
+    }
 
     private fun pillY(context: Context): Int = (DuoState.islandTopDp * context.resources.displayMetrics.density).roundToInt()
 
@@ -422,7 +476,7 @@ object IslandOverlay {
      */
     fun statusText(): String {
         val v = view ?: return "未挂载 · 无障碍服务未连接"
-        val lp = v.layoutParams as? WindowManager.LayoutParams
+        val lp = touch?.layoutParams as? WindowManager.LayoutParams
         val size = if (lp != null) "${lp.width}×${lp.height}" else "?"
         val pos = if (lp != null) " (${lp.x},${lp.y})" else ""
         val state = if (v.visibility == View.VISIBLE) "显示" else "隐藏"

@@ -279,19 +279,33 @@ class IslandView(c: Context) : View(c) {
         val music: Boolean
     )
 
+    /**
+     * 卡片宽度：**上限 [CARD_MAX_W_DP]**，居中放。
+     *
+     * 手机上这个上限基本等于「屏幕宽 - 两遍留白」，看着还是铺满的一整块；
+     * 到了平板/横屏那种很宽的屏上，卡片就固定在中间一块，不会被拉成一整条。
+     */
+    private fun cardW(): Float = minOf(screenW() - 2 * d(DuoState.islandSidePadDp.coerceIn(0f, 40f)), d(CARD_MAX_W_DP))
+
+    /** 卡片左边缘（屏幕坐标），右侧对称 */
+    private fun cardL(): Float = (screenW() - cardW()) / 2f
+
     fun card(): Card {
         val w = screenW()
         val music = content?.key == "music"
         // 悬浮圆角卡：左右按「弹窗留白」、离顶 6dp，四角全圆
         val insetX = d(DuoState.islandSidePadDp.coerceIn(0f, 40f))
         val insetTop = d(6f)
-        // 内容起点还要让开挖孔：左前摄机型上封面/歌名整体往右挪，不然压在摄像头上。
-        // 但只让到「孔宽」为止（再封顶 52dp），孔特别大时也不至于把内容挤到屏幕中间。
+        // 左前摄机型上封面/歌名整体往右挪，不然压在摄像头上；封顶 52dp，孔特别大时
+        // 也不至于把内容挤到屏幕中间。
         val (cutL, cutR) = cutoutEdge()
-        val basePad = insetX + d(16f)
-        val left = max(basePad, minOf(cutL + d(6f), d(52f)))
-        val right = w - max(basePad, minOf(cutR + d(6f), d(52f)))
-        val pad = left
+        val cardL = cardL()
+        val cardR = cardL + cardW()
+        val basePad = cardL + d(16f)
+        // 内容还要让开挖孔：只有卡片真的压到孔上时才生效（平板没有挖孔，也就不会缩进）
+        val left = max(basePad, minOf(cutL + d(6f), d(52f))).coerceAtMost(cardR - d(40f))
+        val right = minOf(cardR - d(16f), w - max(insetX + d(16f), minOf(cutR + d(6f), d(52f)))).coerceAtLeast(left + d(40f))
+        val pad = cardL
         // 卡片从天而降时盖住系统状态栏，内容必须让开时间/电量/信号，否则会压在图标上
         val top = maxOf(insetTop + d(12f), statusBarPx() + d(2f))
 
@@ -355,8 +369,12 @@ class IslandView(c: Context) : View(c) {
 
     // ───────────────────────── 绘制 ─────────────────────────
 
+    /** 触摸层用：只接手势、不画任何东西 */
+    var render: Boolean = true
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (!render) return
         val c = content
         if (c == null) return
 
@@ -372,9 +390,8 @@ class IslandView(c: Context) : View(c) {
 
         val card = card()
         val from = RectF(pillX(), pillY(), pillX() + pillW(), pillY() + pillH())
-        // 展开后是一块悬浮圆角卡（左右按设置留白、离顶 6dp），不是整屏贴边的板子
-        val ix = d(DuoState.islandSidePadDp.coerceIn(0f, 40f))
-        val to = RectF(ix, d(6f), screenW() - ix, card.h)
+        // 展开后是一块悬浮圆角卡（居中、宽度有上限、离顶 6dp），不是整屏贴边的板子
+        val to = RectF(cardL(), d(6f), cardL() + cardW(), card.h)
         val cur = rectA
         cur.set(
             lerp(from.left, to.left, t), lerp(from.top, to.top, t),
@@ -1007,6 +1024,9 @@ class IslandView(c: Context) : View(c) {
     }
 
     companion object {
+        /** 卡片最大宽度（dp）：手机上等于屏宽留白后的宽度，平板上就是中间一块 */
+        private const val CARD_MAX_W_DP = 520f
+
         /** 演示用封面：没歌可放的时候也能看外观（设置页「预览」） */
         fun demoArt(size: Int = 320): Bitmap {
             val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
