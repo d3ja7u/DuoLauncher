@@ -164,6 +164,26 @@ class IslandView(c: Context) : View(c) {
     }
 
     private fun fgColor(): Int = if (DuoState.islandTheme == 2) Color.rgb(26, 26, 30) else Color.WHITE
+
+    /**
+     * 频谱颜色：跟随封面主色，而不是固定的白/深色。
+     *
+     * 但音乐卡底色本来就是「主色压暗」，频谱直接套主色会糊进底色里看不见。
+     * 所以这里只借主色的**色相**，明度按原来的文字色重设：
+     * 深色底推到满亮度、浅色底（浅色胶囊）压到一半，对比关系和以前一致，色系却跟封面走。
+     * 黑白封面（主色没有色相）仍然退回纯白/深色，不然会出现一根灰条。
+     *
+     * @param onLight 画在浅色底上（浅色胶囊），需要压暗
+     */
+    private fun spectrumColor(onLight: Boolean): Int {
+        val hsv = FloatArray(3)
+        Color.colorToHSV(accentColor(), hsv)
+        if (hsv[1] < 0.12f || hsv[2] < 0.10f) return fgColor()
+        // 太灰的主色在深底上不够「有色」，抬一点饱和度下限
+        hsv[1] = hsv[1].coerceIn(if (onLight) 0.55f else 0.42f, 0.95f)
+        hsv[2] = if (onLight) 0.52f else 1f
+        return Color.HSVToColor(hsv)
+    }
     private fun subColor(): Int =
         if (DuoState.islandTheme == 2) Color.rgb(110, 110, 118) else Color.rgb(168, 168, 176)
 
@@ -581,7 +601,8 @@ class IslandView(c: Context) : View(c) {
         if (segs.size == 2) {
             val right = segs[1]
             val barsLeft = right.left + d(7f)
-            drawSpectrum(canvas, barsLeft, (h - barsH) / 2f, minOf(barsW, right.width() - d(14f)), barsH, alpha)
+            drawSpectrum(canvas, barsLeft, (h - barsH) / 2f, minOf(barsW, right.width() - d(14f)), barsH, alpha,
+                onLight = DuoState.islandTheme == 2)
         } else {
             var textLeft = artRect.right + d(9f)
             val textRight = w - barsW - d(14f)
@@ -593,7 +614,8 @@ class IslandView(c: Context) : View(c) {
                 marqueeRect.set(textLeft, 0f, textRight, h)
                 drawText(canvas, c.text, textPaint, textLeft, textRight, h / 2f + textPaint.textSize * 0.36f, true)
             }
-            drawSpectrum(canvas, w - barsW - d(8f), (h - barsH) / 2f, barsW, barsH, alpha)
+            drawSpectrum(canvas, w - barsW - d(8f), (h - barsH) / 2f, barsW, barsH, alpha,
+                onLight = DuoState.islandTheme == 2)
         }
     }
 
@@ -931,7 +953,10 @@ class IslandView(c: Context) : View(c) {
      * 高度用两条不同速度的正弦叠加（每根独立相位）算出，不做逐帧累加：
      * 帧率变化不会失步，暂停时给一组固定高度，不会一直抖。
      */
-    private fun drawSpectrum(canvas: Canvas, left: Float, top: Float, w: Float, h: Float, alpha: Float) {
+    private fun drawSpectrum(
+        canvas: Canvas, left: Float, top: Float, w: Float, h: Float, alpha: Float,
+        onLight: Boolean = false
+    ) {
         if (w <= 0f || h <= 0f) return
         val n = 5
         val gapRatio = 0.85f
@@ -945,7 +970,8 @@ class IslandView(c: Context) : View(c) {
         val idle = floatArrayOf(0.55f, 1f, 0.38f, 0.82f, 0.46f)
         fill.shader = null
         fill.style = Paint.Style.FILL
-        fill.color = withAlpha(fgColor(), alpha * 0.96f)
+        // 条子跟封面色系走；暂停时压暗一点，和播放态拉开
+        fill.color = withAlpha(spectrumColor(onLight), alpha * if (playing) 0.98f else 0.76f)
         for (i in 0 until n) {
             val level = if (playing) {
                 val s1 = sin(now * (3.1f + i * 0.47f) + i * 1.7f) * 0.5f + 0.5f
