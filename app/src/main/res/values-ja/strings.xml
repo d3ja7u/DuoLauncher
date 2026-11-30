@@ -568,6 +568,11 @@
     <string name="island_t_music">音楽プレーヤー</string>
     <string name="island_t_recorder">ボイスレコーダー</string>
     <string name="island_rec_paused">一時停止中</string>
+    <string name="island_call_screen">着信画面の非表示</string>
+    <string name="island_call_screen_desc">有効にすると、着信はダイナミックカプセルだけで受け、システム側の着信画面は表示されません</string>
+    <string name="island_call_screen_btn">有効にする</string>
+    <string name="island_call_screen_on">有効</string>
+    <string name="island_call_screen_off">無効</string>
     <string name="island_t_screenrecord">画面録画</string>
     <string name="island_t_battery">低バッテリー</string>
     <string name="island_t_charger">充電</string>

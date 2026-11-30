@@ -718,6 +718,38 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             },
                             onClick = { com.duolauncher.overlay.IslandOverlay.preview(previewCtx) }
                         )
+                        // 屏蔽系统来电界面：这是系统角色（不是权限），用户确认一下就行
+                        if (com.duolauncher.util.CallScreeningRole.supported) {
+                            val roleCtx = LocalContext.current
+                            var roleOn by remember { mutableStateOf(false) }
+                            LaunchedEffect(Unit) {
+                                while (true) {
+                                    roleOn = com.duolauncher.util.CallScreeningRole.isGranted(roleCtx)
+                                    kotlinx.coroutines.delay(1_000L)
+                                }
+                            }
+                            SettingRow(
+                                Lang.s(R.string.island_call_screen),
+                                Lang.s(R.string.island_call_screen_desc),
+                                dark,
+                                trailing = {
+                                    Text(
+                                        Lang.s(
+                                            if (roleOn) R.string.island_call_screen_on
+                                            else R.string.island_call_screen_off
+                                        ),
+                                        fontSize = 13.sp,
+                                        color = if (roleOn) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                                    )
+                                },
+                                onClick = {
+                                    if (!roleOn) {
+                                        com.duolauncher.util.CallScreeningRole.request(roleCtx)
+                                    }
+                                }
+                            )
+                        }
                         SettingToggle(Lang.s(R.string.island_punch), Lang.s(R.string.island_punch_desc),
                             DuoState.islandPunchHole, dark) {
                             DuoState.islandPunchHole = it; DuoState.save()

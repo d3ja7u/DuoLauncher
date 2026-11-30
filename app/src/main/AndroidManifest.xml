@@ -100,5 +100,18 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/duo_lock_service" />
         </service>
+
+        <!--
+            呼叫筛选：拿到「电话筛选」系统角色后，来电时 Telecom 先来问我们怎么处置，
+            我们答复之前它不画自己的来电界面 —— 屏幕上就只剩灵动胶囊。
+        -->
+        <service
+            android:name=".service.DuoCallScreeningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

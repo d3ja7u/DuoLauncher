@@ -203,19 +203,39 @@ object IslandTriggers {
     private fun refreshActionButtons() {
         callBtns = when {
             callRinging -> {
-                val a = DuoNotificationListener.notificationAction(null, "接听", "接听电话", "answer")
-                if (a == null) emptyList()
-                else listOf(IslandState.Btn(Lang.s(com.duolauncher.R.string.island_btn_answer), action = { a.second() }))
+                // 拿到了「电话筛选」角色：系统来电界面已经被我们挡住，接听/拒接走自己的通道
+                if (com.duolauncher.service.DuoCallController.hasIncoming) {
+                    listOf(
+                        IslandState.Btn(
+                            Lang.s(com.duolauncher.R.string.island_btn_answer),
+                            action = { com.duolauncher.service.DuoCallController.accept() }
+                        ),
+                        IslandState.Btn(
+                            Lang.s(com.duolauncher.R.string.island_btn_hangup),
+                            action = { com.duolauncher.service.DuoCallController.reject() },
+                            danger = true, icon = 2
+                        )
+                    )
+                } else {
+                    val a = DuoNotificationListener.notificationAction(null, "接听", "接听电话", "answer")
+                    if (a == null) emptyList()
+                    else listOf(IslandState.Btn(Lang.s(com.duolauncher.R.string.island_btn_answer), action = { a.second() }))
+                }
             }
             callActive -> {
+                // 优先用通话通知里的挂断动作；没有就按媒体键挂断（不需要任何电话类权限）
                 val a = DuoNotificationListener.notificationAction(
                     null, "挂断", "结束通话", "end call", "hang up"
                 )
-                if (a == null) emptyList()
-                else listOf(
+                val c = ctx
+                listOf(
                     IslandState.Btn(
                         Lang.s(com.duolauncher.R.string.island_btn_hangup),
-                        action = { a.second() }, danger = true, icon = 2
+                        action = {
+                            if (a != null) a.second()
+                            else if (c != null) com.duolauncher.service.DuoCallController.hangUp(c)
+                        },
+                        danger = true, icon = 2
                     )
                 )
             }
