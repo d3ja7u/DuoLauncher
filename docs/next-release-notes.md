@@ -1,26 +1,28 @@
-# v1.7.2 更新说明（齐老师定稿）
+# v1.8.0 更新说明（待齐老师审核）
 
 > 发布时把下面两段原样作为 GitHub / Gitee Release 正文（中文在前，英文在后）。
-> 版本：`versionCode 229` / `versionName 1.7.2`。
+> 版本：`versionCode 270` / `versionName 1.8.0`。
 
 ## 更新说明
 
 **新增**
-- 长按桌面小组件可选择「调整大小」，按列数、行数自定义组件尺寸。
-- 设置 → 侧边栏新增「侧栏图标间距」，可调整侧栏图标之间的疏密。
+- 通话接通后自动开始计时。
+- 录音、录屏进行时显示时长。
+- 触发项新增充电、耳机、蓝牙音频、VPN。
+- 音乐与通话等多项活动同时进行时并列显示，点击右侧可切换主次。
 
 **修复与优化**
-- 修复关闭「显示搜索页面」后，主屏首页空白、新添加的小组件显示在第二页、左右滑动回不到首页的问题。
-- 修复小组件移动到其他主屏页面后不显示的问题。
-- 修复部分全键盘识别问题「按键设置」无法正常显示的问题。
+- 修复多项活动并存时胶囊内容重叠、显示不完整的问题。
+- 修复无障碍服务先启动时灵动胶囊不显示的问题。
 
 ## What's New
 
 **New**
-- Long-press a home screen widget to resize it by columns and rows.
-- Settings → Sidebar now offers "Sidebar icon spacing" to adjust how densely the sidebar icons are placed.
+- Call duration is counted automatically once a call is answered.
+- Recording and screen recording durations are shown while running.
+- New triggers for charging, headphones, Bluetooth audio and VPN.
+- Ongoing activities such as music and a call are shown side by side; tap the right one to switch the main segment.
 
 **Fixes & Improvements**
-- Fixed the home screen shifting by one page after turning off "Show search page", which left the first page blank, put newly added widgets on the second page and made it impossible to swipe back.
-- Fixed widgets not showing after being moved to another home screen page.
-- Fixed the "Key settings" entry not showing on some full-keyboard devices.
+- Fixed overlapping and incomplete capsule content when two activities are shown at the same time.
+- Fixed the Dynamic Capsule not showing when the accessibility service starts first.

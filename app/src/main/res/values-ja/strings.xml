@@ -564,6 +564,10 @@
     <string name="island_t_recorder">ボイスレコーダー</string>
     <string name="island_t_screenrecord">画面録画</string>
     <string name="island_t_battery">低バッテリー</string>
+    <string name="island_t_charger">充電</string>
+    <string name="island_t_headset">ヘッドホン</string>
+    <string name="island_t_bluetooth">Bluetooth オーディオ</string>
+    <string name="island_t_vpn">VPN</string>
     <string name="island_t_ringer">着信音モード</string>
     <string name="island_t_hotspot">テザリング</string>
     <string name="island_t_dnd">おやすみモード</string>

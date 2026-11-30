@@ -25,7 +25,14 @@ object IslandState {
         /** 音乐封面；收起态圆形、展开态圆角方形 */
         val art: Bitmap? = null,
         /** 封面配色提取色，给频谱用 */
-        val accent: Int? = null
+        val accent: Int? = null,
+        /**
+         * 同时存在的第二个活动（音乐 + 通话这类）。
+         *
+         * 有值时胶囊会分成左右两段，右段是这个活动；点右段把它切到主位。
+         * 只有活动类（通话 / 音乐 / 录音 / 录屏）才会并存，通知之类的瞬时事件不参与。
+         */
+        val alt: Content? = null
     )
 
     @Volatile

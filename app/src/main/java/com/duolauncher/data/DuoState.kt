@@ -348,8 +348,11 @@ object DuoState {
     /** 当前启用的触发项 key（见 IslandTriggers.ALL），空集合表示任何状态都不显示 */
     var islandTriggers by mutableStateOf(setOf(
         "notification", "call", "music", "recorder", "screenrecord",
-        "battery", "ringer", "hotspot", "dnd", "wifi"
+        "battery", "ringer", "hotspot", "dnd", "wifi",
+        "charger", "headset", "bluetooth", "vpn"
     ))
+    /** 触发项集合迁移版本：1 = 已补上充电/耳机/蓝牙/VPN */
+    var islandTriggersVer by mutableStateOf(0)
     /** 长按胶囊弹出的播放面板位置：top = 贴顶，center = 居中（默认，不挡右上角状态），bottom = 靠底 */
     var playerPanelPosition by mutableStateOf("center")
     /** 播放面板是否显示「歌词」按钮（还需播放器提供 lyric 入口才会真正显示） */
@@ -583,8 +586,16 @@ object DuoState {
                 (0 until arr.length()).mapNotNull { idx -> arr.optString(idx).takeIf { s -> s.isNotBlank() } }.toSet()
             } ?: setOf(
                 "notification", "call", "music", "recorder", "screenrecord",
-                "battery", "ringer", "hotspot", "dnd", "wifi"
+                "battery", "ringer", "hotspot", "dnd", "wifi",
+                "charger", "headset", "bluetooth", "vpn"
             )
+            // 触发项集合是一次性迁移：新版本加的项（充电/耳机/蓝牙/VPN）给老存档补上，
+            // 用户之后自己关掉就不再补（版本号只前进不后退）。
+            islandTriggersVer = o.optInt("isleTrigVer", 0)
+            if (islandTriggersVer < 1) {
+                islandTriggers = islandTriggers + setOf("charger", "headset", "bluetooth", "vpn")
+                islandTriggersVer = 1
+            }
             playerPanelPosition = o.optString("npPos", "center").let {
                 if (it == "top" || it == "bottom") it else "center"
             }
@@ -817,6 +828,7 @@ object DuoState {
             o.put("isleAlpha", islandAlpha.toDouble())
             o.put("isleTitle", islandShowTitle)
             o.put("isleTrig", JSONArray(islandTriggers.toList()))
+            o.put("isleTrigVer", islandTriggersVer)
             o.put("npPos", playerPanelPosition)
             o.put("npLyric", showLyricButton)
             val favArr = JSONArray()

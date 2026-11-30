@@ -571,6 +571,10 @@
     <string name="island_t_recorder">Voice recorder</string>
     <string name="island_t_screenrecord">Screen recording</string>
     <string name="island_t_battery">Low battery</string>
+    <string name="island_t_charger">Charging</string>
+    <string name="island_t_headset">Headphones</string>
+    <string name="island_t_bluetooth">Bluetooth audio</string>
+    <string name="island_t_vpn">VPN</string>
     <string name="island_t_ringer">Ringer mode</string>
     <string name="island_t_hotspot">Hotspot</string>
     <string name="island_t_dnd">Do not disturb</string>

@@ -78,6 +78,10 @@ class DuoLockService : AccessibilityService() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        // 覆盖层读的是 DuoState 里的开关/尺寸，而 DuoState 之前只由 Activity 和通知监听服务负责加载。
+        // 服务先连上时这里还是默认值（灵动胶囊=关），ensure 就会直接跳过、窗口一直不挂，
+        // 表现成「无障碍已连接但设置页一直显示未挂载」。自己加载一次，别赌别人先跑。
+        com.duolauncher.data.DuoState.init(applicationContext)
     }
 
     override fun onServiceConnected() {

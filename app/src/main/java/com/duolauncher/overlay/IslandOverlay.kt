@@ -167,6 +167,7 @@ object IslandOverlay {
 
     private fun bind(v: IslandView) {
         v.onTapPill = { toggleExpanded() }
+        v.onTapAlt = { if (!previewMode) IslandTriggers.swapActivities() }
         v.onCollapse = { collapse(false) }
         v.onOpenApp = { openApp() }
         v.onPlayPause = {
@@ -422,7 +423,7 @@ object IslandOverlay {
      * 设置页「预览灵动岛」：放一段演示内容，10 秒后自动退回真实状态。
      * 不依赖设备上有没有正在播放的音乐，方便调外观。
      */
-    fun preview(context: Context) {
+    fun preview(context: Context, content: IslandState.Content = sampleContent(), expand: Boolean = true) {
         ctx = context
         previewMode = true
         previewEndsAt = SystemClock.uptimeMillis() + 10_000L
@@ -434,13 +435,13 @@ object IslandOverlay {
             v.durMs = 264_000L
         }
         if (!attached) {
-            IslandState.publish(sampleContent())
+            IslandState.publish(content)
             ensure(context)
         } else {
             view?.visibility = View.VISIBLE
-            IslandState.publish(sampleContent())
+            IslandState.publish(content)
         }
-        if (!expanded) expand()
+        if (expand && !expanded) expand()
         handler.postDelayed({
             if (SystemClock.uptimeMillis() >= previewEndsAt) stopPreview()
         }, 10_000L)
@@ -455,6 +456,11 @@ object IslandOverlay {
         sessionIntent = null,
         art = IslandView.demoArt(),
         accent = Color.rgb(255, 76, 120)
+    )
+
+    /** 多活动演示：音乐 + 通话两段并列（广播手动触发，用来核对外观） */
+    fun sampleMultiContent(): IslandState.Content = sampleContent().copy(
+        alt = IslandState.Content("call", "通话中", "01:23")
     )
 
     private fun stopPreview() {

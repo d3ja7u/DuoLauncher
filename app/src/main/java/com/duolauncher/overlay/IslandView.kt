@@ -65,6 +65,8 @@ class IslandView(c: Context) : View(c) {
     // ───────────────────────── 回调 ─────────────────────────
 
     var onTapPill: (() -> Unit)? = null
+    /** 点了胶囊右段（第二活动）：把主次换过来 */
+    var onTapAlt: (() -> Unit)? = null
     var onCollapse: (() -> Unit)? = null
     var onOpenApp: (() -> Unit)? = null
     var onPlayPause: (() -> Unit)? = null
@@ -198,16 +200,25 @@ class IslandView(c: Context) : View(c) {
 
     // ───────────────────────── 尺寸 ─────────────────────────
 
+    /** 第二活动占的那一段宽度（图标 + 计时） */
+    private fun altW(): Float = d(ALT_W_DP)
+
     private fun pillW(): Float {
         val base = d(DuoState.islandWidthDp)
         val c = content ?: return base
-        if (c.key != "music") return base
+        val h = d(DuoState.islandHeightDp)
         // 音乐胶囊只有「封面 + 频谱」时按内容收紧（跟参考图一样是紧凑的一小条）；
         // 只有当用户开了标题、且宽度真的放得下歌名时才用设置的宽度
-        val h = d(DuoState.islandHeightDp)
         val fit = h + d(33f)
         val wantTitle = DuoState.islandShowTitle && c.text.isNotBlank()
-        return if (wantTitle && base - fit >= d(36f)) base else fit.coerceAtMost(base)
+        val mainW = when {
+            c.key != "music" -> base
+            wantTitle && base - fit >= d(36f) -> base
+            else -> fit.coerceAtMost(base)
+        }
+        // 多活动：右侧留出第二段，整颗胶囊跟着变宽（窗口宽度会随之重设）
+        if (c.alt != null && !DuoState.islandPunchHole) return mainW + altW() + d(3f)
+        return mainW
     }
     private fun pillH(): Float = d(DuoState.islandHeightDp)
 
@@ -423,6 +434,13 @@ class IslandView(c: Context) : View(c) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!render) return
+        // 绘制层是整屏宽的一张大 View，本身没有背景色：系统不会替我们清掉上一帧的像素，
+        // 内容从「音乐 + 录音」变成「只有录音」时，上一帧的专辑封面会留在原地，
+        // 和新内容画出的图标叠在一起（看着像两个图标挤在一块）。
+        // 每帧手动清一次，只影响这块覆盖层自己的画布，代价可以忽略。
+        runCatching {
+            canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+        }
         val c = content
         if (c == null) return
 
@@ -518,7 +536,6 @@ class IslandView(c: Context) : View(c) {
         val r = d(DuoState.islandRadiusDp).coerceAtMost(h / 2f)
         val bg = pillBg()
         fill.style = Paint.Style.FILL
-
         if (DuoState.islandPunchHole) {
             // 中间给摄像头让出一条空隙：左右两个半胶囊
             val gap = d(DuoState.islandPunchWidthDp).coerceAtMost(w * 0.6f)
@@ -536,14 +553,18 @@ class IslandView(c: Context) : View(c) {
             canvas.drawRoundRect(0f, 0f, w, h, r, r, fill)
         }
 
-        // 内容区：左边（或左右两块）内部
+        // 内容区：挖孔时分左右两块；多活动时主内容占左边一段，右段留给第二活动
+        val alt = c.alt
+        val multi = alt != null && !DuoState.islandPunchHole
+        val mainW = if (multi) w - altW() - d(3f) else w
         val segs: List<RectF> = if (DuoState.islandPunchHole) {
             val gap = d(DuoState.islandPunchWidthDp).coerceAtMost(w * 0.6f)
             val lw = (w - gap) / 2f
             listOf(RectF(0f, 0f, lw, h), RectF(w - lw, 0f, w, h))
         } else {
-            listOf(RectF(0f, 0f, w, h))
+            listOf(RectF(0f, 0f, mainW, h))
         }
+        val segRight = if (DuoState.islandPunchHole) segs[1].right else mainW
 
         if (c.key == "idle") {
             // 常驻态：时间（粗体）+ 电量（次级色），整组居中；挖孔模式左右分段各放一半
@@ -568,7 +589,7 @@ class IslandView(c: Context) : View(c) {
                 canvas.drawCircle(left.centerX(), h / 2f, iconSize / 2.6f, fill)
                 textPaint.color = withAlpha(fg, alpha)
                 textPaint.textAlign = Paint.Align.CENTER
-                canvas.drawText(glyph, left.centerX(), h / 2f + textPaint.textSize * 0.36f, textPaint)
+                canvas.drawText(glyph,left.centerX(), h / 2f + textPaint.textSize * 0.36f, textPaint)
 
                 val right = segs[1]
                 textPaint.textAlign = Paint.Align.LEFT
@@ -580,12 +601,14 @@ class IslandView(c: Context) : View(c) {
                 textPaint.textAlign = Paint.Align.LEFT
                 canvas.drawText(glyph, x, h / 2f + textPaint.textSize * 0.36f, textPaint)
                 x += textPaint.measureText(glyph) + d(7f)
-                val avail = w - x - d(10f)
+                val avail = segRight - x - d(10f)
                 if (avail > d(12f)) {
                     marqueeRect.set(x, 0f, x + avail, h)
                     drawText(canvas, label, textPaint, x, x + avail, h / 2f + textPaint.textSize * 0.36f, true)
                 }
             }
+            // 主内容不是音乐时也要画右段（音乐在右段），所以这里不能直接 return
+            drawAltSegmentIfAny(canvas, c, w, h, mainW, alpha)
             return
         }
 
@@ -605,7 +628,7 @@ class IslandView(c: Context) : View(c) {
                 onLight = DuoState.islandTheme == 2)
         } else {
             var textLeft = artRect.right + d(9f)
-            val textRight = w - barsW - d(14f)
+            val textRight = segRight - barsW - d(14f)
             if (DuoState.islandShowTitle && c.text.isNotBlank() && textRight - textLeft > d(20f)) {
                 textPaint.typeface = Typeface.DEFAULT
                 textPaint.textSize = sp(12.5f)
@@ -614,9 +637,59 @@ class IslandView(c: Context) : View(c) {
                 marqueeRect.set(textLeft, 0f, textRight, h)
                 drawText(canvas, c.text, textPaint, textLeft, textRight, h / 2f + textPaint.textSize * 0.36f, true)
             }
-            drawSpectrum(canvas, w - barsW - d(8f), (h - barsH) / 2f, barsW, barsH, alpha,
+            drawSpectrum(canvas, segRight - barsW - d(8f), (h - barsH) / 2f, barsW, barsH, alpha,
                 onLight = DuoState.islandTheme == 2)
         }
+
+        // 右段：第二活动（图标 + 计时），中间一条细分隔线
+        drawAltSegmentIfAny(canvas, c, w, h, mainW, alpha)
+    }
+
+    /**
+     * 右段：并存活动的第二段（音乐 + 通话这类）。
+     *
+     * 主内容和第二活动谁在左谁在右由 [IslandTriggers.swapActivities] 决定，
+     * 点右段就把第二活动提到主位。这里只负责把第二段画出来：
+     * 一条细分隔线 + 图标（+ 计时）。
+     */
+    private fun drawAltSegmentIfAny(canvas: Canvas, c: IslandState.Content, w: Float, h: Float, mainW: Float, alpha: Float) {
+        val alt = c.alt ?: return
+        if (DuoState.islandPunchHole) return
+        val altLeft = mainW + d(3f)
+        fill.shader = null
+        fill.style = Paint.Style.FILL
+        fill.color = withAlpha(fgColor(), 0.18f * alpha)
+        val lw = d(1f)
+        canvas.drawRoundRect(
+            RectF(altLeft - d(1.6f), h * 0.26f, altLeft - d(1.6f) + lw, h * 0.74f),
+            lw / 2f, lw / 2f, fill
+        )
+        drawAltSegment(canvas, alt, RectF(altLeft, 0f, w, h), alpha)
+    }
+
+    /**
+     * 胶囊右段的第二活动：图标 + 计时（音乐只给一个音符图标）。
+     * 不放歌名/封面——那会把胶囊撑得跟整卡一样宽，失去「同时看两件事」的意义。
+     */
+    private fun drawAltSegment(canvas: Canvas, c: IslandState.Content, r: RectF, alpha: Float) {
+        val glyph = glyphOf(c.key)
+        val text = if (c.key == "music") "" else c.detail
+        textPaint.typeface = Typeface.DEFAULT
+        textPaint.textSize = sp(12f)
+        textPaint.color = withAlpha(fgColor(), alpha)
+        val cy = r.centerY() + textPaint.textSize * 0.36f
+        if (text.isBlank()) {
+            textPaint.textAlign = Paint.Align.CENTER
+            canvas.drawText(glyph, r.centerX(), cy, textPaint)
+            return
+        }
+        textPaint.textAlign = Paint.Align.LEFT
+        val gw = textPaint.measureText(glyph)
+        val tw = textPaint.measureText(text)
+        var x = r.centerX() - (gw + tw + d(4f)) / 2f
+        canvas.drawText(glyph, x, cy, textPaint)
+        x += gw + d(4f)
+        canvas.drawText(text, x, cy, textPaint)
     }
 
     /** 常驻胶囊：时间 + 电量 */
@@ -682,6 +755,10 @@ class IslandView(c: Context) : View(c) {
         "dnd" -> "🌙"
         "wifi" -> "📡"
         "notification" -> "💬"
+        "charger" -> "⚡"
+        "headset" -> "🎧"
+        "bluetooth" -> "🔵"
+        "vpn" -> "🛡"
         else -> "•"
     }
 
@@ -1017,8 +1094,12 @@ class IslandView(c: Context) : View(c) {
         }
         if (action == MotionEvent.ACTION_DOWN) gestureInCard = expand >= 0.5f
         if (!gestureInCard) {
-            // 收起态：窗口只有胶囊那么大，任何触摸都是「点岛」
-            if (action == MotionEvent.ACTION_UP) onTapPill?.invoke()
+            // 收起态：窗口只有胶囊那么大。点右段＝切到第二活动，其余位置＝展开
+            if (action == MotionEvent.ACTION_UP) {
+                val hasAlt = content?.alt != null && !DuoState.islandPunchHole
+                if (hasAlt && event.x > pillW() - altW() - d(3f)) onTapAlt?.invoke()
+                else onTapPill?.invoke()
+            }
             return true
         }
         val card = card()
@@ -1080,6 +1161,9 @@ class IslandView(c: Context) : View(c) {
     companion object {
         /** 卡片最大宽度（dp）：手机上等于屏宽留白后的宽度，平板上就是中间一块 */
         private const val CARD_MAX_W_DP = 520f
+
+        /** 第二活动那一段的宽度（dp）：放得下「图标 + 5:00」这种计时 */
+        private const val ALT_W_DP = 62f
 
         /** 音乐卡底色的目标亮度（0..1）：压到这个亮度，白字对比度稳定 */
         private const val CARD_TOP_LUM = 0.24f

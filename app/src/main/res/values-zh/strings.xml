@@ -564,6 +564,10 @@
     <string name="island_t_recorder">录音机</string>
     <string name="island_t_screenrecord">屏幕录像机</string>
     <string name="island_t_battery">低电量提醒</string>
+    <string name="island_t_charger">充电</string>
+    <string name="island_t_headset">耳机</string>
+    <string name="island_t_bluetooth">蓝牙音频</string>
+    <string name="island_t_vpn">VPN</string>
     <string name="island_t_ringer">铃声模式</string>
     <string name="island_t_hotspot">个人热点</string>
     <string name="island_t_dnd">勿扰模式</string>
