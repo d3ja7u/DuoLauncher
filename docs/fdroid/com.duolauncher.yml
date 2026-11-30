@@ -33,7 +33,7 @@ Repo: https://github.com/d3ja7u/DuoLauncher.git
 Builds:
   - versionName: '1.8.0'
     versionCode: 270
-    commit: 6076d2e09b17f6e6b2986f71fb2718487492e761
+    commit: 9213e0136f6406016ec4838d269b98c0dadcb3c7
     subdir: app
     gradle:
       - yes
