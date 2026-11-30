@@ -233,7 +233,6 @@ object IslandOverlay {
         expanded = true
         val lp = v.layoutParams as WindowManager.LayoutParams
         // 先撑满，再动画：动画期间画布不会把卡片裁掉
-        v.windowFull = true
         lp.width = screenW(c)
         lp.height = v.cardHeightPx()
         lp.x = 0
@@ -275,8 +274,13 @@ object IslandOverlay {
         }
     }
 
+    /**
+     * 收起：窗口缩回胶囊大小并挪到屏幕中间。
+     *
+     * `lp.x` 与宽高一起改，视图下一帧就按新尺寸重绘（`pillX()` 读的是视图自身宽度），
+     * 不会出现「窗口还没挪、胶囊先画到最左边」的跳一下。
+     */
     private fun shrinkToPill(v: IslandView, manager: WindowManager, c: Context) {
-        v.windowFull = false
         val lp = v.layoutParams as? WindowManager.LayoutParams ?: return
         lp.width = v.pillWidthPx()
         lp.height = v.pillHeightPx()

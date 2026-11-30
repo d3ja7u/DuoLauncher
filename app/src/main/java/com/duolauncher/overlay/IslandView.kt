@@ -62,9 +62,6 @@ class IslandView(c: Context) : View(c) {
             invalidate()
         }
 
-    /** 窗口此刻是否是「全宽 + 卡片高」，决定胶囊画在窗口内还是屏幕内 */
-    var windowFull: Boolean = false
-
     // ───────────────────────── 回调 ─────────────────────────
 
     var onTapPill: (() -> Unit)? = null
@@ -166,8 +163,19 @@ class IslandView(c: Context) : View(c) {
     }
     private fun pillH(): Float = d(DuoState.islandHeightDp)
 
-    /** 胶囊在屏幕上的左上角 x（窗口全宽时居中，否则就是窗口原点） */
-    private fun pillX(): Float = if (windowFull) (screenW() - pillW()) / 2f else 0f
+    /**
+     * 胶囊在窗口内的 x 偏移。
+     *
+     * **按视图自身的宽度算，不看「窗口是不是全宽」这类外部标志**：收起动画结束、
+     * 窗口从全宽缩回胶囊宽度时，`updateViewLayout` 生效比视图重绘晚一帧，
+     * 那时候标志已经翻了但窗口还是全宽，胶囊就会先画到窗口最左边（屏幕上看着
+     * 就是「回桌面时胶囊往左跳一下」）。用宽度算则中间态天然正确：
+     * 窗口全宽时居中对齐，窗口收到胶囊宽时偏移正好为 0。
+     */
+    private fun pillX(): Float {
+        val avail = if (width > 0) width.toFloat() else screenW()
+        return ((avail - pillW()) / 2f).coerceAtLeast(0f)
+    }
     private fun pillY(): Float = d(DuoState.islandTopDp.coerceIn(0f, 120f))
 
     /**
@@ -175,9 +183,13 @@ class IslandView(c: Context) : View(c) {
      *
      * 收起态窗口高度**就等于**胶囊高度，窗口本身已经被控制器放到 `topDp` 的位置了，
      * 这里再平移一次 topDp 就会把胶囊底部推出窗口、被裁成一条平底。
-     * 只有窗口被撑成整屏（展开动画期间）时，画布才是屏幕坐标，才需要补上 topDp。
+     * 只有窗口被撑高（展开动画期间）时，画布才是屏幕坐标，才需要补上 topDp。
+     * 同样按视图自身高度判断，避免窗口尺寸切换那一帧算错。
      */
-    private fun pillInWindowY(): Float = if (windowFull) pillY() else 0f
+    private fun pillInWindowY(): Float {
+        val avail = if (height > 0) height.toFloat() else pillH()
+        return if (avail > pillH() + 0.5f) pillY() else 0f
+    }
 
     /**
      * 屏幕圆角半径（px）：弹窗的圆角要和屏幕边缘一致，否则「卡片一圈小圆角」很违和。
@@ -914,18 +926,32 @@ class IslandView(c: Context) : View(c) {
     private var downY = 0f
     private var draggingSeek = false
 
+    /**
+     * 这串触摸是不是「在展开卡上按下」开始的。
+     *
+     * 点歌名开应用、点空白处收起时，按下的瞬间就把卡片收掉了（`expand` 归 0），
+     * 如果后面还按当前状态判断，这串手势的 ACTION_UP 会被当成「点胶囊」，
+     * 卡片刚收又弹回来——表现就是「打开 APP 后弹窗还在」。
+     * 所以手势的归属在 DOWN 时定下来，整串触摸都按它走。
+     */
+    private var gestureInCard = false
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (expand < 0.5f) {
+        val action = event.actionMasked
+        // 卡片外面（桌面、状态栏那一带）点一下也收回胶囊
+        if (action == MotionEvent.ACTION_OUTSIDE) {
+            if (expand >= 0.5f) onCollapse?.invoke()
+            gestureInCard = false
+            return true
+        }
+        if (action == MotionEvent.ACTION_DOWN) gestureInCard = expand >= 0.5f
+        if (!gestureInCard) {
             // 收起态：窗口只有胶囊那么大，任何触摸都是「点岛」
-            if (event.action == MotionEvent.ACTION_UP) onTapPill?.invoke()
+            if (action == MotionEvent.ACTION_UP) onTapPill?.invoke()
             return true
         }
         val card = card()
-        when (event.actionMasked) {
-            MotionEvent.ACTION_OUTSIDE -> {
-                onCollapse?.invoke()
-                return true
-            }
+        when (action) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
                 downY = event.y
@@ -952,14 +978,16 @@ class IslandView(c: Context) : View(c) {
                         onNext?.invoke()
                         return true
                     }
-                    if (card.cover.contains(event.x, event.y) || card.title.contains(event.x, event.y)) {
-                        onOpenApp?.invoke()
-                        return true
-                    }
-                } else if (card.title.contains(event.x, event.y)) {
+                }
+                // 歌名 / 歌手 / 封面：打开对应的应用
+                if (card.title.contains(event.x, event.y) ||
+                    (card.music && (card.cover.contains(event.x, event.y) || card.artist.contains(event.x, event.y)))
+                ) {
                     onOpenApp?.invoke()
                     return true
                 }
+                // 卡片上的其余空白（顶部图标那一带、左右留白、控件之间）：点一下收回胶囊
+                onCollapse?.invoke()
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
@@ -970,10 +998,8 @@ class IslandView(c: Context) : View(c) {
                 return abs(event.y - downY) > d(6f) || abs(event.x - downX) > d(6f)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (draggingSeek) {
-                    draggingSeek = false
-                    return true
-                }
+                gestureInCard = false
+                draggingSeek = false
                 return true
             }
         }
