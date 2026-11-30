@@ -110,14 +110,25 @@ object InstallStats {
     }.getOrDefault("")
 
     private fun nextKind(ctx: Context): String {
+        val p = sp(ctx)
+        val lastVer = runCatching { p.getString(K_VER, "") ?: "" }.getOrDefault("")
+        val lastStamp = runCatching { p.getString(K_STAMP, "") ?: "" }.getOrDefault("")
+        // 正式版发布前，versionName 一直沿用线上版本号，只比版本名会把「换了测试包」误记成心跳。
+        // 优先用「版本名#versionCode」判定换包；老存档没有 stamp 时退回版本名比较。
+        if (lastStamp.isNotBlank()) {
+            return if (lastStamp != stamp(ctx)) "upgrade" else "heartbeat"
+        }
         val ver = UpdateChecker.currentVersion(ctx)
-        val last = runCatching { sp(ctx).getString(K_VER, "") ?: "" }.getOrDefault("")
         return when {
-            last.isBlank() -> "install"
-            last != ver -> "upgrade"
+            lastVer.isBlank() -> "install"
+            lastVer != ver -> "upgrade"
             else -> "heartbeat"
         }
     }
+
+    /** 「版本名#versionCode」：版本名在正式版发布前会冻结，只靠它认不出换包 */
+    private fun stamp(ctx: Context): String =
+        UpdateChecker.currentVersion(ctx) + "#" + versionCode(ctx)
 
     /**
      * 在进程启动 / 回到桌面 / 用户确认告知时调用；内部自行判断是否需要真的发请求。
@@ -133,7 +144,7 @@ object InstallStats {
         val last = runCatching { p.getLong(K_LAST, 0L) }.getOrDefault(0L)
         // 版本名或 versionCode 有变化（装了新包）就立刻上报一次，不必等满 24 小时；
         // 否则同版本名换包时，机型这类新字段要拖到第二天才补得上。
-        val stamp = UpdateChecker.currentVersion(ctx) + "#" + versionCode(ctx)
+        val stamp = stamp(ctx)
         val lastStamp = runCatching { p.getString(K_STAMP, "") ?: "" }.getOrDefault("")
         // 机型标签也参与比较：设备型号标签本身变了（如新增了屏幕像素）当天就补报，
         // 不必等满 24 小时的心跳
@@ -178,7 +189,7 @@ object InstallStats {
                 p.edit()
                     .putLong(K_LAST, System.currentTimeMillis())
                     .putString(K_VER, ver)
-                    .putString(K_STAMP, "$ver#${versionCode(ctx)}")
+                    .putString(K_STAMP, stamp(ctx))
                     .putString(K_MODEL, deviceModel(ctx))
                     .apply()
             } else {

@@ -16,8 +16,13 @@ android {
         applicationId = "com.duolauncher"
         minSdk = 28
         targetSdk = 34
-        versionCode = 273
-        versionName = "1.8.0"
+        // 版本号铁律（2026-11-30 齐老师明确）：
+        //   正式版没发布前，versionName 一律沿用线上正式版（当前 1.7.2），只递增 versionCode。
+        //   原因一：统计上报的 app 字段取 versionName，用未发布的号会把看板版本分布弄乱；
+        //   原因二：更新检查只比版本名，测试包顶着待发布的号，线上真发布时反而收不到更新提示。
+        //   正式发布那天才把 versionName 改成新版本号，并让 versionCode 继续高于所有测试包。
+        versionCode = 274
+        versionName = "1.7.2"
     }
 
     signingConfigs {

@@ -1,28 +1,33 @@
 # v1.8.0 更新说明（待齐老师审核）
 
 > 发布时把下面两段原样作为 GitHub / Gitee Release 正文（中文在前，英文在后）。
-> 版本：`versionCode 270` / `versionName 1.8.0`。
+> 版本号：**正式发布当天才定**（`versionName 1.8.0`，`versionCode` 取届时所有测试包之后的号）。
+> 注意：正式版未发布前，代码里的 `versionName` 一律沿用线上正式版 `1.7.2`，只递增 `versionCode`。
+>
+> 审核要求：先发齐老师审核，确认后一字不改写进 Release。
 
 ## 更新说明
 
 **新增**
-- 通话接通后自动开始计时。
-- 录音、录屏进行时显示时长。
-- 触发项新增充电、耳机、蓝牙音频、VPN。
-- 音乐与通话等多项活动同时进行时并列显示，点击右侧可切换主次。
+- 灵动胶囊支持低电量提醒、充电与耳机状态提示。
+- 音乐播放时显示歌名、封面与声波频谱，展开卡片可直接控制播放。
+- 新增韩语、西班牙语、印尼语。
 
 **修复与优化**
-- 修复多项活动并存时胶囊内容重叠、显示不完整的问题。
-- 修复无障碍服务先启动时灵动胶囊不显示的问题。
+- 修复音乐弹窗的播放控制键点了没反应。
+- 修复弹窗背景透明、能看到后面的内容。
+- 修复胶囊收起时位置跳动。
+- 优化性能与耗电。
 
 ## What's New
 
 **New**
-- Call duration is counted automatically once a call is answered.
-- Recording and screen recording durations are shown while running.
-- New triggers for charging, headphones, Bluetooth audio and VPN.
-- Ongoing activities such as music and a call are shown side by side; tap the right one to switch the main segment.
+- The Dynamic Capsule can now report low battery, charging and headphone status.
+- While music is playing it shows the title, artwork and a sound spectrum, and the expanded card controls playback directly.
+- Korean, Spanish and Indonesian are now supported.
 
 **Fixes & Improvements**
-- Fixed overlapping and incomplete capsule content when two activities are shown at the same time.
-- Fixed the Dynamic Capsule not showing when the accessibility service starts first.
+- Fixed the playback controls on the music card sometimes not responding to taps.
+- Fixed the card background turning transparent and showing the content behind it.
+- Fixed the capsule jumping sideways when it collapses.
+- Improved performance and power use.
