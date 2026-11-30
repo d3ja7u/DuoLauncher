@@ -297,6 +297,7 @@
     <string name="language_pt" translatable="false">Português (BR)</string>
     <string name="language_it" translatable="false">Italiano</string>
     <string name="language_desc">Follows the device language by default, or choose one manually</string>
+    <string name="language_id">Indonesian</string>
     <string name="err_url_scheme">Update source URL must start with http:// or https://</string>
     <string name="err_release_not_found">No Release found. Check the update source URL.</string>
     <string name="err_no_release">This repository has no releases yet</string>
@@ -550,16 +551,11 @@
     <string name="grp_island_desc">Always visible at the top</string>
     <string name="island_enable">Enable Dynamic Capsule</string>
     <string name="island_enable_desc">Stays on top through the accessibility service and hides the home music capsule</string>
-    <string name="island_always">Always show</string>
-    <string name="island_always_desc">Keep a small pill with the time and battery even when nothing is playing</string>
     <string name="island_preview">Preview capsule</string>
     <string name="island_preview_desc">Shows demo content for 10 seconds so you can tune the look</string>
     <string name="island_need_service">The capsule can only be shown while the accessibility service is running. Turn the service off and on again after an update</string>
     <string name="island_preview_btn">Preview</string>
-    <string name="island_punch">Punch-hole layout</string>
-    <string name="island_punch_desc">Leave room for the camera in the middle, content split left and right</string>
     <string name="island_top">Top offset</string>
-    <string name="island_punch_width">Camera cutout width</string>
     <string name="island_width">Capsule width</string>
     <string name="island_height">Capsule height</string>
     <string name="island_radius">Corner radius</string>
@@ -571,9 +567,12 @@
     <string name="island_btn_resume">Resume</string>
     <string name="island_btn_stop">Stop</string>
     <string name="island_t_notification">Notifications</string>
-    <string name="island_t_call">Calls</string>
     <string name="island_t_music">Music player</string>
-    <string name="island_t_recorder">Voice recorder</string>
+    <string name="island_notif_apps">Notification sources</string>
+    <string name="island_notif_apps_desc">Choose which apps can show up on the capsule</string>
+    <string name="island_notif_search">Search apps</string>
+    <string name="island_notif_all">All apps</string>
+    <string name="island_notif_all_desc">Show notifications from every app</string>
     <string name="island_rec_paused">Paused</string>
     <string name="island_call_incoming">Incoming call</string>
     <string name="island_call_active">On call</string>
@@ -586,16 +585,9 @@
     <string name="island_call_screen_perm">Phone permission is required to answer calls on your behalf</string>
     <string name="island_call_screen_perm_btn">Grant</string>
     <string name="island_call_perm">Phone permission is required to show the call status on the capsule</string>
-    <string name="island_t_screenrecord">Screen recording</string>
     <string name="island_t_battery">Low battery</string>
     <string name="island_t_charger">Charging</string>
     <string name="island_t_headset">Headphones</string>
-    <string name="island_t_bluetooth">Bluetooth audio</string>
-    <string name="island_t_vpn">VPN</string>
-    <string name="island_t_ringer">Ringer mode</string>
-    <string name="island_t_hotspot">Hotspot</string>
-    <string name="island_t_dnd">Do not disturb</string>
-    <string name="island_t_wifi">Wi-Fi status</string>
     <string name="island_color">Capsule color</string>
     <string name="island_color_desc">Black / dark gray / white; text and spectrum adapt automatically</string>
     <string name="island_alpha">Background opacity</string>

@@ -19,6 +19,7 @@ import android.view.View
 import com.duolauncher.data.DuoState
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -118,10 +119,21 @@ class IslandView(c: Context) : View(c) {
     private fun d(v: Float) = v * density
     private fun sp(v: Float) = v * scaled
 
+    /**
+     * 状态栏高度（px）。
+     *
+     * 缓存起来：这个值每帧都要用（卡片顶部要让开状态栏），
+     * 而 `getIdentifier` 是资源表查找、`getDimensionPixelSize` 也要解析，
+     * 每帧做一遍纯属浪费。
+     */
+    private var cachedStatusBarPx = -1f
+
     private fun statusBarPx(): Float {
+        if (cachedStatusBarPx >= 0f) return cachedStatusBarPx
         val id = resources.getIdentifier("status_bar_height", "dimen", "android")
         val px = if (id > 0) resources.getDimensionPixelSize(id) else (24 * density).roundToInt()
-        return px.toFloat()
+        cachedStatusBarPx = px.toFloat()
+        return cachedStatusBarPx
     }
 
     private fun screenW(): Float = resources.displayMetrics.widthPixels.toFloat()
@@ -226,7 +238,10 @@ class IslandView(c: Context) : View(c) {
     /** 第二活动占的那一段宽度（图标 + 计时） */
     private fun altW(): Float = d(ALT_W_DP)
 
-    private fun pillW(): Float {
+    /**
+     * 主段宽度（不含第二活动段、也不含给挖孔让出来的位置）。
+     */
+    private fun mainW(): Float {
         val base = d(DuoState.islandWidthDp)
         val c = content ?: return base
         val h = d(DuoState.islandHeightDp)
@@ -234,15 +249,25 @@ class IslandView(c: Context) : View(c) {
         // 只有当用户开了标题、且宽度真的放得下歌名时才用设置的宽度
         val fit = h + d(33f)
         val wantTitle = DuoState.islandShowTitle && c.text.isNotBlank()
-        val mainW = when {
+        return when {
             c.key != "music" -> base
             wantTitle && base - fit >= d(36f) -> base
             else -> fit.coerceAtMost(base)
         }
-        // 多活动：右侧留出第二段，整颗胶囊跟着变宽（窗口宽度会随之重设）
-        // 两段之间留一道空隙：它们是两个独立的胶囊，不是一条连起来的
-        if (c.alt != null && !DuoState.islandPunchHole) return mainW + altW() + gapDp()
-        return mainW
+    }
+
+    /**
+     * 胶囊宽度：主段 + （有第二个活动时的）右段 + 两段之间的空隙。
+     *
+     * 以前这里还给「挖孔让位」留过一刀，把胶囊劈成左右两半——
+     * 挖孔在哪儿因机型而异（手上这台在左上角，胶囊在顶部正中，两者压根不挨着），
+     * 硬劈只会把胶囊弄成「封面一块 + 频谱一块」的碎片。这个特性已经整个去掉，
+     * 胶囊永远是一整颗。
+     */
+    private fun pillW(): Float {
+        val main = mainW()
+        if (content?.alt == null) return main
+        return main + altW() + gapDp()
     }
 
     /** 两段胶囊之间的空隙 */
@@ -381,7 +406,38 @@ class IslandView(c: Context) : View(c) {
     /** 卡片左边缘（屏幕坐标），右侧对称 */
     private fun cardL(): Float = (screenW() - cardW()) / 2f
 
+    /**
+     * 卡片布局的缓存。
+     *
+     * 卡片的几何跟「帧」完全无关（进度条的端点已经挪到绘制时再算），
+     * 只跟内容、设置、屏幕尺寸有关。以前每帧都重算一遍：新建十几个 RectF、
+     * 量两次文字宽度。现在只在这些真变了的时候重建。
+     */
+    private var cachedCard: Card? = null
+    private var cachedCardSig = 0L
+
+    /** 卡片布局的「指纹」：变了就要重建 */
+    private fun cardSig(): Long {
+        var h = 17L
+        h = h * 31 + screenW().toLong()
+        h = h * 31 + DuoState.islandSidePadDp.toBits().toLong()
+        h = h * 31 + (content?.key?.hashCode()?.toLong() ?: 0L)
+        h = h * 31 + (cardContent?.key?.hashCode()?.toLong() ?: 0L)
+        h = h * 31 + (content?.buttons?.size ?: 0).toLong()
+        return h
+    }
+
     fun card(): Card {
+        val sig = cardSig()
+        val c = cachedCard
+        if (c != null && sig == cachedCardSig) return c
+        val built = buildCard()
+        cachedCard = built
+        cachedCardSig = sig
+        return built
+    }
+
+    private fun buildCard(): Card {
         val w = screenW()
         val cc = cardContent ?: content
         val music = cc?.key == "music"
@@ -465,16 +521,12 @@ class IslandView(c: Context) : View(c) {
         val artist = RectF(textLeft, top + d(33f), textRight, top + d(51f))
         val spectrum = RectF(specRight - specW, cover.centerY() - specH / 2f, specRight, cover.centerY() + specH / 2f)
 
-        // 时间与进度条同一行：左侧 0:20、右侧 -3:33，中间的条随两侧文字宽度伸缩
+        // 时间与进度条同一行：左右两端是时间，中间的条随两侧文字宽度伸缩。
+        // 条的长度跟当前播放位置有关（每秒都在变），所以留到绘制时再算，
+        // 不掺进卡片布局里——布局才能被缓存住。
         val timesTop = cover.bottom + d(12f)
         val times = RectF(left, timesTop, right, timesTop + d(14f))
-        textPaint.textSize = sp(10.5f)
-        val lw = textPaint.measureText(clock(posMs))
-        val rw = textPaint.measureText(clock(durMs))
-        val barLeft = left + lw + d(9f)
-        val barRight = (right - rw - d(9f)).coerceAtLeast(barLeft + d(24f))
-        val barMid = times.centerY()
-        val progress = RectF(barLeft, barMid - d(1.5f), barRight, barMid + d(1.5f))
+        val progress = RectF()
 
         val ctrlTop = times.bottom + d(12f)
         val ctrlH = d(36f)
@@ -500,23 +552,66 @@ class IslandView(c: Context) : View(c) {
     /** 触摸层用：只接手势、不画任何东西 */
     var render: Boolean = true
 
+    /**
+     * 上一帧画过东西的范围。
+     *
+     * 绘制层是整屏宽 × 240dp 的一张大 View，本身没有背景色，系统不会替我们
+     * 擦掉上一帧的像素。以前每帧都 `drawColor(CLEAR)` 把整屏清一遍——
+     * 那是 1080×700 级别的清屏，音乐在播时每帧都做一次，纯浪费。
+     *
+     * 现在只清「上一帧画过的 ∪ 这一帧要画的」这一小块，其余像素根本不用碰。
+     */
+    private var dirtyRect: RectF? = null
+    private var dirtyNext = RectF()
+    private var dirtyBox = RectF()
+
+    /** 清掉上一帧留下的痕迹，并记下这一帧要画的范围 */
+    private fun clearDirty(canvas: Canvas, r: RectF) {
+        val box = dirtyBox
+        val d = dirtyRect
+        if (d == null) box.set(r) else {
+            box.set(d)
+            box.union(r)
+        }
+        dirtyNext.set(r)
+        dirtyRect = RectF(dirtyNext)
+        if (box.isEmpty) return
+        runCatching {
+            canvas.save()
+            canvas.clipRect(box)
+            canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+            canvas.restore()
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!render) return
-        // 绘制层是整屏宽的一张大 View，本身没有背景色：系统不会替我们清掉上一帧的像素，
-        // 内容从「音乐 + 录音」变成「只有录音」时，上一帧的专辑封面会留在原地，
-        // 和新内容画出的图标叠在一起（看着像两个图标挤在一块）。
-        // 每帧手动清一次，只影响这块覆盖层自己的画布，代价可以忽略。
-        runCatching {
-            canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
-        }
         val c = content
-        if (c == null) return
+        if (c == null) {
+            // 内容没了：把上一帧留下的东西擦干净
+            val box = dirtyRect
+            if (box != null) {
+                runCatching {
+                    canvas.save()
+                    canvas.clipRect(box)
+                    canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+                    canvas.restore()
+                }
+                dirtyRect = null
+            }
+            return
+        }
 
         val t = expand
         if (t <= 0.001f) {
+            val px = pillX()
+            val py = pillInWindowY()
+            val r = rectB
+            r.set(px, py, px + pillW(), py + pillH())
+            clearDirty(canvas, r)
             canvas.save()
-            canvas.translate(pillX(), pillInWindowY())
+            canvas.translate(px, py)
             drawPill(canvas, c, 1f)
             canvas.restore()
             animating()
@@ -524,7 +619,9 @@ class IslandView(c: Context) : View(c) {
         }
 
         val card = card()
-        val from = RectF(pillX(), pillY(), pillX() + pillW(), pillY() + pillH())
+        val px = pillX()
+        val py = pillY()
+        val from = RectF(px, py, px + pillW(), py + pillH())
         // 展开后是一块悬浮圆角卡（居中、宽度有上限、离顶 6dp），不是整屏贴边的板子
         val to = RectF(cardL(), d(6f), cardL() + cardW(), card.h)
         val cur = rectA
@@ -558,9 +655,15 @@ class IslandView(c: Context) : View(c) {
             fill.shader = null
         }
 
+        // 脏区：胶囊（缩小着画的那几帧）和卡片形状都要算进去
+        val dirty = rectB
+        dirty.set(cur)
+        dirty.union(from)
+        clearDirty(canvas, dirty)
+
         if (t < 0.55f) {
             canvas.save()
-            canvas.translate(pillX(), pillInWindowY())
+            canvas.translate(px, pillInWindowY())
             canvas.scale(1f - t * 0.06f, 1f - t * 0.06f, pillW() / 2f, pillH() / 2f)
             drawPill(canvas, c, 1f - t / 0.55f)
             canvas.restore()
@@ -572,17 +675,24 @@ class IslandView(c: Context) : View(c) {
         animating()
     }
 
-    /** 还需要下一帧：形状在变、频谱在跳、或歌名在滚 */
+    /**
+     * 还需要下一帧：形状在变、频谱在跳、或歌名在滚。
+     *
+     * 频谱和歌名滚动都用 **30 帧**（33 毫秒）而不是 60 帧：
+     * 两者都是慢速变化，看不出区别，但绘制量直接减半——
+     * 音乐在播的时候胶囊是一直在动的，这一项就是常驻耗电的大头。
+     * 展开/收起的形状插值仍然按 60 帧走，那 240 毫秒里要顺。
+     */
     private fun animating() {
         if (expand > 0.001f && expand < 0.999f) {
             postInvalidateOnAnimation()
             return
         }
         if (isMusic() && playing) {
-            postInvalidateOnAnimation()
+            postInvalidateDelayed(IDLE_FRAME_MS)
             return
         }
-        if (expand > 0.5f && marqueeNeeded(marqueeRect)) postInvalidateOnAnimation()
+        if (expand > 0.5f && marqueeNeeded(marqueeRect)) postInvalidateDelayed(IDLE_FRAME_MS)
     }
 
     private var marqueeRect = RectF()
@@ -605,86 +715,47 @@ class IslandView(c: Context) : View(c) {
         val r = d(DuoState.islandRadiusDp).coerceAtMost(h / 2f)
         val bg = pillBg()
         fill.style = Paint.Style.FILL
-        if (DuoState.islandPunchHole) {
-            // 中间给摄像头让出一条空隙：左右两个半胶囊
-            val gap = d(DuoState.islandPunchWidthDp).coerceAtMost(w * 0.6f)
-            val lw = (w - gap) / 2f
-            val nr = d(8f)
-            fill.color = bg
-            path.reset()
-            path.addRoundRect(RectF(0f, 0f, lw, h), floatArrayOf(r, nr, nr, r, r, nr, nr, r), Path.Direction.CW)
-            canvas.drawPath(path, fill)
-            path.reset()
-            path.addRoundRect(RectF(w - lw, 0f, w, h), floatArrayOf(nr, r, r, nr, nr, r, r, nr), Path.Direction.CW)
-            canvas.drawPath(path, fill)
-        } else if (c.alt != null) {
+        val segs: List<RectF>
+        if (c.alt != null) {
             // 两个活动 = 两颗挨着的独立胶囊，中间留空隙，不是连成一条
-            val gap = gapDp()
-            val mainW = w - altW() - gap
+            val g = gapDp()
+            val mainSeg = w - altW() - g
             fill.color = bg
-            canvas.drawRoundRect(0f, 0f, mainW, h, r, r, fill)
-            canvas.drawRoundRect(mainW + gap, 0f, w, h, r, r, fill)
+            canvas.drawRoundRect(0f, 0f, mainSeg, h, r, r, fill)
+            canvas.drawRoundRect(mainSeg + g, 0f, w, h, r, r, fill)
+            segs = listOf(RectF(0f, 0f, mainSeg, h))
         } else {
             fill.color = bg
             canvas.drawRoundRect(0f, 0f, w, h, r, r, fill)
+            segs = listOf(RectF(0f, 0f, w, h))
         }
 
-        // 内容区：挖孔时分左右两块；多活动时主内容占左边一段，右段留给第二活动
+        // 内容区：多活动时主内容占左边一段，右段留给第二活动
         val alt = c.alt
-        val multi = alt != null && !DuoState.islandPunchHole
-        val mainW = if (multi) w - altW() - gapDp() else w
-        val segs: List<RectF> = if (DuoState.islandPunchHole) {
-            val gap = d(DuoState.islandPunchWidthDp).coerceAtMost(w * 0.6f)
-            val lw = (w - gap) / 2f
-            listOf(RectF(0f, 0f, lw, h), RectF(w - lw, 0f, w, h))
-        } else {
-            listOf(RectF(0f, 0f, mainW, h))
-        }
-        val segRight = if (DuoState.islandPunchHole) segs[1].right else mainW
-
-        if (c.key == "idle") {
-            // 常驻态：时间（粗体）+ 电量（次级色），整组居中；挖孔模式左右分段各放一半
-            drawIdle(canvas, c, segs, h, alpha)
-            return
-        }
+        val multi = alt != null
+        val mainSeg = if (multi) w - altW() - gapDp() else w
+        val segRight = segs.last().right
 
         if (!isMusic()) {
-            // 状态胶囊：图标 + 文字，多段时左段图标、右段文字
+            // 状态胶囊：图标 + 文字
             val fg = fgColor()
-            val iconSize = (h - d(4f)).coerceIn(d(14f), d(30f))
             textPaint.typeface = Typeface.DEFAULT
             textPaint.textSize = sp(12.5f)
             textPaint.color = withAlpha(fg, alpha)
             val glyph = glyphOf(c.key)
             val label = if (c.detail.isBlank()) c.text else "${c.text}  ·  ${c.detail}"
 
-            if (segs.size == 2) {
-                val left = segs[0]
-                fill.color = withAlpha(accentColor(), 0.85f * alpha)
-                fill.style = Paint.Style.FILL
-                canvas.drawCircle(left.centerX(), h / 2f, iconSize / 2.6f, fill)
-                textPaint.color = withAlpha(fg, alpha)
-                textPaint.textAlign = Paint.Align.CENTER
-                canvas.drawText(glyph,left.centerX(), h / 2f + textPaint.textSize * 0.36f, textPaint)
-
-                val right = segs[1]
-                textPaint.textAlign = Paint.Align.LEFT
-                val pad = d(8f)
-                marqueeRect.set(right.left + pad, 0f, right.right - pad, h)
-                drawText(canvas, label, textPaint, right.left + pad, right.right - pad, h / 2f + textPaint.textSize * 0.36f, true)
-            } else {
-                var x = d(10f)
-                textPaint.textAlign = Paint.Align.LEFT
-                canvas.drawText(glyph, x, h / 2f + textPaint.textSize * 0.36f, textPaint)
-                x += textPaint.measureText(glyph) + d(7f)
-                val avail = segRight - x - d(10f)
-                if (avail > d(12f)) {
-                    marqueeRect.set(x, 0f, x + avail, h)
-                    drawText(canvas, label, textPaint, x, x + avail, h / 2f + textPaint.textSize * 0.36f, true)
-                }
+            var x = d(10f)
+            textPaint.textAlign = Paint.Align.LEFT
+            canvas.drawText(glyph, x, h / 2f + textPaint.textSize * 0.36f, textPaint)
+            x += textPaint.measureText(glyph) + d(7f)
+            val avail = segRight - x - d(10f)
+            if (avail > d(12f)) {
+                marqueeRect.set(x, 0f, x + avail, h)
+                drawText(canvas, label, textPaint, x, x + avail, h / 2f + textPaint.textSize * 0.36f, true)
             }
             // 主内容不是音乐时也要画右段（音乐在右段），所以这里不能直接 return
-            drawAltSegmentIfAny(canvas, c, w, h, mainW, alpha)
+            drawAltSegmentIfAny(canvas, c, w, h, mainSeg, alpha)
             return
         }
 
@@ -697,41 +768,34 @@ class IslandView(c: Context) : View(c) {
 
         val barsW = d(22f)
         val barsH = h * 0.56f
-        if (segs.size == 2) {
-            val right = segs[1]
-            val barsLeft = right.left + d(7f)
-            drawSpectrum(canvas, barsLeft, (h - barsH) / 2f, minOf(barsW, right.width() - d(14f)), barsH, alpha,
-                onLight = DuoState.islandTheme == 2)
-        } else {
-            var textLeft = artRect.right + d(9f)
-            val textRight = segRight - barsW - d(14f)
-            if (DuoState.islandShowTitle && c.text.isNotBlank() && textRight - textLeft > d(20f)) {
-                textPaint.typeface = Typeface.DEFAULT
-                textPaint.textSize = sp(12.5f)
-                textPaint.color = withAlpha(fgColor(), alpha)
-                textPaint.textAlign = Paint.Align.LEFT
-                marqueeRect.set(textLeft, 0f, textRight, h)
-                drawText(canvas, c.text, textPaint, textLeft, textRight, h / 2f + textPaint.textSize * 0.36f, true)
-            }
-            drawSpectrum(canvas, segRight - barsW - d(8f), (h - barsH) / 2f, barsW, barsH, alpha,
-                onLight = DuoState.islandTheme == 2)
+        var textLeft = artRect.right + d(9f)
+        val textRight = segRight - barsW - d(14f)
+        if (DuoState.islandShowTitle && c.text.isNotBlank() && textRight - textLeft > d(20f)) {
+            textPaint.typeface = Typeface.DEFAULT
+            textPaint.textSize = sp(12.5f)
+            textPaint.color = withAlpha(fgColor(), alpha)
+            textPaint.textAlign = Paint.Align.LEFT
+            marqueeRect.set(textLeft, 0f, textRight, h)
+            drawText(canvas, c.text, textPaint, textLeft, textRight, h / 2f + textPaint.textSize * 0.36f, true)
         }
+        drawSpectrum(canvas, segRight - barsW - d(8f), (h - barsH) / 2f, barsW, barsH, alpha,
+            onLight = DuoState.islandTheme == 2)
 
         // 右段：第二活动（图标 + 计时），中间一条细分隔线
-        drawAltSegmentIfAny(canvas, c, w, h, mainW, alpha)
+        drawAltSegmentIfAny(canvas, c, w, h, mainSeg, alpha)
     }
 
     /**
      * 右段：并存活动的第二段（音乐 + 通话这类）。
      *
      * 主内容和第二活动谁在左谁在右由 [IslandTriggers.swapActivities] 决定，
-     * 点右段就把第二活动提到主位。这里只负责把第二段画出来：
-     * 一条细分隔线 + 图标（+ 计时）。
+     * 点右段就把第二活动提到主位。这里只负责把第二段画出来。
      */
-    private fun drawAltSegmentIfAny(canvas: Canvas, c: IslandState.Content, w: Float, h: Float, mainW: Float, alpha: Float) {
+    private fun drawAltSegmentIfAny(
+        canvas: Canvas, c: IslandState.Content, w: Float, h: Float, mainW: Float, alpha: Float
+    ) {
         val alt = c.alt ?: return
-        if (DuoState.islandPunchHole) return
-        // 右段是独立的一颗胶囊：内容在自己的圆角块里居中，不再画分隔线
+        // 右段是独立的一颗胶囊：内容在自己的圆角块里居中
         val altLeft = mainW + gapDp()
         drawAltSegment(canvas, alt, RectF(altLeft, 0f, w, h), alpha)
     }
@@ -759,55 +823,6 @@ class IslandView(c: Context) : View(c) {
         canvas.drawText(glyph, x, cy, textPaint)
         x += gw + d(4f)
         canvas.drawText(text, x, cy, textPaint)
-    }
-
-    /** 常驻胶囊：时间 + 电量 */
-    private fun drawIdle(canvas: Canvas, c: IslandState.Content, segs: List<RectF>, h: Float, alpha: Float) {
-        val fg = fgColor()
-        if (segs.size == 2) {
-            // 挖孔模式：左段只放时间，右段只放电量
-            textPaint.textAlign = Paint.Align.CENTER
-            textPaint.typeface = Typeface.DEFAULT_BOLD
-            textPaint.textSize = sp(13f)
-            textPaint.color = withAlpha(fg, alpha)
-            val left = segs[0]
-            canvas.drawText(c.text, left.centerX(), h / 2f + textPaint.textSize * 0.36f, textPaint)
-            if (c.detail.isNotBlank()) {
-                textPaint.typeface = Typeface.DEFAULT
-                textPaint.textSize = sp(11f)
-                textPaint.color = withAlpha(fg, alpha * 0.62f)
-                val right = segs[1]
-                canvas.drawText(c.detail, right.centerX(), h / 2f + textPaint.textSize * 0.36f, textPaint)
-            }
-            return
-        }
-
-        val w = segs[0].width()
-        textPaint.textAlign = Paint.Align.LEFT
-        // 先量时间，再按「时间 + 间距 + 电量」总宽算居中起点
-        textPaint.typeface = Typeface.DEFAULT_BOLD
-        textPaint.textSize = sp(13f)
-        val timeW = textPaint.measureText(c.text)
-        textPaint.typeface = Typeface.DEFAULT
-        textPaint.textSize = sp(11f)
-        val detW = if (c.detail.isBlank()) 0f else textPaint.measureText(c.detail)
-        val gap = if (detW > 0f) d(7f) else 0f
-        val start = ((w - (timeW + gap + detW)) / 2f).coerceAtLeast(d(6f))
-
-        textPaint.typeface = Typeface.DEFAULT_BOLD
-        textPaint.textSize = sp(13f)
-        textPaint.color = withAlpha(fg, alpha)
-        canvas.drawText(c.text, start, h / 2f + textPaint.textSize * 0.36f, textPaint)
-
-        if (detW > 0f) {
-            textPaint.typeface = Typeface.DEFAULT
-            textPaint.textSize = sp(11f)
-            textPaint.color = withAlpha(fg, alpha * 0.62f)
-            canvas.drawText(
-                c.detail, start + timeW + gap,
-                h / 2f + textPaint.textSize * 0.36f, textPaint
-            )
-        }
     }
 
     private fun withAlpha(color: Int, a: Float): Int =
@@ -971,19 +986,25 @@ class IslandView(c: Context) : View(c) {
         textPaint.textAlign = Paint.Align.RIGHT
         canvas.drawText(clock(durMs), card.times.right, baselineIn(card.times, textPaint), textPaint)
 
-        // 进度条：两端圆头
-        val pr = card.progress.height() / 2f
+        // 进度条：两端圆头。条的长度跟着当前播放位置走，每帧算一次
+        val lw = textPaint.measureText(clock(posMs))
+        val rw = textPaint.measureText(clock(durMs))
+        val barLeft = card.times.left + lw + d(9f)
+        val barRight = (card.times.right - rw - d(9f)).coerceAtLeast(barLeft + d(24f))
+        val barMid = card.times.centerY()
+        val progress = RectF(barLeft, barMid - d(1.5f), barRight, barMid + d(1.5f))
+        val pr = progress.height() / 2f
         fill.shader = null
         fill.style = Paint.Style.FILL
         fill.color = trackColor()
-        canvas.drawRoundRect(card.progress, pr, pr, fill)
+        canvas.drawRoundRect(progress, pr, pr, fill)
         val frac = if (durMs > 0) (posMs.toFloat() / durMs).coerceIn(0f, 1f) else 0f
         if (frac > 0f) {
             fill.color = withAlpha(fgColor(), alpha * 0.92f)
             canvas.drawRoundRect(
-                card.progress.left, card.progress.top,
-                card.progress.left + (card.progress.width() * frac).coerceAtLeast(pr * 2f),
-                card.progress.bottom, pr, pr, fill
+                progress.left, progress.top,
+                progress.left + (progress.width() * frac).coerceAtLeast(pr * 2f),
+                progress.bottom, pr, pr, fill
             )
         }
 
@@ -1181,9 +1202,18 @@ class IslandView(c: Context) : View(c) {
         canvas.restore()
     }
 
+    /**
+     * 分:秒。
+     *
+     * 不用 `String.format` —— 展开的卡片每帧都要画两处时间，
+     * format 要走一遍 Formatter（解析格式串、装箱、locale 处理），
+     * 在 60fps 下就是实打实的开销。手写拼接，出来的东西一模一样。
+     */
     private fun clock(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0)
-        return "%d:%02d".format(s / 60, s % 60)
+        val mm = s / 60
+        val ss = s % 60
+        return if (ss < 10) "$mm:0$ss" else "$mm:$ss"
     }
 
     /**
@@ -1249,6 +1279,24 @@ class IslandView(c: Context) : View(c) {
      */
     private var gestureInCard = false
 
+    /**
+     * 这次按压有没有已经触发过控件。
+     *
+     * 控件动作在 ACTION_DOWN 就发出去（不等 UP），这样点一下立刻有反应。
+     * 但如果按下那一刻几何还不对（展开动画刚结束、窗口尺寸还没跟上），
+     * 会在 ACTION_UP 时用当时的布局再判一次——这时已经判过一次就不能再判，
+     * 否则同一个按钮会被触发两次。
+     */
+    private var ctrlFired = false
+
+    /**
+     * 这次按压已经被别的分支吃掉了（收起 / 开应用 / 拖进度条）。
+     *
+     * 这种情况下不能再在 ACTION_UP 补判控件：卡片已经收起或者应用已经打开了，
+     * 补判等于凭空按一下播放键。
+     */
+    private var gestureConsumed = false
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val action = event.actionMasked
         // 卡片外面（桌面、状态栏那一带）点一下也收回胶囊
@@ -1257,11 +1305,21 @@ class IslandView(c: Context) : View(c) {
             gestureInCard = false
             return true
         }
-        if (action == MotionEvent.ACTION_DOWN) gestureInCard = expand >= 0.5f
+        if (action == MotionEvent.ACTION_DOWN) {
+            // 只要已经开始展开（哪怕动画才走了几帧），就按「在卡片上」处理手势。
+            //
+            // 以前这里判的是 `expand >= 0.5f`（动画过半才算展开）。展开动画有 240 毫秒，
+            // 用户看见卡片冒出来就伸手点播放键，往往正好落在这半程里——那一下会被
+            // 当成「点胶囊」，播放键自然就没反应。现在从动画第一帧起就按卡片处理，
+            // 位置对不上由 ACTION_UP 的补判兜底。
+            gestureInCard = expand > 0.02f
+            ctrlFired = false
+            gestureConsumed = false
+        }
         if (!gestureInCard) {
             // 收起态：窗口只有胶囊那么大。点右段＝切到第二活动，其余位置＝展开
             if (action == MotionEvent.ACTION_UP) {
-                val hasAlt = content?.alt != null && !DuoState.islandPunchHole
+                val hasAlt = content?.alt != null
                 android.util.Log.i(
                     "IslandDbg",
                     "tap pill key=${content?.key} alt=${content?.alt?.key} x=${event.x} expand=$expand"
@@ -1277,41 +1335,48 @@ class IslandView(c: Context) : View(c) {
                 downX = event.x
                 downY = event.y
                 draggingSeek = false
-                if (card.music && abs(event.y - card.progress.centerY()) < d(16f)) {
-                    draggingSeek = true
-                    onSeek?.invoke((event.x / screenW()).coerceIn(0f, 1f))
-                    return true
-                }
-                if (card.close.contains(event.x, event.y)) {
-                    onCollapse?.invoke()
-                    return true
-                }
                 android.util.Log.i(
                     "IslandDbg",
-                    "touch DOWN x=${event.x} y=${event.y} expand=$expand btns=${card.btnRects.size} " +
-                        card.btnRects.joinToString { it.toShortString() }
+                    "touch DOWN x=${event.x} y=${event.y} expand=$expand " +
+                        "play=${card.play.toShortString()} prev=${card.prev.toShortString()} " +
+                        "next=${card.next.toShortString()} prog=${card.progress.toShortString()} " +
+                        "btn=${card.btnRects.size}"
                 )
-                // 操作按钮：先判它，别让按钮点击落到「打开应用 / 收起」上。
                 // 展开的是第二活动时，按钮在它那份内容上（cardContent），不在主内容上。
                 val cardBtns = (cardContent ?: content)?.buttons.orEmpty()
                 card.btnRects.forEachIndexed { i, r ->
                     if (r.contains(event.x, event.y)) {
                         android.util.Log.i("IslandDbg", "btn hit i=$i x=${event.x} y=${event.y}")
+                        ctrlFired = true
+                        gestureConsumed = true
                         cardBtns.getOrNull(i)?.action?.invoke()
                         return true
                     }
                 }
                 if (card.music) {
-                    if (card.play.contains(event.x, event.y)) {
+                    if (hitCtrl(card.play, event.x, event.y)) {
+                        ctrlFired = true
+                        gestureConsumed = true
                         onPlayPause?.invoke()
                         return true
                     }
-                    if (card.prev.contains(event.x, event.y)) {
+                    if (hitCtrl(card.prev, event.x, event.y)) {
+                        ctrlFired = true
+                        gestureConsumed = true
                         onPrev?.invoke()
                         return true
                     }
-                    if (card.next.contains(event.x, event.y)) {
+                    if (hitCtrl(card.next, event.x, event.y)) {
+                        ctrlFired = true
+                        gestureConsumed = true
                         onNext?.invoke()
+                        return true
+                    }
+                    // 进度条：拖动可以改进度。放在控件之后判，免得抢走播放键。
+                    if (abs(event.y - card.progress.centerY()) < d(16f)) {
+                        draggingSeek = true
+                        gestureConsumed = true
+                        onSeek?.invoke((event.x / screenW()).coerceIn(0f, 1f))
                         return true
                     }
                 }
@@ -1319,10 +1384,12 @@ class IslandView(c: Context) : View(c) {
                 if (card.title.contains(event.x, event.y) ||
                     (card.music && (card.cover.contains(event.x, event.y) || card.artist.contains(event.x, event.y)))
                 ) {
+                    gestureConsumed = true
                     onOpenApp?.invoke()
                     return true
                 }
                 // 卡片上的其余空白（顶部图标那一带、左右留白、控件之间）：点一下收回胶囊
+                gestureConsumed = true
                 onCollapse?.invoke()
                 return true
             }
@@ -1331,15 +1398,52 @@ class IslandView(c: Context) : View(c) {
                     onSeek?.invoke((event.x / screenW()).coerceIn(0f, 1f))
                     return true
                 }
-                return abs(event.y - downY) > d(6f) || abs(event.x - downX) > d(6f)
+                // 这里**必须**返回 true：一旦返回 false，View 就被认为不再关心这串手势，
+                // 后面的 ACTION_UP 根本收不到（控件已经在 DOWN 时触发，但事件流断在这里
+                // 会让「点一下」看起来像没反应）。
+                return true
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+            MotionEvent.ACTION_UP -> {
+                // 补判：按下那一刻如果展开动画还没结束，控件位置算出来可能对不上，
+                // 抬起时布局已经稳了，再判一次能救回不少「点了没反应」。
+                if (!ctrlFired && !gestureConsumed && card.music) {
+                    val card2 = card()
+                    if (hitCtrl(card2.play, event.x, event.y)) {
+                        ctrlFired = true
+                        onPlayPause?.invoke()
+                    } else if (hitCtrl(card2.prev, event.x, event.y)) {
+                        ctrlFired = true
+                        onPrev?.invoke()
+                    } else if (hitCtrl(card2.next, event.x, event.y)) {
+                        ctrlFired = true
+                        onNext?.invoke()
+                    }
+                }
+                gestureInCard = false
+                draggingSeek = false
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> {
                 gestureInCard = false
                 draggingSeek = false
                 return true
             }
         }
         return true
+    }
+
+    /**
+     * 控件命中判定：按图形本身的矩形，再往外放一点。
+     *
+     * 播放键的三角形偏左、重心不在正中，用户多半点图形正中偏右的位置，
+     * 死守矩形会漏掉；上一首 / 下一首的图形只有一根竖条加一个小三角，
+     * 更难点。外扩 8dp 不改变视觉，只是让手指更容易点中。
+     */
+    private fun hitCtrl(r: RectF, x: Float, y: Float): Boolean {
+        if (r.width() <= 0f || r.height() <= 0f) return false
+        val pad = d(8f)
+        return x >= r.left - pad && x <= r.right + pad &&
+            y >= r.top - pad && y <= r.bottom + pad
     }
 
     companion object {
@@ -1351,6 +1455,13 @@ class IslandView(c: Context) : View(c) {
 
         /** 音乐卡底色的目标亮度（0..1）：压到这个亮度，白字对比度稳定 */
         private const val CARD_TOP_LUM = 0.24f
+
+        /**
+         * 频谱 / 歌名滚动的刷新间隔（毫秒）。
+         *
+         * 30 帧对这两种慢速变化足够了，看不出差别，但绘制量只有 60 帧的一半。
+         */
+        private const val IDLE_FRAME_MS = 33L
 
         /** 演示用封面：没歌可放的时候也能看外观（设置页「预览」） */
         fun demoArt(size: Int = 320): Bitmap {

@@ -174,11 +174,18 @@ object IslandOverlay {
         v.onCollapse = { collapse(false) }
         v.onOpenApp = { openApp() }
         v.onPlayPause = {
+            android.util.Log.i("IslandDbg", "onPlayPause preview=$previewMode")
             if (previewMode) view?.let { it.playing = !it.playing }
             else IslandState.current?.action?.invoke()
         }
-        v.onPrev = { if (!previewMode) DuoNotificationListener.skipPrevious() }
-        v.onNext = { if (!previewMode) DuoNotificationListener.skipNext() }
+        v.onPrev = {
+            android.util.Log.i("IslandDbg", "onPrev preview=$previewMode")
+            if (!previewMode) DuoNotificationListener.skipPrevious()
+        }
+        v.onNext = {
+            android.util.Log.i("IslandDbg", "onNext preview=$previewMode")
+            if (!previewMode) DuoNotificationListener.skipNext()
+        }
         v.onSeek = { f ->
             if (previewMode) {
                 fakePos = (264_000L * f).toLong()
@@ -307,6 +314,9 @@ object IslandOverlay {
     private fun collapse(instant: Boolean) {
         val v = view ?: return
         v.cardContent = null
+        // 触摸层也要一起清：否则下一次展开时，它还按上一份「第二活动」的内容判点击，
+        // 按钮命中会算错（表现为控制键点了没反应）。
+        touch?.cardContent = null
         stopTicker()
         // 先停上一段动画（它的结束回调会顺手改标志），再把标志改过来
         animator?.cancel()
@@ -389,17 +399,28 @@ object IslandOverlay {
         val manager = wm ?: return
         val context = ctx ?: return
         val lp = t.layoutParams as? WindowManager.LayoutParams ?: return
+        val newW: Int
+        val newH: Int
+        val newX: Int
+        val newY: Int
         if (collapsed) {
-            lp.width = v.pillWidthPx()
-            lp.height = v.pillHeightPx()
-            lp.x = (screenW(context) - lp.width) / 2
-            lp.y = pillY(context)
+            newW = v.pillWidthPx()
+            newH = v.pillHeightPx()
+            newX = (screenW(context) - newW) / 2
+            newY = pillY(context)
         } else {
-            lp.width = screenW(context)
-            lp.height = v.cardHeightPx()
-            lp.x = 0
-            lp.y = 0
+            newW = screenW(context)
+            newH = v.cardHeightPx()
+            newX = 0
+            newY = 0
         }
+        // 尺寸没变就别动窗口：updateViewLayout 是一次跨进程调用，
+        // 内容一变就被调一次的话，光这一项就够吃电了。
+        if (lp.width == newW && lp.height == newH && lp.x == newX && lp.y == newY) return
+        lp.width = newW
+        lp.height = newH
+        lp.x = newX
+        lp.y = newY
         t.layoutParams = lp
         runCatching { manager.updateViewLayout(t, lp) }
     }
@@ -413,6 +434,7 @@ object IslandOverlay {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
     }
+
 
     /** 绘制层高度：固定值，但要盖得住「离顶距离 + 胶囊高度」这种极端设置 */
     private fun canvasHeightPx(context: Context): Int {

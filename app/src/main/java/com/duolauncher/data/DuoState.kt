@@ -315,34 +315,30 @@ object DuoState {
     var showNowPlaying by mutableStateOf(true)
 
     // ── 全局灵动岛：无障碍服务常驻覆盖层，任意界面顶部中间显示 ──
+    // 默认值照着齐老师那台 Titan 2 Elite 上调好的样子来：深灰胶囊、60% 不透明度、
+    // 圆角 15、显示歌曲标题。
     /** 总开关。开启后桌面原音乐胶囊隐藏，统一由灵动岛显示 */
-    var islandEnabled by mutableStateOf(false)
-    /** 常驻显示：没有任何事件时也挂一枚小胶囊（时间 + 电量），关掉则只在事件发生时出现 */
-    var islandAlwaysOn by mutableStateOf(true)
+    var islandEnabled by mutableStateOf(true)
     /** 与屏幕顶部的垂直距离（dp）。最小 0：负值会把胶囊顶出屏幕、底部被裁平 */
-    var islandTopDp by mutableStateOf(6f)
-    var islandWidthDp by mutableStateOf(180f)
+    var islandTopDp by mutableStateOf(10f)
+    var islandWidthDp by mutableStateOf(180.5f)
     var islandHeightDp by mutableStateOf(38f)
     /** 圆角半径（dp）；等于高度一半时是胶囊 */
-    var islandRadiusDp by mutableStateOf(19f)
-    /** 有挖孔模式：中间给前摄留空，内容拆成左右两段；关闭时是音符与文字相连的一整块 */
-    var islandPunchHole by mutableStateOf(false)
-    /** 有挖孔模式中间预留的宽度（dp），按前摄孔径调 */
-    var islandPunchWidthDp by mutableStateOf(44f)
+    var islandRadiusDp by mutableStateOf(15.2f)
     /**
      * 展开弹窗的左右留白（dp，左右对称）。挖孔在左侧的机型靠它把封面推到挖孔右边；
      * 有挖孔模式下会自动再抬到「预留宽度 + 12」，保证不小于孔径。
      */
-    var islandSidePadDp by mutableStateOf(16f)
+    var islandSidePadDp by mutableStateOf(10.4f)
     /**
      * 展开弹窗的圆角（dp）。0 = 跟随屏幕圆角（读系统 RoundedCorner）：
      * 弹窗自己一圈小圆角跟屏幕边缘的弧度对不上，看着像贴了两层皮。
      */
     var islandCardRadiusDp by mutableStateOf(0f)
     /** 胶囊配色：0 = 黑、1 = 深灰、2 = 白；文字与频谱按底色自动反色 */
-    var islandTheme by mutableStateOf(0)
+    var islandTheme by mutableStateOf(1)
     /** 胶囊背景不透明度（0.15..1） */
-    var islandAlpha by mutableStateOf(1f)
+    var islandAlpha by mutableStateOf(0.6f)
 
     /**
      * 录音开始的时刻（elapsedRealtime 基准，0 = 当前没在录音）。
@@ -353,15 +349,19 @@ object DuoState {
      */
     @Volatile var recorderStartAt: Long = 0L
     /** 音乐胶囊里是否显示歌曲标题；关闭时只留封面与频谱 */
-    var islandShowTitle by mutableStateOf(false)
+    var islandShowTitle by mutableStateOf(true)
     /** 当前启用的触发项 key（见 IslandTriggers.ALL），空集合表示任何状态都不显示 */
     var islandTriggers by mutableStateOf(setOf(
-        "notification", "call", "music", "recorder", "screenrecord",
-        "battery", "ringer", "hotspot", "dnd", "wifi",
-        "charger", "headset", "bluetooth", "vpn"
+        "notification", "music", "battery", "charger", "headset"
     ))
-    /** 触发项集合迁移版本：1 = 已补上充电/耳机/蓝牙/VPN */
+    /** 触发项集合迁移版本：1 = 已补上充电/耳机/蓝牙/VPN；2 = 只留通知/音乐/低电量/充电/耳机 */
     var islandTriggersVer by mutableStateOf(0)
+    /**
+     * 胶囊上的通知只显示哪些应用发的。
+     *
+     * null = 全部显示（默认）；空集合 = 一个都不显示；非空 = 只显示这些包名。
+     */
+    var islandNotifApps by mutableStateOf<Set<String>?>(null)
     /** 长按胶囊弹出的播放面板位置：top = 贴顶，center = 居中（默认，不挡右上角状态），bottom = 靠底 */
     var playerPanelPosition by mutableStateOf("center")
     /** 播放面板是否显示「歌词」按钮（还需播放器提供 lyric 入口才会真正显示） */
@@ -577,15 +577,12 @@ object DuoState {
             sidebarAlign = o.optString("sbAlign", "center").let { if (it == "bottom") "bottom" else "center" }
             showNowPlaying = o.optBoolean("npOn", true)
             islandEnabled = o.optBoolean("isleOn", false)
-            islandAlwaysOn = o.optBoolean("isleAlways", true)
             // 早期版本允许负值，把胶囊顶到屏幕外面，看起来就是「不显示 / 底部被裁平」。
             // 老存档里的负值一律归位到默认 6dp，之后只允许 0..120。
             islandTopDp = o.optDouble("isleTop", 6.0).toFloat().let { if (it < 0f) 6f else it.coerceIn(0f, 120f) }
             islandWidthDp = o.optDouble("isleW", 180.0).toFloat().coerceIn(80f, 280f)
             islandHeightDp = o.optDouble("isleH", 38.0).toFloat().coerceIn(24f, 72f)
             islandRadiusDp = o.optDouble("isleR", 19.0).toFloat().coerceIn(4f, 36f)
-            islandPunchHole = o.optBoolean("islePunch", false)
-            islandPunchWidthDp = o.optDouble("islePW", 44.0).toFloat().coerceIn(16f, 110f)
             islandSidePadDp = o.optDouble("isleSide", 16.0).toFloat().let { if (it == 28f) 16f else it }.coerceIn(0f, 40f)
             // 录音起点：系统重启后 elapsedRealtime 会归零，存下来的值会大于当前值，直接丢掉
             recorderStartAt = o.optLong("recStart", 0L).let {
@@ -598,17 +595,28 @@ object DuoState {
             islandTriggers = o.optJSONArray("isleTrig")?.let { arr ->
                 (0 until arr.length()).mapNotNull { idx -> arr.optString(idx).takeIf { s -> s.isNotBlank() } }.toSet()
             } ?: setOf(
-                "notification", "call", "music", "recorder", "screenrecord",
-                "battery", "ringer", "hotspot", "dnd", "wifi",
-                "charger", "headset", "bluetooth", "vpn"
+                "notification", "music", "battery", "charger", "headset"
             )
-            // 触发项集合是一次性迁移：新版本加的项（充电/耳机/蓝牙/VPN）给老存档补上，
+            // 触发项集合是一次性迁移：新版本加的项给老存档补上，
             // 用户之后自己关掉就不再补（版本号只前进不后退）。
             islandTriggersVer = o.optInt("isleTrigVer", 0)
             if (islandTriggersVer < 1) {
                 islandTriggers = islandTriggers + setOf("charger", "headset", "bluetooth", "vpn")
                 islandTriggersVer = 1
             }
+            if (islandTriggersVer < 2) {
+                // 2：功能选择只留通知/音乐/低电量/充电/耳机，
+                // 其余（通话、录音、录屏、蓝牙、VPN、铃声、热点、免扰、WiFi、人脸解锁）整体下线。
+                islandTriggers = islandTriggers
+                    .intersect(com.duolauncher.overlay.IslandTriggers.ALL_KEYS)
+                islandTriggersVer = 2
+            }
+            // 胶囊通知来源：null = 全部显示；空集合 = 一个都不显示
+            islandNotifApps = if (o.has("isleNotifApps")) {
+                o.optJSONArray("isleNotifApps")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { idx -> arr.optString(idx).takeIf { s -> s.isNotBlank() } }.toSet()
+                }
+            } else null
             playerPanelPosition = o.optString("npPos", "center").let {
                 if (it == "top" || it == "bottom") it else "center"
             }
@@ -828,13 +836,10 @@ object DuoState {
             o.put("sbAlign", sidebarAlign)
             o.put("npOn", showNowPlaying)
             o.put("isleOn", islandEnabled)
-            o.put("isleAlways", islandAlwaysOn)
             o.put("isleTop", islandTopDp.toDouble())
             o.put("isleW", islandWidthDp.toDouble())
             o.put("isleH", islandHeightDp.toDouble())
             o.put("isleR", islandRadiusDp.toDouble())
-            o.put("islePunch", islandPunchHole)
-            o.put("islePW", islandPunchWidthDp.toDouble())
             o.put("isleSide", islandSidePadDp.toDouble())
             o.put("recStart", recorderStartAt)
             o.put("isleCardR", islandCardRadiusDp.toDouble())
@@ -843,6 +848,7 @@ object DuoState {
             o.put("isleTitle", islandShowTitle)
             o.put("isleTrig", JSONArray(islandTriggers.toList()))
             o.put("isleTrigVer", islandTriggersVer)
+            islandNotifApps?.let { o.put("isleNotifApps", JSONArray(it.toList())) }
             o.put("npPos", playerPanelPosition)
             o.put("npLyric", showLyricButton)
             val favArr = JSONArray()
@@ -928,7 +934,7 @@ object DuoState {
         "dblSleep", "lockLayout", "gsPanels", "gsSearch", "iconScale", "sidebarIconScale", "sbGap",
         "homeCols", "homeRows", "autoNew", "sbGlass", "sbAlign",
         "npOn", "npPos", "npLyric", "isleOn", "isleTop", "isleW", "isleH", "isleR", "isleTrig",
-        "islePunch", "islePW", "isleSide", "isleTheme", "isleAlpha", "isleTitle",
+        "isleSide", "isleTheme", "isleAlpha", "isleTitle",
         "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
         "battNum", "stTime", "stBadge",
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉

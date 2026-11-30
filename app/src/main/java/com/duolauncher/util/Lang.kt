@@ -26,13 +26,17 @@ object Lang {
     const val FR = "fr"
     const val DE = "de"
     const val ES = "es"
+    const val ID = "id"
     const val RU = "ru"
     const val PT = "pt"
     const val IT = "it"
 
-    /** 与设置页语言列表的顺序一致 */
-    /** 与 values-xx 目录一一对应；未收录的语言由资源系统回退到 values/（英文） */
-    val CHOICES = listOf(SYSTEM, ZH, EN, JA)
+    /**
+     * 与设置页语言列表的顺序一致。
+     *
+     * 与 values-xx 目录一一对应；未收录的语言由资源系统回退到 values/（英文）。
+     */
+    val CHOICES = listOf(SYSTEM, ZH, EN, JA, KO, ES, ID)
 
     private const val PREF = "duo_prefs_v1"
     private const val KEY = "appLang"
@@ -103,6 +107,7 @@ object Lang {
         FR -> Locale.FRENCH
         DE -> Locale.GERMAN
         ES -> Locale("es", "ES")
+        ID -> Locale("id", "ID")
         RU -> Locale("ru", "RU")
         PT -> Locale("pt", "BR")
         IT -> Locale.ITALIAN
@@ -122,6 +127,7 @@ object Lang {
                 "fr" -> FR
                 "de" -> DE
                 "es" -> ES
+                "id" -> ID
                 "ru" -> RU
                 "pt" -> PT
                 "it" -> IT
@@ -135,6 +141,10 @@ object Lang {
     fun datePattern(): String = when (tag) {
         ZH -> "M月d日  EEEE"
         JA -> "M月d日 EEEE"
+        KO -> "M월 d일 EEEE"
+        // 西班牙语习惯「d de MMMM」，de 前后要有空格
+        ES -> "EEEE, d 'de' MMMM"
+        ID -> "EEEE, d MMMM"
         else -> "EEEE, MMM d"
     }
 

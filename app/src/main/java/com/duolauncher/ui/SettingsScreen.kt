@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -98,6 +99,7 @@ fun SettingsScreen(
                 "batch_add" -> BatchEditScreen(BatchMode.ADD, nav, dark, onBack = { sub = null })
                 "batch_remove" -> BatchEditScreen(BatchMode.REMOVE, nav, dark, onBack = { sub = null })
                 "shortcuts" -> ShortcutSettingsScreen(nav, dark, onBack = { sub = null })
+                "island_notif" -> IslandNotifAppsScreen(dark, onBack = { sub = null })
                 else -> MainSettings(nav, dark, onClose, mainListState) { sub = it }
             }
         }
@@ -113,6 +115,7 @@ private fun languageLabelRes(tag: String): Int = when (tag) {
     Lang.FR -> R.string.language_fr
     Lang.DE -> R.string.language_de
     Lang.ES -> R.string.language_es
+    Lang.ID -> R.string.language_id
     Lang.RU -> R.string.language_ru
     Lang.PT -> R.string.language_pt
     Lang.IT -> R.string.language_it
@@ -135,12 +138,6 @@ private fun Context.asActivity(): Activity? {
     }
     return null
 }
-
-/** 灵动胶囊接管来电需要的运行时权限：接听 + 读通话状态 */
-private val CALL_PERMS = arrayOf(
-    android.Manifest.permission.ANSWER_PHONE_CALLS,
-    android.Manifest.permission.READ_PHONE_STATE
-)
 
 /** 状态徽标读取蜂窝信号 / 逐张 SIM 信号所需的运行时权限 */
 private fun phonePermissionGranted(ctx: Context): Boolean =
@@ -258,7 +255,12 @@ private fun SettingsHeader(dark: Boolean, onClose: () -> Unit) {
 
 /** 设置搜索框：胶囊玻璃底，输入即过滤分组标题与说明 */
 @Composable
-private fun SettingsSearchField(query: String, onQuery: (String) -> Unit, dark: Boolean) {
+private fun SettingsSearchField(
+    query: String,
+    onQuery: (String) -> Unit,
+    dark: Boolean,
+    hint: String = Lang.s(R.string.settings_search_hint)
+) {
     val fg = glassTextColor(dark)
     val sub = glassSubTextColor(dark)
     Row(
@@ -279,7 +281,7 @@ private fun SettingsSearchField(query: String, onQuery: (String) -> Unit, dark: 
         Spacer(Modifier.width(10.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) {
-                Text(Lang.s(R.string.settings_search_hint), fontSize = 14.sp, color = sub)
+                Text(hint, fontSize = 14.sp, color = sub)
             }
             BasicTextField(
                 query, onQuery,
@@ -673,11 +675,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             com.duolauncher.overlay.IslandOverlay.refresh()
                             com.duolauncher.overlay.IslandTriggers.recompute()
                         }
-                        SettingToggle(Lang.s(R.string.island_always), Lang.s(R.string.island_always_desc),
-                            DuoState.islandAlwaysOn, dark) {
-                            DuoState.islandAlwaysOn = it; DuoState.save()
-                            com.duolauncher.overlay.IslandTriggers.recompute()
-                        }
                         // 真实窗口状态：不显示时先看这一行，能直接分清「没挂窗」还是「没内容」
                         var isleStat by remember { mutableStateOf("") }
                         LaunchedEffect(Unit) {
@@ -724,90 +721,9 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             },
                             onClick = { com.duolauncher.overlay.IslandOverlay.preview(previewCtx) }
                         )
-                        // 屏蔽系统来电界面：这是系统角色（不是权限），用户确认一下就行
-                        if (com.duolauncher.util.CallScreeningRole.supported) {
-                            val roleCtx = LocalContext.current
-                            var roleOn by remember { mutableStateOf(false) }
-                            LaunchedEffect(Unit) {
-                                while (true) {
-                                    roleOn = com.duolauncher.util.CallScreeningRole.isGranted(roleCtx)
-                                    kotlinx.coroutines.delay(1_000L)
-                                }
-                            }
-                            SettingRow(
-                                Lang.s(R.string.island_call_screen),
-                                Lang.s(R.string.island_call_screen_desc),
-                                dark,
-                                trailing = {
-                                    Text(
-                                        Lang.s(
-                                            if (roleOn) R.string.island_call_screen_on
-                                            else R.string.island_call_screen_off
-                                        ),
-                                        fontSize = 13.sp,
-                                        color = if (roleOn) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                                    )
-                                },
-                                onClick = {
-                                    if (!roleOn) {
-                                        com.duolauncher.util.CallScreeningRole.request(roleCtx)
-                                    }
-                                }
-                            )
-                            // 自己接掉响铃中的电话需要「电话」权限；没给就还是系统的来电界面。
-                            // 「电话状态」权限也要：读当前通话状态（判断电话还在不在）靠它。
-                            if (roleOn) {
-                                var phoneOk by remember { mutableStateOf(false) }
-                                val permLauncher = rememberLauncherForActivityResult(
-                                    ActivityResultContracts.RequestMultiplePermissions()
-                                ) { granted ->
-                                    phoneOk = granted.values.all { it }
-                                }
-                                LaunchedEffect(Unit) {
-                                    while (true) {
-                                        phoneOk = CALL_PERMS.all { perm ->
-                                            androidx.core.content.ContextCompat.checkSelfPermission(
-                                                roleCtx, perm
-                                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                                        }
-                                        kotlinx.coroutines.delay(1_000L)
-                                    }
-                                }
-                                if (!phoneOk) {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            Lang.s(R.string.island_call_screen_perm),
-                                            fontSize = 11.sp,
-                                            color = Color(0xFFFFB454),
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        TextButton(onClick = {
-                                            permLauncher.launch(CALL_PERMS)
-                                        }) {
-                                            Text(Lang.s(R.string.island_call_screen_perm_btn), fontSize = 12.sp)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        SettingToggle(Lang.s(R.string.island_punch), Lang.s(R.string.island_punch_desc),
-                            DuoState.islandPunchHole, dark) {
-                            DuoState.islandPunchHole = it; DuoState.save()
-                            com.duolauncher.overlay.IslandOverlay.refresh()
-                        }
                         SettingSliderRow(Lang.s(R.string.island_top), "${DuoState.islandTopDp.toInt()} dp",
                             DuoState.islandTopDp, 0f..120f, dark) {
                             DuoState.islandTopDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
-                        }
-                        if (DuoState.islandPunchHole) {
-                            SettingSliderRow(Lang.s(R.string.island_punch_width), "${DuoState.islandPunchWidthDp.toInt()} dp",
-                                DuoState.islandPunchWidthDp, 16f..110f, dark) {
-                                DuoState.islandPunchWidthDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
-                            }
                         }
                         SettingSliderRow(Lang.s(R.string.island_side_pad), "${DuoState.islandSidePadDp.toInt()} dp",
                             DuoState.islandSidePadDp, 0f..40f, dark) {
@@ -868,41 +784,75 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
-                    Column(Modifier.padding(vertical = 6.dp)) {
-                        SectionTitle(Lang.s(R.string.island_triggers), dark)
-                        Text(
-                            Lang.s(R.string.island_triggers_hint),
-                            fontSize = 11.sp,
-                            color = glassSubTextColor(dark),
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 6.dp)
-                        )
-                        com.duolauncher.overlay.IslandTriggers.ALL.forEach { (key, labelRes) ->
-                            SettingToggle(Lang.s(labelRes), "", key in DuoState.islandTriggers, dark) { on ->
-                                DuoState.islandTriggers = if (on) DuoState.islandTriggers + key else DuoState.islandTriggers - key
-                                DuoState.save()
-                                com.duolauncher.overlay.IslandTriggers.recompute()
-                            }
-                        }
-                        // 「通话」这一项要读系统当前的通话状态（响铃 / 接通 / 挂断），
-                        // 缺「电话」权限就读不到，胶囊上不会显示通话内容。
-                        if ("call" in DuoState.islandTriggers && !phoneGranted) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    Lang.s(R.string.island_call_perm),
-                                    fontSize = 11.sp,
-                                    color = Color(0xFFFFB454),
-                                    modifier = Modifier.weight(1f)
+                // 触发项：一排卡片横滑，点一下开关这个活动
+                val trigItems = com.duolauncher.overlay.IslandTriggers.ALL
+                SectionTitle(Lang.s(R.string.island_triggers), dark)
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    trigItems.forEach { (key, labelRes) ->
+                        val on = key in DuoState.islandTriggers
+                        val ic = islandTriggerIcon(key)
+                        Column(
+                            Modifier
+                                .width(78.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(if (on) glassBlue.copy(alpha = 0.16f) else Color.Transparent)
+                                .border(
+                                    1.dp,
+                                    if (on) glassBlue else glassSubTextColor(dark).copy(alpha = 0.22f),
+                                    RoundedCornerShape(18.dp)
                                 )
-                                TextButton(onClick = { openPhonePermissionSettings(ctx) }) {
-                                    Text(Lang.s(R.string.island_call_screen_perm_btn), fontSize = 12.sp)
+                                .clickable {
+                                    DuoState.islandTriggers =
+                                        if (on) DuoState.islandTriggers - key else DuoState.islandTriggers + key
+                                    DuoState.save()
+                                    com.duolauncher.overlay.IslandTriggers.recompute()
                                 }
+                                .padding(vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (on) glassBlue.copy(alpha = 0.22f)
+                                        else glassSubTextColor(dark).copy(alpha = 0.10f)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    ic, null,
+                                    tint = if (on) glassBlue else glassSubTextColor(dark),
+                                    modifier = Modifier.size(19.dp)
+                                )
                             }
+                            Spacer(Modifier.height(7.dp))
+                            Text(
+                                Lang.s(labelRes), fontSize = 11.sp,
+                                color = if (on) glassTextColor(dark) else glassSubTextColor(dark),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
+                }
+                Spacer(Modifier.height(10.dp))
+                // 「通知」开着时给一个「通知来源」入口：挑哪些应用的通知能上胶囊
+                if ("notification" in DuoState.islandTriggers) {
+                    GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                        SettingRow(
+                            Lang.s(R.string.island_notif_apps),
+                            Lang.s(R.string.island_notif_apps_desc),
+                            dark,
+                            trailing = {
+                                Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
+                            },
+                            onClick = { open("island_notif") }
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                 }
             }
         }
@@ -3204,3 +3154,142 @@ private fun LetterKeyDialog(
         }
     }
 }
+
+/** 通知来源列表里的一项 */
+private data class NotifApp(val pkg: String, val label: String)
+
+/**
+ * 灵动胶囊的通知来源：勾选哪些应用的通知可以在胶囊上出现。
+ *
+ * 默认全部显示（DuoState.islandNotifApps 为 null）；关掉总开关后就按应用逐个勾。
+ * 只影响胶囊上的通知，桌面角标照旧统计所有应用。
+ */
+@Composable
+private fun IslandNotifAppsScreen(dark: Boolean, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    var apps by remember { mutableStateOf<List<NotifApp>>(emptyList()) }
+
+    // 问 PackageManager 要应用列表，别在主线程里做
+    LaunchedEffect(Unit) {
+        apps = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            loadNotifApps(ctx)
+        }
+    }
+
+    val allOn = DuoState.islandNotifApps == null
+    // 总开关关着时，白名单 = 列表里的全部（用户再一个个取消）
+    val selected: Set<String> = DuoState.islandNotifApps ?: apps.map { it.pkg }.toSet()
+
+    fun toggle(pkg: String, on: Boolean) {
+        val cur = DuoState.islandNotifApps ?: apps.map { it.pkg }.toSet()
+        val next = if (on) cur + pkg else cur - pkg
+        DuoState.islandNotifApps = next
+        DuoState.save()
+        com.duolauncher.overlay.IslandTriggers.recompute()
+    }
+
+    SubPageFrame(Lang.s(R.string.island_notif_apps), dark, onBack) {
+        GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                SettingToggle(
+                    Lang.s(R.string.island_notif_all),
+                    Lang.s(R.string.island_notif_all_desc),
+                    allOn, dark
+                ) { on ->
+                    DuoState.islandNotifApps = if (on) null else apps.map { it.pkg }.toSet()
+                    DuoState.save()
+                    com.duolauncher.overlay.IslandTriggers.recompute()
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        SettingsSearchField(query, { query = it }, dark, Lang.s(R.string.island_notif_search))
+        Spacer(Modifier.height(10.dp))
+        val shown = apps.filter {
+            query.isBlank() || it.label.contains(query, true) || it.pkg.contains(query, true)
+        }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(shown, key = { it.pkg }) { app ->
+                val on = app.pkg in selected
+                GlassCard(Modifier.fillMaxWidth().height(58.dp), radius = 18.dp, level = 0.85f, dark = dark) {
+                    Row(
+                        Modifier
+                            .fillMaxSize()
+                            .clickable { toggle(app.pkg, !on) }
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val icon = remember(app.pkg) {
+                            runCatching { ctx.packageManager.getApplicationIcon(app.pkg) }.getOrNull()
+                        }
+                        if (icon != null) {
+                            Image(
+                                rememberDrawablePainter(icon), null,
+                                Modifier.size(34.dp),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                            )
+                        } else {
+                            Box(Modifier.size(34.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(app.label, fontSize = 14.sp, color = glassTextColor(dark),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(app.pkg, fontSize = 10.sp, color = glassSubTextColor(dark),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        Icon(
+                            if (on) Icons.Filled.Check else Icons.Filled.RemoveCircleOutline,
+                            null,
+                            tint = if (on) glassBlue else glassSubTextColor(dark),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * 列出桌面上有的应用（用户都认得），实际发过通知的排前面。
+ */
+private fun loadNotifApps(ctx: Context): List<NotifApp> {
+    val pm = ctx.packageManager
+    val seen = HashSet<String>()
+    val out = ArrayList<NotifApp>()
+    runCatching {
+        pm.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+        ).forEach { ri ->
+            val pkg = ri.activityInfo?.packageName ?: return@forEach
+            if (pkg == ctx.packageName) return@forEach
+            if (!seen.add(pkg)) return@forEach
+            val label = runCatching {
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+            out += NotifApp(pkg, label)
+        }
+    }
+    // 最近发过通知的应用排前面，省得每次都要翻
+    val active = DuoState.notifCounts.keys.map { it.substringBefore("@") }.toSet()
+    return out.sortedWith(
+        compareByDescending<NotifApp> { it.pkg in active }.thenBy { it.label }
+    )
+}
+
+/** 触发项卡片上的图标 */
+private fun islandTriggerIcon(key: String): ImageVector = when (key) {
+    "notification" -> Icons.Filled.Notifications
+    "music" -> Icons.Filled.MusicNote
+    "battery" -> Icons.Filled.BatteryAlert
+    "charger" -> Icons.Filled.BatteryChargingFull
+    "headset" -> Icons.Filled.Headset
+    else -> Icons.Filled.Star
+}
+

@@ -30,7 +30,22 @@ object IslandState {
          * 比「暂停」「结束」两个中文按钮更像系统原生控件。
          */
         val icon: Int = 0
-    )
+    ) {
+        /**
+         * 只比「画出来长什么样」，不比 [action]。
+         *
+         * data class 自动生成的 equals 会拿 lambda 比引用，而每次 recompute 都新建
+         * 一个 lambda —— 于是两个看起来一模一样的按钮永远「不相等」，按钮列表每次
+         * 都被当成换了一批，覆盖层跟着白白重绘。
+         */
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is Btn) return false
+            return label == other.label && danger == other.danger && icon == other.icon
+        }
+
+        override fun hashCode(): Int = (label.hashCode() * 31 + danger.hashCode()) * 31 + icon
+    }
 
     data class Content(
         /** 触发项 key，见 [IslandTriggers.ALL] */
@@ -57,7 +72,43 @@ object IslandState {
          * 只有活动类（通话 / 音乐 / 录音 / 录屏）才会并存，通知之类的瞬时事件不参与。
          */
         val alt: Content? = null
-    )
+    ) {
+        /**
+         * 只比「画出来会不会不一样」，**不比 [action] / [sessionIntent]**。
+         *
+         * data class 自动生成的 equals 会把 lambda 拿来比引用，而 recompute 每跑一次
+         * 就新建一个 lambda（`{ DuoNotificationListener.togglePlayPause() }`）——
+         * 于是「内容其实没变」被判成「变了」，覆盖层每次都被叫醒重画一遍。
+         * 音乐在播的时候，recompute 一秒要被触发好几次，这条判断就是常驻耗电的大头。
+         *
+         * [art] 用引用比较：封面 Bitmap 换了就是换了，没换就是同一张。
+         */
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is Content) return false
+            if (key != other.key) return false
+            if (text != other.text) return false
+            if (detail != other.detail) return false
+            if (pkg != other.pkg) return false
+            if (accent != other.accent) return false
+            if (art !== other.art) return false
+            if (sessionIntent !== other.sessionIntent) return false
+            if (buttons != other.buttons) return false
+            return alt == other.alt
+        }
+
+        override fun hashCode(): Int {
+            var h = key.hashCode()
+            h = h * 31 + text.hashCode()
+            h = h * 31 + detail.hashCode()
+            h = h * 31 + (pkg?.hashCode() ?: 0)
+            h = h * 31 + (accent ?: 0)
+            h = h * 31 + (art?.hashCode() ?: 0)
+            h = h * 31 + buttons.hashCode()
+            h = h * 31 + (alt?.hashCode() ?: 0)
+            return h
+        }
+    }
 
     @Volatile
     private var currentValue: Content? = null
