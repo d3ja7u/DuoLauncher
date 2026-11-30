@@ -356,6 +356,30 @@ object DuoState {
     @Volatile var recorderStartAt: Long = 0L
     /** 音乐胶囊里是否显示歌曲标题；关闭时只留封面与频谱 */
     var islandShowTitle by mutableStateOf(true)
+
+    // ── 音乐胶囊手势：每一项都是独立开关，互不影响 ──
+    /**
+     * 双击胶囊 = 暂停 / 继续。
+     *
+     * 开着它以后，单击要延后 DOUBLE_TAP_MS（约 0.28 秒）才展开——
+     * 双击识别必须等一等第二下，这是代价，展开本身不受影响。
+     */
+    var islandGestureDoubleTap by mutableStateOf(true)
+    /**
+     * 放着不管 10 秒后胶囊自动消失。
+     *
+     * 消失后切歌、暂停再播都会自动回来（内容变了就重新出现）；
+     * 展开卡片期间不计时，用户正在用就不收。
+     */
+    var islandGestureAutoHide by mutableStateOf(true)
+    /** 在胶囊上左右滑动 = 上一曲 / 下一曲（左滑上一曲，右滑下一曲） */
+    var islandGestureSwipe by mutableStateOf(true)
+    /**
+     * 长按胶囊 = 彻底关闭音乐胶囊，并停止正在播放的那个 App。
+     *
+     * 破坏性操作（关掉的是功能本身，歌也停了），默认关闭，要用得自己开。
+     */
+    var islandGestureLongPress by mutableStateOf(false)
     /** 长按胶囊弹出的播放面板位置：top = 贴顶，center = 居中（默认，不挡右上角状态），bottom = 靠底 */
     var playerPanelPosition by mutableStateOf("center")
     /** 播放面板是否显示「歌词」按钮（还需播放器提供 lyric 入口才会真正显示） */
@@ -595,6 +619,11 @@ object DuoState {
             islandTheme = o.optInt("isleTheme", 0).coerceIn(0, 2)
             islandAlpha = o.optDouble("isleAlpha", 1.0).toFloat().coerceIn(0.15f, 1f)
             islandShowTitle = o.optBoolean("isleTitle", false)
+            // 胶囊手势：四项各自独立开关。老存档没这些键 → 用默认值。
+            islandGestureDoubleTap = o.optBoolean("isleGtDbl", true)
+            islandGestureAutoHide = o.optBoolean("isleGtHide", true)
+            islandGestureSwipe = o.optBoolean("isleGtSwipe", true)
+            islandGestureLongPress = o.optBoolean("isleGtLong", false)
             playerPanelPosition = o.optString("npPos", "center").let {
                 if (it == "top" || it == "bottom") it else "center"
             }
@@ -824,6 +853,10 @@ object DuoState {
             o.put("isleTheme", islandTheme)
             o.put("isleAlpha", islandAlpha.toDouble())
             o.put("isleTitle", islandShowTitle)
+            o.put("isleGtDbl", islandGestureDoubleTap)
+            o.put("isleGtHide", islandGestureAutoHide)
+            o.put("isleGtSwipe", islandGestureSwipe)
+            o.put("isleGtLong", islandGestureLongPress)
             o.put("npPos", playerPanelPosition)
             o.put("npLyric", showLyricButton)
             val favArr = JSONArray()
@@ -912,6 +945,8 @@ object DuoState {
         // "isleTrig" 是老版本的多触发项集合，已经并进 "isleOn"，重置时一并清掉
         "isleTrig",
         "isleSide", "isleTheme", "isleAlpha", "isleTitle",
+        // 音乐胶囊的四个手势开关
+        "isleGtDbl", "isleGtHide", "isleGtSwipe", "isleGtLong",
         "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
         "battNum", "stTime", "stBadge",
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉

@@ -32,6 +32,8 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- 展开通知栏 / 快捷开关（下滑手势）。多数 ROM 上是 normal 权限，安装即授予 -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- 音乐胶囊「长按关闭」：结束正在放歌的那个 App 的后台进程（普通权限，安装即授予） -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />

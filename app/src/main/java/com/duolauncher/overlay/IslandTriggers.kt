@@ -170,6 +170,10 @@ object IslandTriggers {
                         )
                     }
                     recompute()
+                    // 调试用：强制把胶囊叫醒。
+                    // 造假的内容跟之前一模一样，publish 会因相等判断跳过，
+                    // 「10 秒自动消失」又把胶囊收着的时候，光靠 recompute 叫不回来。
+                    IslandOverlay.wakeUp()
                 }
             }
             if (Build.VERSION.SDK_INT >= 33) {
@@ -260,6 +264,15 @@ object IslandTriggers {
         return accentValue
     }
 
+    /**
+     * 媒体状态的指纹：包名 + 歌名 + 歌手 + 播放态。
+     *
+     * 它变了 = 用户切歌了 / 暂停了 / 继续了。这时候要把胶囊叫醒——
+     * 「10 秒自动消失」把胶囊收掉之后，内容一样的话 `publish` 会因相等判断
+     * 直接跳过，胶囊就再也回不来了（切歌能回来是靠内容变了，播放态变了没人管）。
+     */
+    private var lastMediaSig: String? = null
+
     /** 任何状态变化都汇到这里，按优先级挑一条 */
     fun recompute() {
         if (!DuoState.islandEnabled) {
@@ -284,5 +297,14 @@ object IslandTriggers {
 
         // 没有内容时什么都不显示
         IslandState.publish(content)
+
+        // 媒体状态变了 → 胶囊重新出现（哪怕刚被「10 秒自动消失」收掉）
+        val sig = if (np == null) "" else "${np.packageName}|${np.title}|${np.artist}|${np.playing}"
+        if (sig != lastMediaSig) {
+            lastMediaSig = sig
+            // 只有「还在放」才把胶囊叫回来：
+            // 只是暂停的话就别叫了——刚被自动消失收掉，又冒出来一个暂停的胶囊很别扭。
+            if (np != null && np.playing) IslandOverlay.wakeUp() else IslandOverlay.syncPlaying()
+        }
     }
 }

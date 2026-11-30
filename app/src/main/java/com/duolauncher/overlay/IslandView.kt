@@ -126,6 +126,14 @@ class IslandView(c: Context) : View(c) {
     /** 打开播放器自带的歌词页 */
     var onLyric: (() -> Unit)? = null
     var onSeek: ((Float) -> Unit)? = null
+    /** 双击胶囊：暂停 / 继续 */
+    var onDoubleTap: (() -> Unit)? = null
+    /** 在胶囊上左右滑动：true = 右滑（下一曲），false = 左滑（上一曲） */
+    var onSwipe: ((Boolean) -> Unit)? = null
+    /** 长按胶囊：彻底关闭音乐胶囊并停止播放 */
+    var onLongPress: (() -> Unit)? = null
+    /** 用户碰了胶囊一下（用来重置「10 秒自动消失」的计时） */
+    var onInteract: (() -> Unit)? = null
 
     // ───────────────────────── 画笔与缓存 ─────────────────────────
 
@@ -1419,6 +1427,76 @@ class IslandView(c: Context) : View(c) {
      */
     private var gestureConsumed = false
 
+    // ── 胶囊手势（收起态）──
+
+    /** 这一串触摸是不是横向滑动 */
+    private var swiping = false
+
+    /** 长按已经触发（触发后这次抬起不再算点击） */
+    private var longPressed = false
+
+    /** 上一次单击的时间（双击判定用） */
+    private var lastTapAt = 0L
+    private var lastTapX = 0f
+    private var lastTapY = 0f
+
+    /** 这一次单击的位置（真正执行「点胶囊」时用它判断点的是不是右段） */
+    private var tapX = 0f
+
+    /** 等待第二下的单击：到点还没等到就当普通单击 */
+    private var pendingTap: Runnable? = null
+
+    /** 长按判定：按下后这么久还没抬手就算长按 */
+    private val longPressRunnable = Runnable {
+        if (swiping) return@Runnable
+        longPressed = true
+        onLongPress?.invoke()
+    }
+
+    /**
+     * 胶囊上的单击 / 双击。
+     *
+     * 开了「双击暂停」以后，单击要等一等第二下才展开——
+     * 双击识别必须留出这个窗口，否则第一下就展开、第二下落在卡片上，暂停根本触发不了。
+     */
+    private fun handlePillTap(event: MotionEvent) {
+        val now = SystemClock.uptimeMillis()
+        val isDouble = DuoState.islandGestureDoubleTap &&
+            lastTapAt > 0L && now - lastTapAt <= DOUBLE_TAP_MS &&
+            abs(event.x - lastTapX) <= d(DOUBLE_TAP_SLOP_DP) &&
+            abs(event.y - lastTapY) <= d(DOUBLE_TAP_SLOP_DP)
+        if (isDouble) {
+            // 第二下到了：判成双击 → 暂停，不再展开
+            lastTapAt = 0L
+            pendingTap?.let { removeCallbacks(it) }
+            pendingTap = null
+            onDoubleTap?.invoke()
+            return
+        }
+        lastTapAt = now
+        lastTapX = event.x
+        lastTapY = event.y
+        tapX = event.x
+        if (!DuoState.islandGestureDoubleTap) {
+            performPillTap()
+            return
+        }
+        pendingTap?.let { removeCallbacks(it) }
+        val r = Runnable {
+            pendingTap = null
+            performPillTap()
+        }
+        pendingTap = r
+        postDelayed(r, DOUBLE_TAP_MS)
+    }
+
+    /** 真正的「点胶囊」：右段切到第二活动，其余位置展开卡片 */
+    private fun performPillTap() {
+        val hasAlt = content?.alt != null
+        if (hasAlt && tapX > pillW() - altW() - gapDp()) onTapAlt?.invoke()
+        else onTapPill?.invoke()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val action = event.actionMasked
         // 卡片外面（桌面、状态栏那一带）点一下也收回胶囊
@@ -1439,15 +1517,50 @@ class IslandView(c: Context) : View(c) {
             gestureConsumed = false
         }
         if (!gestureInCard) {
-            // 收起态：窗口只有胶囊那么大。点右段＝切到第二活动，其余位置＝展开
-            if (action == MotionEvent.ACTION_UP) {
-                val hasAlt = content?.alt != null
-                android.util.Log.i(
-                    "IslandDbg",
-                    "tap pill key=${content?.key} alt=${content?.alt?.key} x=${event.x} expand=$expand"
-                )
-                if (hasAlt && event.x > pillW() - altW() - gapDp()) onTapAlt?.invoke()
-                else onTapPill?.invoke()
+            // 收起态：胶囊上的一套手势（点开、双击暂停、左右滑动切歌、长按关闭）
+            when (action) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.x
+                    downY = event.y
+                    swiping = false
+                    longPressed = false
+                    onInteract?.invoke()
+                    if (DuoState.islandGestureLongPress) {
+                        removeCallbacks(longPressRunnable)
+                        postDelayed(longPressRunnable, LONG_PRESS_MS)
+                    }
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.x - downX
+                    val dy = event.y - downY
+                    // 手指移动过头就不算长按了（用户是想拖，不是在按）
+                    if (abs(dx) > d(LONG_PRESS_SLOP_DP) || abs(dy) > d(LONG_PRESS_SLOP_DP)) {
+                        removeCallbacks(longPressRunnable)
+                    }
+                    if (!swiping && DuoState.islandGestureSwipe &&
+                        abs(dx) > d(SWIPE_THRESHOLD_DP) && abs(dx) > abs(dy) * 1.2f
+                    ) {
+                        swiping = true
+                        // 已经在滑了，别再判长按
+                        removeCallbacks(longPressRunnable)
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    removeCallbacks(longPressRunnable)
+                    if (longPressed) {
+                        // 长按已经触发，这次抬起不再当点击
+                    } else if (swiping) {
+                        // 左滑 = 上一曲，右滑 = 下一曲
+                        onSwipe?.invoke(event.x - downX > 0f)
+                    } else {
+                        handlePillTap(event)
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    removeCallbacks(longPressRunnable)
+                    pendingTap?.let { removeCallbacks(it) }
+                    pendingTap = null
+                }
             }
             return true
         }
@@ -1598,6 +1711,21 @@ class IslandView(c: Context) : View(c) {
 
         /** 音乐卡底色的目标亮度（0..1）：压到这个亮度，白字对比度稳定 */
         private const val CARD_TOP_LUM = 0.24f
+
+        /** 双击判定的两次点击最大间隔（毫秒）：第二下在这之内才算双击 */
+        private const val DOUBLE_TAP_MS = 280L
+
+        /** 双击两次点击之间允许的最大偏移（dp） */
+        private const val DOUBLE_TAP_SLOP_DP = 24f
+
+        /** 长按判定时长（毫秒） */
+        private const val LONG_PRESS_MS = 500L
+
+        /** 长按判定：手指移动超过这个距离（dp）就不算长按 */
+        private const val LONG_PRESS_SLOP_DP = 12f
+
+        /** 左右滑动切歌的触发距离（dp） */
+        private const val SWIPE_THRESHOLD_DP = 48f
 
         /**
          * 频谱 / 歌名滚动的刷新间隔（毫秒）。

@@ -709,6 +709,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 }
                             }
                         }
+                        // 手势四项在「设置 → 手势 → 音乐胶囊手势」里，这里不再重复
+                        SectionTitle(Lang.s(R.string.island_look_title), dark)
                         SettingSliderRow(Lang.s(R.string.island_top), "${DuoState.islandTopDp.toInt()} dp",
                             DuoState.islandTopDp, 0f..120f, dark) {
                             DuoState.islandTopDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()
@@ -1136,6 +1138,44 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             DuoState.gestureSearch, dark,
                             divider = false
                         ) { on -> DuoState.gestureSearch = on; DuoState.save() }
+                    }
+                }
+            }
+            // 音乐胶囊自己的手势：四项各自独立开关，谁也不影响谁
+            item {
+                SectionTitle(Lang.s(R.string.island_gesture_title), dark)
+                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        SettingToggle(
+                            Lang.s(R.string.island_gesture_double_tap),
+                            Lang.s(R.string.island_gesture_double_tap_desc),
+                            DuoState.islandGestureDoubleTap, dark
+                        ) {
+                            DuoState.islandGestureDoubleTap = it; DuoState.save()
+                        }
+                        SettingToggle(
+                            Lang.s(R.string.island_gesture_auto_hide),
+                            Lang.s(R.string.island_gesture_auto_hide_desc),
+                            DuoState.islandGestureAutoHide, dark
+                        ) {
+                            DuoState.islandGestureAutoHide = it; DuoState.save()
+                            com.duolauncher.overlay.IslandOverlay.refresh()
+                        }
+                        SettingToggle(
+                            Lang.s(R.string.island_gesture_swipe),
+                            Lang.s(R.string.island_gesture_swipe_desc),
+                            DuoState.islandGestureSwipe, dark
+                        ) {
+                            DuoState.islandGestureSwipe = it; DuoState.save()
+                        }
+                        SettingToggle(
+                            Lang.s(R.string.island_gesture_long_press),
+                            Lang.s(R.string.island_gesture_long_press_desc),
+                            DuoState.islandGestureLongPress, dark,
+                            divider = false
+                        ) {
+                            DuoState.islandGestureLongPress = it; DuoState.save()
+                        }
                     }
                 }
             }

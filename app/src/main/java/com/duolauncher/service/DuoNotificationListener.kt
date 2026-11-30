@@ -789,6 +789,40 @@ class DuoNotificationListener : NotificationListenerService() {
             runCatching { instance?.activeController?.transportControls?.skipToPrevious() }
         }
 
+        /**
+         * 彻底停止当前播放（长按胶囊时用）。
+         *
+         * 先 `stop()` 再 `pause()`：不少播放器只认 pause，
+         * stop 才是「这一段放完了、别再接着放」的语义。
+         */
+        fun stopPlayback() {
+            val c = instance?.activeController ?: return
+            runCatching {
+                try {
+                    c.transportControls.stop()
+                } catch (_: Throwable) {
+                    // 老系统 / 播放器不支持 stop，退回暂停
+                }
+                c.transportControls.pause()
+            }
+            // 本地状态先翻过来，胶囊不必等系统回调
+            DuoState.nowPlaying?.let { DuoState.nowPlaying = it.copy(playing = false) }
+        }
+
+        /**
+         * 结束某个 App（长按胶囊时用）。
+         *
+         * 只杀后台进程：前台应用系统不让杀，而放音乐的应用多半已经在后台了。
+         * 需要 `KILL_BACKGROUND_PROCESSES`（普通权限，装上就有）。
+         */
+        fun killApp(pkg: String) {
+            if (pkg.isBlank()) return
+            runCatching {
+                val am = instance?.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+                am?.killBackgroundProcesses(pkg)
+            }
+        }
+
         fun seekTo(ms: Long) {
             runCatching { instance?.activeController?.transportControls?.seekTo(ms) }
         }

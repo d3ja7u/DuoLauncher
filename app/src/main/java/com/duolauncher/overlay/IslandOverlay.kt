@@ -51,6 +51,42 @@ object IslandOverlay {
     private var previewMode = false
     private var previewEndsAt = 0L
 
+    // ── 「10 秒自动消失」──
+    /**
+     * 胶囊是不是正被「自动消失」收起来了。
+     *
+     * 收起来之后**窗口不拆**，只是绘制层 GONE、触摸层不接收触摸：
+     * 拆窗口要重新 addView，中间谁都点不到。
+     */
+    private var autoHidden = false
+
+    /** 收起来那一刻的内容指纹：内容没变就一直藏着，变了（切歌 / 暂停再播）就回来 */
+    private var hiddenSig = ""
+
+    /** 当前显示着的内容指纹 */
+    private var shownSig = ""
+
+    /** 自动消失的倒计时（毫秒） */
+    private const val AUTO_HIDE_MS = 10_000L
+
+    private val autoHideRunnable = object : Runnable {
+        override fun run() {
+            if (previewMode) return
+            if (!DuoState.islandEnabled) return
+            // 卡片开着的时候不收：用户正在用
+            if (expanded) {
+                handler.postDelayed(this, AUTO_HIDE_MS)
+                return
+            }
+            if (IslandState.current == null) return
+            autoHidden = true
+            hiddenSig = shownSig
+            view?.visibility = View.GONE
+            setTouchable(false)
+            android.util.Log.i("IslandDbg", "胶囊 10 秒无操作，自动消失")
+        }
+    }
+
     private val handler = Handler(Looper.getMainLooper())
     private var fakePos = 0L
 
@@ -215,6 +251,91 @@ object IslandOverlay {
                 }
             }
         }
+        // ── 胶囊手势 ──
+        // 双击胶囊 = 暂停 / 继续
+        v.onDoubleTap = {
+            android.util.Log.i("IslandDbg", "onDoubleTap preview=$previewMode")
+            if (previewMode) {
+                view?.let { it.playing = !it.playing }
+                touch?.playing = view?.playing ?: false
+            } else {
+                DuoNotificationListener.togglePlayPause()
+                syncPlaying()
+            }
+        }
+        // 左滑 = 上一曲，右滑 = 下一曲
+        v.onSwipe = { toRight ->
+            android.util.Log.i("IslandDbg", "onSwipe right=$toRight preview=$previewMode")
+            if (!previewMode) {
+                if (toRight) DuoNotificationListener.skipNext() else DuoNotificationListener.skipPrevious()
+            }
+        }
+        // 长按胶囊 = 彻底关闭音乐胶囊 + 停止那个 App
+        v.onLongPress = {
+            android.util.Log.i("IslandDbg", "onLongPress preview=$previewMode")
+            if (!previewMode) closeCapsuleAndStop()
+        }
+        // 碰一下就重置「10 秒自动消失」的计时
+        v.onInteract = { restartAutoHide() }
+    }
+
+    /**
+     * 播放 / 暂停状态同步到两层视图。
+     *
+     * 内容没变时 `publish` 会因相等判断直接跳过，`applyContent` 不会再被调用——
+     * 播放键的图标就停在旧状态。这个方法专门补这一下。
+     */
+    fun syncPlaying() {
+        val v = view ?: return
+        val playing = if (previewMode) v.playing else DuoState.nowPlaying?.playing == true
+        v.playing = playing
+        touch?.playing = playing
+        v.invalidate()
+    }
+
+    /**
+     * 媒体状态变了（切歌 / 暂停 / 继续）：把胶囊叫醒。
+     *
+     * 「10 秒自动消失」把胶囊收掉之后，内容指纹没变的话 `publish` 会直接跳过，
+     * 胶囊就再也回不来了（切歌能回来是因为内容变了、暂停再播能回来是因为
+     * 播放态变了 —— 但这两种变化都要有人主动叫它一声）。
+     */
+    fun wakeUp() {
+        val c = IslandState.current ?: return
+        autoHidden = false
+        hiddenSig = ""
+        applyContent(c)
+        syncPlaying()
+    }
+
+    /**
+     * 长按胶囊：彻底关掉音乐胶囊，并停止正在放歌的那个 App。
+     *
+     * 「彻底关闭」是把总开关本身关掉（不是只收起这一次），
+     * 想再用得去设置里把「音乐胶囊」重新打开。
+     */
+    private fun closeCapsuleAndStop() {
+        val pkg = DuoState.nowPlaying?.packageName
+        DuoNotificationListener.stopPlayback()
+        if (!pkg.isNullOrBlank()) DuoNotificationListener.killApp(pkg)
+        DuoState.islandEnabled = false
+        DuoState.save()
+        autoHidden = false
+        hiddenSig = ""
+        remove()
+        IslandTriggers.recompute()
+        android.util.Log.i("IslandDbg", "长按胶囊：已关闭音乐胶囊并停止 $pkg")
+    }
+
+    /** 重置「10 秒自动消失」的计时（用户碰了胶囊、或内容刚更新） */
+    private fun restartAutoHide() {
+        handler.removeCallbacks(autoHideRunnable)
+        if (previewMode) return
+        if (!DuoState.islandEnabled) return
+        if (!DuoState.islandGestureAutoHide) return
+        if (IslandState.current == null) return
+        if (autoHidden) return
+        handler.postDelayed(autoHideRunnable, AUTO_HIDE_MS)
     }
 
     private fun applyContent(c: IslandState.Content?) {
@@ -222,10 +343,26 @@ object IslandOverlay {
         if (c == null) {
             // 内容没了只隐藏，不拆窗口：拆了下次得重新 addView，期间谁都点不到。
             // 触摸层必须同时设成不接收触摸，否则屏幕顶部那一块会把状态栏的点击吃掉。
+            handler.removeCallbacks(autoHideRunnable)
+            autoHidden = false
+            hiddenSig = ""
             if (expanded) collapse(true)
             v.visibility = View.GONE
             setTouchable(false)
             return
+        }
+        val playing = if (previewMode) (c.key == "music" && v.playing) else DuoState.nowPlaying?.playing == true
+        val sig = contentSig(c, playing)
+        if (autoHidden) {
+            if (sig == hiddenSig) {
+                // 还是同一首歌：继续藏着，不重新显示
+                v.visibility = View.GONE
+                setTouchable(false)
+                return
+            }
+            // 内容变了（切歌 / 暂停再播）→ 重新出现
+            autoHidden = false
+            hiddenSig = ""
         }
         setTouchable(true)
         v.visibility = View.VISIBLE
@@ -234,7 +371,6 @@ object IslandOverlay {
         if (v.cardContent != null) v.cardContent = c?.alt
         touch?.content = c
         touch?.cardContent = v.cardContent
-        val playing = if (previewMode) (c.key == "music" && v.playing) else DuoState.nowPlaying?.playing == true
         v.playing = playing
         touch?.playing = playing
         // 收藏态与歌词支持：五角星实不实心、「词」字画不画，都跟着这两项走
@@ -247,8 +383,14 @@ object IslandOverlay {
             // 胶囊宽度会随内容变（音乐紧凑条 / 普通胶囊），触摸层要跟着改
             touchGeom(collapsed = true)
         }
+        shownSig = sig
         v.invalidate()
+        restartAutoHide()
     }
+
+    /** 内容指纹：歌名 / 歌手 / 包名 + 播放态——变了就说明「还是同一首歌」这个前提不成立 */
+    private fun contentSig(c: IslandState.Content, playing: Boolean): String =
+        "${c.pkg ?: ""}|${c.text}|${c.detail}|$playing"
 
     /**
      * 收藏态同步：五角星已收藏画实心金色，没收藏画描边。
@@ -323,6 +465,8 @@ object IslandOverlay {
         // 先把上一段动画停掉：它的结束回调会把 expanded 改回去
         animator?.cancel()
         expanded = true
+        // 卡片开着的时候不自动消失：用户正在用
+        handler.removeCallbacks(autoHideRunnable)
         // 触摸层先撑到整卡（它不画东西，怎么变都看不见）
         touchGeom(collapsed = false)
 
@@ -374,6 +518,7 @@ object IslandOverlay {
             // 内容不变时 publish 会因相等判断跳过，applyContent 不会再被调用，
             // 绘制层就永远停在 GONE，胶囊再也不出现。
             v.visibility = View.VISIBLE
+            restartAutoHide()
             return
         }
         animator = ValueAnimator.ofFloat(v.expand, 0f).apply {
@@ -384,6 +529,8 @@ object IslandOverlay {
             }
             doOnEndCompat {
                 touchGeom(collapsed = true)
+                // 回到胶囊形态了，重新开始「10 秒自动消失」的计时
+                restartAutoHide()
             }
             start()
         }

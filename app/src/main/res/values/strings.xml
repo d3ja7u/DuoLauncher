@@ -574,6 +574,16 @@
     <string name="island_white">White</string>
     <string name="island_show_title">Show song title</string>
     <string name="island_show_title_desc">When off, the music capsule shows only cover art and spectrum</string>
+    <string name="island_gesture_title">Music Capsule Gestures</string>
+    <string name="island_gesture_double_tap">Double-tap to pause</string>
+    <string name="island_gesture_double_tap_desc">Double-tap the capsule to pause playback</string>
+    <string name="island_gesture_auto_hide">Auto-hide after 10 seconds</string>
+    <string name="island_gesture_auto_hide_desc">The capsule disappears on its own when it is left alone</string>
+    <string name="island_gesture_swipe">Swipe to switch tracks</string>
+    <string name="island_gesture_swipe_desc">Swipe left for the previous track, right for the next</string>
+    <string name="island_gesture_long_press">Long-press to close</string>
+    <string name="island_gesture_long_press_desc">Long-press the capsule to turn it off and stop the music app</string>
+    <string name="island_look_title">Appearance</string>
     <string name="island_side_pad">Card side padding</string>
     <string name="island_side_pad_desc">Symmetric left and right; punch-hole devices shift content past the camera</string>
     <string name="island_card_radius">Card corner radius</string>

@@ -558,6 +558,16 @@
     <string name="island_white">Blanco</string>
     <string name="island_show_title">Mostrar el título de la canción</string>
     <string name="island_show_title_desc">Cuando está desactivado, la cápsula de música solo muestra la portada y el espectro</string>
+    <string name="island_gesture_title">Gestos de la cápsula de música</string>
+    <string name="island_gesture_double_tap">Doble toque para pausar</string>
+    <string name="island_gesture_double_tap_desc">Toca dos veces la cápsula para pausar la reproducción</string>
+    <string name="island_gesture_auto_hide">Ocultar tras 10 segundos</string>
+    <string name="island_gesture_auto_hide_desc">La cápsula desaparece sola si no la tocas</string>
+    <string name="island_gesture_swipe">Desliza para cambiar de canción</string>
+    <string name="island_gesture_swipe_desc">Desliza a la izquierda para la canción anterior y a la derecha para la siguiente</string>
+    <string name="island_gesture_long_press">Mantén pulsado para cerrar</string>
+    <string name="island_gesture_long_press_desc">Mantén pulsada la cápsula para apagarla y detener la aplicación de música</string>
+    <string name="island_look_title">Apariencia</string>
     <string name="island_side_pad">Margen lateral de la tarjeta</string>
     <string name="island_side_pad_desc">Simétrico a izquierda y derecha; en los dispositivos con hueco el contenido se desplaza para dejar paso a la cámara</string>
     <string name="island_card_radius">Radio de las esquinas de la tarjeta</string>
