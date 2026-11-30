@@ -68,6 +68,31 @@ class IslandView(c: Context) : View(c) {
     var posMs: Long = 0L
     var durMs: Long = 0L
 
+    /**
+     * 当前曲目是否已收藏。
+     *
+     * 已收藏画实心金色五角星，没收藏画描边——跟旧音乐面板的星形一致。
+     */
+    var favorited: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
+    /**
+     * 播放器是否提供歌词入口。
+     *
+     * 网易云把歌词做成 lyric 自定义 action，只有它存在时「词」字按钮才有意义；
+     * 不支持时按钮整个不画（槽位留着，五个键的间距不变）。
+     */
+    var lyricSupported: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
     /** 0 = 胶囊，1 = 展开卡。窗口在展开时由控制器撑到全宽 */
     var expand: Float = 0f
         get() = mirrorExpand?.expand ?: field
@@ -96,6 +121,10 @@ class IslandView(c: Context) : View(c) {
     var onPlayPause: (() -> Unit)? = null
     var onPrev: (() -> Unit)? = null
     var onNext: (() -> Unit)? = null
+    /** 收藏 / 取消收藏当前曲目 */
+    var onFavorite: (() -> Unit)? = null
+    /** 打开播放器自带的歌词页 */
+    var onLyric: (() -> Unit)? = null
     var onSeek: ((Float) -> Unit)? = null
 
     // ───────────────────────── 画笔与缓存 ─────────────────────────
@@ -387,6 +416,10 @@ class IslandView(c: Context) : View(c) {
         val prev: RectF,
         val play: RectF,
         val next: RectF,
+        /** 收藏（五角星）按钮 */
+        val fav: RectF,
+        /** 歌词（「词」字）按钮 */
+        val lyric: RectF,
         val music: Boolean,
         /** 操作按钮（挂断 / 暂停 / 结束）：区域与文案一一对应 */
         val btnRects: List<RectF> = emptyList(),
@@ -489,6 +522,7 @@ class IslandView(c: Context) : View(c) {
                     cover = RectF(), title = title, artist = detail,
                     spectrum = RectF(), times = RectF(), progress = RectF(),
                     prev = RectF(), play = RectF(), next = RectF(),
+                    fav = RectF(), lyric = RectF(),
                     music = false,
                     btnRects = btnRects,
                     btnLabels = btns.map { it.label },
@@ -505,6 +539,7 @@ class IslandView(c: Context) : View(c) {
                 cover = RectF(), title = title, artist = detail,
                 spectrum = RectF(), times = RectF(), progress = RectF(),
                 prev = RectF(), play = RectF(), next = RectF(),
+                fav = RectF(), lyric = RectF(),
                 music = false
             )
         }
@@ -528,18 +563,35 @@ class IslandView(c: Context) : View(c) {
         val times = RectF(left, timesTop, right, timesTop + d(14f))
         val progress = RectF()
 
+        // 控制行：五个键均匀分布 —— 收藏 / 上一首 / 播放暂停 / 下一首 / 歌词。
+        // 跟旧音乐胶囊一致：五个槽位平分整行宽度，播放键落在正中间。
         val ctrlTop = times.bottom + d(12f)
         val ctrlH = d(36f)
-        val centerX = w / 2f
-        val play = RectF(centerX - d(18f), ctrlTop, centerX + d(18f), ctrlTop + ctrlH)
-        val prev = RectF(centerX - d(56f), ctrlTop + d(10f), centerX - d(36f), ctrlTop + ctrlH - d(10f))
-        val next = RectF(centerX + d(36f), ctrlTop + d(10f), centerX + d(56f), ctrlTop + ctrlH - d(10f))
+        val rowL = left
+        val rowR = right
+        val slot = (rowR - rowL) / 5f
+        fun slotCenter(i: Int): Float = rowL + slot * (i + 0.5f)
+
+        // 收藏：五角星，尺寸跟旧面板一样 24dp
+        val favCx = slotCenter(0)
+        val fav = RectF(favCx - d(12f), ctrlTop + d(6f), favCx + d(12f), ctrlTop + d(30f))
+        // 上一首 / 下一首：图形比播放键小一号
+        val prevCx = slotCenter(1)
+        val nextCx = slotCenter(3)
+        val prev = RectF(prevCx - d(10f), ctrlTop + d(10f), prevCx + d(10f), ctrlTop + d(26f))
+        val next = RectF(nextCx - d(10f), ctrlTop + d(10f), nextCx + d(10f), ctrlTop + d(26f))
+        // 播放暂停：正中间
+        val playCx = slotCenter(2)
+        val play = RectF(playCx - d(18f), ctrlTop, playCx + d(18f), ctrlTop + ctrlH)
+        // 歌词：「词」字，尺寸跟旧面板一样 26dp 见方
+        val lyricCx = slotCenter(4)
+        val lyric = RectF(lyricCx - d(13f), ctrlTop + d(5f), lyricCx + d(13f), ctrlTop + d(31f))
 
         val totalH = ctrlTop + ctrlH + d(18f)
         return Card(
             totalH, pad, RectF(), RectF(), RectF(), RectF(),
             cover, title, artist, spectrum, times, progress,
-            prev, play, next, music = true
+            prev, play, next, fav, lyric, music = true
         )
     }
 
@@ -1019,6 +1071,70 @@ class IslandView(c: Context) : View(c) {
         skipIcon(canvas, card.prev, false, iconColor)
         skipIcon(canvas, card.next, true, iconColor)
         playButton(canvas, card.play, alpha)
+
+        // 最左：收藏五角星（已收藏金色实心，没收藏描边）
+        drawStar(canvas, card.fav, favorited, alpha)
+
+        // 最右：歌词「词」字（播放器不支持歌词时不画）
+        if (lyricSupported) {
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.typeface = Typeface.DEFAULT_BOLD
+            textPaint.textSize = sp(18f)
+            textPaint.color = withAlpha(fgColor(), alpha * 0.94f)
+            canvas.drawText(lyricChar(), card.lyric.centerX(), baselineIn(card.lyric, textPaint), textPaint)
+            textPaint.textAlign = Paint.Align.LEFT
+        }
+    }
+
+    /** 「词」字：不同语言用不同写法（词 / 詞 / 자 / Palabras…），启动时读一次缓存住 */
+    private var cachedLyricChar: String? = null
+
+    private fun lyricChar(): String {
+        cachedLyricChar?.let { return it }
+        val s = runCatching {
+            com.duolauncher.util.Lang.s(com.duolauncher.R.string.np_lyric_char)
+        }.getOrDefault("词")
+        cachedLyricChar = s
+        return s
+    }
+
+    /**
+     * 五角星：收藏按钮。
+     *
+     * 已收藏是实心金色（#FFD34E，跟旧面板一致），没收藏只画一圈描边。
+     * 路径自己算，不依赖字体里有没有这个符号。
+     */
+    private fun drawStar(canvas: Canvas, r: RectF, filled: Boolean, alpha: Float) {
+        if (r.width() <= 0f || r.height() <= 0f) return
+        val cx = r.centerX()
+        val cy = r.centerY()
+        val outer = r.width() / 2f
+        val inner = outer * 0.42f
+        path.reset()
+        for (i in 0 until 10) {
+            // 五个尖角朝外，五个凹角朝内
+            val rad = if (i % 2 == 0) outer else inner
+            val ang = Math.toRadians((-90 + i * 36).toDouble())
+            val x = cx + (rad * kotlin.math.cos(ang)).toFloat()
+            val y = cy + (rad * kotlin.math.sin(ang)).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        if (filled) {
+            fill.shader = null
+            fill.style = Paint.Style.FILL
+            fill.color = Color.argb(
+                (255 * alpha).toInt().coerceIn(0, 255), 0xFF, 0xD3, 0x4E
+            )
+            canvas.drawPath(path, fill)
+        } else {
+            stroke.shader = null
+            stroke.style = Paint.Style.STROKE
+            stroke.strokeWidth = d(1.8f)
+            stroke.strokeJoin = Paint.Join.ROUND
+            stroke.color = withAlpha(fgColor(), alpha * 0.80f)
+            canvas.drawPath(path, stroke)
+        }
     }
 
     /** 让文字在 rect 里竖直居中 */
@@ -1345,8 +1461,9 @@ class IslandView(c: Context) : View(c) {
                     "IslandDbg",
                     "touch DOWN x=${event.x} y=${event.y} expand=$expand " +
                         "play=${card.play.toShortString()} prev=${card.prev.toShortString()} " +
-                        "next=${card.next.toShortString()} prog=${card.progress.toShortString()} " +
-                        "btn=${card.btnRects.size}"
+                        "next=${card.next.toShortString()} fav=${card.fav.toShortString()} " +
+                        "lyric=${card.lyric.toShortString()} " +
+                        "prog=${card.progress.toShortString()} btn=${card.btnRects.size}"
                 )
                 // 展开的是第二活动时，按钮在它那份内容上（cardContent），不在主内容上。
                 val cardBtns = (cardContent ?: content)?.buttons.orEmpty()
@@ -1360,6 +1477,20 @@ class IslandView(c: Context) : View(c) {
                     }
                 }
                 if (card.music) {
+                    // 收藏：五角星
+                    if (hitCtrl(card.fav, event.x, event.y)) {
+                        ctrlFired = true
+                        gestureConsumed = true
+                        onFavorite?.invoke()
+                        return true
+                    }
+                    // 歌词：「词」字（不支持时按钮不画，也不该被点到）
+                    if (lyricSupported && hitCtrl(card.lyric, event.x, event.y)) {
+                        ctrlFired = true
+                        gestureConsumed = true
+                        onLyric?.invoke()
+                        return true
+                    }
                     if (hitCtrl(card.play, event.x, event.y)) {
                         ctrlFired = true
                         gestureConsumed = true
@@ -1414,7 +1545,13 @@ class IslandView(c: Context) : View(c) {
                 // 抬起时布局已经稳了，再判一次能救回不少「点了没反应」。
                 if (!ctrlFired && !gestureConsumed && card.music) {
                     val card2 = card()
-                    if (hitCtrl(card2.play, event.x, event.y)) {
+                    if (hitCtrl(card2.fav, event.x, event.y)) {
+                        ctrlFired = true
+                        onFavorite?.invoke()
+                    } else if (lyricSupported && hitCtrl(card2.lyric, event.x, event.y)) {
+                        ctrlFired = true
+                        onLyric?.invoke()
+                    } else if (hitCtrl(card2.play, event.x, event.y)) {
                         ctrlFired = true
                         onPlayPause?.invoke()
                     } else if (hitCtrl(card2.prev, event.x, event.y)) {

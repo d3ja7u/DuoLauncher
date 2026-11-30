@@ -180,10 +180,14 @@ fun HomePage(
     // 但右上角是圆角时（TT2 Elite 约 46dp，TT2 的角小得多）不能贴到 2dp：
     // 贴顶的时间最后一位会被圆角削掉一块，同一套设置在两台机器上表现不一样。
     // 按角半径算一个最小下移量，角越圆让得越多；无圆角或圆角很小基本等于原来的位置。
+    //
+    // 2026-11-30：时间 + 三合一再整体上移一档（26 - 26 = 0dp 起点），
+    // 跟下方侧边栏拉开距离；同时把圆角让位的系数从 0.22 收到 0.16，
+    // 圆角大的机器也能跟着往上走一点（46dp 角 → 让 7.4dp 而不是 10.1dp）。
     val cornerDropDp = if (DuoState.statusRight) {
-        (DuoState.cornerTopRightDp * 0.22f).coerceIn(2f, 14f)
+        (DuoState.cornerTopRightDp * 0.16f).coerceIn(2f, 12f)
     } else 2f
-    val statusDrawTop = (statusTopPad - 20f).coerceAtLeast(cornerDropDp)
+    val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(cornerDropDp)
     // 状态块真实高度（时间 / 三合一徽标可分别关闭）走 DuoState 的唯一口径，
     // 关掉其中一项后，胶囊与侧栏会跟着上移，不会留下空档。
     val statusHeight = DuoState.statusBlockHeightDp()
@@ -1067,7 +1071,7 @@ fun HomePage(
         // 用一个撑满该区域的 Box 居中卡片，卡片中心 = 区域中心（因此落在屏幕中线偏下）。
         // 「屏幕居中」= 区域从屏幕顶端算起，也就是整屏居中。
         // 注意：不能写成对称 padding + align(Center)，那样卡片中心仍回到屏幕中线。
-        val badgeBottom = statusDrawTop + statusHeight + 8f
+        val badgeBottom = statusDrawTop + statusHeight + 14f
         val sbRegionTop = if (DuoState.sidebarAlign == "bottom") badgeBottom.dp else 0.dp
         val sbShift by remember { mutableFloatStateOf(0f) }
         Box(

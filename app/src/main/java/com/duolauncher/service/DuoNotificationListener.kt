@@ -143,12 +143,6 @@ class DuoNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        // 录屏识别：MediaProjection 的常驻通知标题
-        com.duolauncher.overlay.IslandTriggers.onNotificationPosted(
-            sbn.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE), true
-        )
-        // 录音应用的常驻通知 = 正在录音（后台录音时系统不再暴露录音配置，只剩这条能用）
-        com.duolauncher.overlay.IslandTriggers.onRecorderNotification(sbn.packageName, true)
         val n = sbn.notification
         // 音乐胶囊兜底：媒体播放类通知出现、但当前还没拿到活跃会话时，
         // 主动重拉一次（部分 ROM 的 onActiveSessionsChanged 收不到，仅靠回调会漏掉）
@@ -185,17 +179,10 @@ class DuoNotificationListener : NotificationListenerService() {
         if (entries[key] != count) {
             entries[key] = count
             publish()
-            // 只有「新通知真的进来」才弹一次通知胶囊，6 秒后退回时间电量
-            com.duolauncher.overlay.IslandTriggers.onNotificationArrived()
         }
     }
 
     private fun handleRemoved(sbn: StatusBarNotification) {
-        com.duolauncher.overlay.IslandTriggers.onNotificationPosted(
-            sbn.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE), false
-        )
-        // 录音通知撤了 = 录音结束
-        com.duolauncher.overlay.IslandTriggers.onRecorderNotification(sbn.packageName, false)
         val key = keyOf(sbn)
         val had = entries.remove(key) != null
         // 通知真的从通知栏消失了，已读标记也撤掉：下次再发就是一条新通知
@@ -238,8 +225,6 @@ class DuoNotificationListener : NotificationListenerService() {
         if (readKeys.keys.retainAll(liveKeys)) readDirty = true
         if (readDirty) saveReadKeys()
         publish()
-        // 录音通知可能早就挂着（服务重连不会再有 posted 回调），主动对一次账
-        com.duolauncher.overlay.IslandTriggers.syncRecorderNotice(active.map { it.packageName })
     }
 
     /** 清掉某个应用的全部角标（打开应用时调用） */

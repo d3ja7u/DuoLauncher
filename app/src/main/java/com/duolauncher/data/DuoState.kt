@@ -350,18 +350,15 @@ object DuoState {
     @Volatile var recorderStartAt: Long = 0L
     /** 音乐胶囊里是否显示歌曲标题；关闭时只留封面与频谱 */
     var islandShowTitle by mutableStateOf(true)
-    /** 当前启用的触发项 key（见 IslandTriggers.ALL），空集合表示任何状态都不显示 */
-    var islandTriggers by mutableStateOf(setOf(
-        "notification", "music", "battery", "charger", "headset"
-    ))
-    /** 触发项集合迁移版本：1 = 已补上充电/耳机/蓝牙/VPN；2 = 只留通知/音乐/低电量/充电/耳机 */
-    var islandTriggersVer by mutableStateOf(0)
     /**
-     * 胶囊上的通知只显示哪些应用发的。
+     * 当前启用的触发项 key（见 IslandTriggers.ALL）。
      *
-     * null = 全部显示（默认）；空集合 = 一个都不显示；非空 = 只显示这些包名。
+     * 触发项整体收敛成只剩「音乐胶囊」一种，设置页里不再有「显示内容」这一组开关，
+     * 这里保留字段只是为了存档兼容：老存档里的旧 key 会被迁移逻辑裁掉。
      */
-    var islandNotifApps by mutableStateOf<Set<String>?>(null)
+    var islandTriggers by mutableStateOf(setOf("music"))
+    /** 触发项集合迁移版本：1 = 已补上充电/耳机/蓝牙/VPN；2 = 只留通知/音乐/低电量/充电/耳机；3 = 只留音乐 */
+    var islandTriggersVer by mutableStateOf(0)
     /** 长按胶囊弹出的播放面板位置：top = 贴顶，center = 居中（默认，不挡右上角状态），bottom = 靠底 */
     var playerPanelPosition by mutableStateOf("center")
     /** 播放面板是否显示「歌词」按钮（还需播放器提供 lyric 入口才会真正显示） */
@@ -594,9 +591,7 @@ object DuoState {
             islandShowTitle = o.optBoolean("isleTitle", false)
             islandTriggers = o.optJSONArray("isleTrig")?.let { arr ->
                 (0 until arr.length()).mapNotNull { idx -> arr.optString(idx).takeIf { s -> s.isNotBlank() } }.toSet()
-            } ?: setOf(
-                "notification", "music", "battery", "charger", "headset"
-            )
+            } ?: setOf("music")
             // 触发项集合是一次性迁移：新版本加的项给老存档补上，
             // 用户之后自己关掉就不再补（版本号只前进不后退）。
             islandTriggersVer = o.optInt("isleTrigVer", 0)
@@ -611,12 +606,13 @@ object DuoState {
                     .intersect(com.duolauncher.overlay.IslandTriggers.ALL_KEYS)
                 islandTriggersVer = 2
             }
-            // 胶囊通知来源：null = 全部显示；空集合 = 一个都不显示
-            islandNotifApps = if (o.has("isleNotifApps")) {
-                o.optJSONArray("isleNotifApps")?.let { arr ->
-                    (0 until arr.length()).mapNotNull { idx -> arr.optString(idx).takeIf { s -> s.isNotBlank() } }.toSet()
-                }
-            } else null
+            if (islandTriggersVer < 3) {
+                // 3：触发项整体收敛成只剩「音乐胶囊」。
+                // 直接置为 {music}：老存档里音乐可能是关着的，
+                // 而现在它是唯一触发项，关着就等于胶囊再也不出现。
+                islandTriggers = setOf("music")
+                islandTriggersVer = 3
+            }
             playerPanelPosition = o.optString("npPos", "center").let {
                 if (it == "top" || it == "bottom") it else "center"
             }
@@ -848,7 +844,6 @@ object DuoState {
             o.put("isleTitle", islandShowTitle)
             o.put("isleTrig", JSONArray(islandTriggers.toList()))
             o.put("isleTrigVer", islandTriggersVer)
-            islandNotifApps?.let { o.put("isleNotifApps", JSONArray(it.toList())) }
             o.put("npPos", playerPanelPosition)
             o.put("npLyric", showLyricButton)
             val favArr = JSONArray()
@@ -1260,7 +1255,9 @@ object DuoState {
     fun gridTopGapDp(landscape: Boolean, systemTopDp: Float = this.systemTopDp): Float {
         val statusTopPad = if (statusRight) statusTop else maxOf(statusTop, 64)
         val statusH = statusBlockHeightDp()
-        val statusDrawTop = (statusTopPad - 20f).coerceAtLeast(2f)
+        // 与 HomePage.kt 的 statusDrawTop 保持同一口径（时间 + 三合一的绘制起点）。
+        // 改动必须两边同步，否则网格避让跟实际绘制位置对不上。
+        val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(2f)
         // 状态块画在侧栏通道里，且与侧栏同侧
         val statusInLane = showSidebar && (sidebarLeft != statusRight)
         // 顶部只避开真实的状态栏 / 挖孔：拿得到系统 inset 就用它，拿不到（隐藏状态栏、

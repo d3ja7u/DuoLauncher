@@ -145,6 +145,9 @@ object IslandOverlay {
             runCatching { wm?.updateViewLayout(v, lp) }
         }
         touchGeom(collapsed = !expanded)
+        // 收藏态 / 歌词支持也跟着刷新：换歌后五角星实不实心、「词」字画不画都会变
+        syncFavState()
+        syncLyricSupport()
         v.invalidate()
     }
 
@@ -186,6 +189,17 @@ object IslandOverlay {
             android.util.Log.i("IslandDbg", "onNext preview=$previewMode")
             if (!previewMode) DuoNotificationListener.skipNext()
         }
+        v.onFavorite = {
+            android.util.Log.i("IslandDbg", "onFavorite preview=$previewMode")
+            if (!previewMode) {
+                ctx?.let { DuoNotificationListener.toggleFavorite(it) }
+                syncFavState()
+            }
+        }
+        v.onLyric = {
+            android.util.Log.i("IslandDbg", "onLyric preview=$previewMode")
+            if (!previewMode) ctx?.let { DuoNotificationListener.openLyrics(it) }
+        }
         v.onSeek = { f ->
             if (previewMode) {
                 fakePos = (264_000L * f).toLong()
@@ -223,6 +237,9 @@ object IslandOverlay {
         val playing = if (previewMode) (c.key == "music" && v.playing) else DuoState.nowPlaying?.playing == true
         v.playing = playing
         touch?.playing = playing
+        // 收藏态与歌词支持：五角星实不实心、「词」字画不画，都跟着这两项走
+        syncFavState()
+        syncLyricSupport()
         if (expanded) {
             touchGeom(collapsed = false)
             if (playing) startTicker() else stopTicker()
@@ -231,6 +248,35 @@ object IslandOverlay {
             touchGeom(collapsed = true)
         }
         v.invalidate()
+    }
+
+    /**
+     * 收藏态同步：五角星已收藏画实心金色，没收藏画描边。
+     *
+     * 收藏的 key 是「包名|歌名|歌手」，换歌就换一把钥匙。
+     */
+    private fun syncFavState() {
+        val np = DuoState.nowPlaying
+        val fav = np != null && DuoState.mediaFavorites[DuoNotificationListener.favoriteKey(np)] == true
+        view?.favorited = fav
+        touch?.favorited = fav
+    }
+
+    /**
+     * 歌词按钮是否画出来。
+     *
+     * 只有播放器自己暴露了歌词入口（网易云的 lyric 自定义 action）才有意义，
+     * 不支持时按钮整个不画，五个键的间距保持不变。
+     *
+     * 预览模式例外：没有播放器时五键形态就少了一个，核对布局不方便，
+     * 所以预览一律把「词」字画出来。
+     */
+    private fun syncLyricSupport() {
+        val ok = previewMode || runCatching {
+            DuoState.showLyricButton && DuoNotificationListener.hasLyricAction()
+        }.getOrDefault(false)
+        view?.lyricSupported = ok
+        touch?.lyricSupported = ok
     }
 
     /**
