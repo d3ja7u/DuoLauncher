@@ -37,6 +37,14 @@ object IslandTriggers {
     /** 瞬时事件停留时长（毫秒），到点退回常驻态 */
     private const val EVENT_HOLD_MS = 6_000L
 
+    /**
+     * 「空闲」要连续这么久才认定通话真的结束（毫秒）。
+     *
+     * 挂断和紧接着打进来的新电话之间状态会抖一下，
+     * 太早认定空闲会让胶囊上闪一次「来电」，所以留个缓冲。
+     */
+    private const val IDLE_CONFIRM_MS = 1_500L
+
     /** key 到名称资源，设置页按这个顺序渲染开关 */
     val ALL: List<Pair<String, Int>> = listOf(
         "notification" to com.duolauncher.R.string.island_t_notification,
@@ -83,6 +91,17 @@ object IslandTriggers {
     @Volatile private var btAudioOn = false
     @Volatile private var vpnOn = false
     @Volatile private var callRinging = false
+
+    /**
+     * 通话状态机的内部状态。
+     *
+     * [rawCallState] 是各路信号源报上来的「原始状态」，只有它变了才动界面，
+     * 免得每秒轮询都触发一次重绘。
+     * [idleSince] 记下「第一次读到空闲」的时刻：要连续空闲一小段时间才认定通话真结束，
+     * 否则挂断和紧接着的新来电之间会抖一下，胶囊上会闪一次「来电」。
+     */
+    @Volatile private var rawCallState = -1
+    @Volatile private var idleSince = 0L
 
     /** 用户点了右段：把第二活动提到主位 */
     @Volatile private var preferSecond = false
@@ -562,7 +581,7 @@ object IslandTriggers {
         if (Build.VERSION.SDK_INT >= 31 && tm != null) {
             val cb = object : TelephonyCallback(), TelephonyCallback.CallStateListener {
                 override fun onCallStateChanged(state: Int) {
-                    onCallState(state)
+                    feedCallState(state, "cb")
                 }
             }
             runCatching {
@@ -573,7 +592,7 @@ object IslandTriggers {
             @Suppress("DEPRECATION")
             val listener = object : PhoneStateListener() {
                 override fun onCallStateChanged(state: Int, incomingNumber: String?) {
-                    onCallState(state)
+                    feedCallState(state, "listener")
                 }
             }
             runCatching {
@@ -693,11 +712,39 @@ object IslandTriggers {
         networkCallback = null
         vpnCallback = null
         registered = false
+        // 状态机归零：下次重新 listen 时从头来，别把上一轮的「通话中」带过来
+        rawCallState = -1
+        idleSince = 0L
         audioHandler.removeCallbacks(tickRunnable)
         audioHandler.removeCallbacks(audioRunnable)
         audioHandler.removeCallbacks(idleRunnable)
         audioHandler.removeCallbacks(fullscreenRunnable)
         IslandState.publish(null)
+    }
+
+    /**
+     * 各路信号（电话回调 / 每秒轮询）报上来的通话状态，统一走这里。
+     *
+     * 以前只有一个来源，而且挂断那一跳有 ROM 不回调：
+     * 电话早就挂了，胶囊还停在「来电」，只能手动关开关才恢复。
+     * 现在做三件事：
+     * - 状态记在 rawCallState，真变了才动界面；
+     * - 「空闲」要连续 IDLE_CONFIRM_MS 才认定通话结束（防抖）；
+     * - 空闲判定优先用 Telecom 层（通话的实际管理者），Phone 层只作备胎。
+     */
+    private fun feedCallState(st: Int, from: String) {
+        if (st < 0) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (st == TelephonyManager.CALL_STATE_IDLE) {
+            if (idleSince == 0L) idleSince = now
+            if (now - idleSince < IDLE_CONFIRM_MS) return
+        } else {
+            idleSince = 0L
+        }
+        if (st == rawCallState) return
+        rawCallState = st
+        android.util.Log.i("IslandDbg", "call state $from -> $st")
+        onCallState(st)
     }
 
     /**
@@ -719,17 +766,33 @@ object IslandTriggers {
     /**
      * 主动对一次通话状态。
      *
-     * 有些 ROM 上接通这一跳（响铃 → 通话中）不一定回调给监听器
-     * （实测：电话已经被接听、系统通话界面也在走秒了，胶囊还停在「来电」）。
-     * 每秒直接问系统一次当前电话状态最稳，不用指望回调一次不落。
+     * 不能只靠回调：Phone 层（TelephonyRegistry）在部分 ROM 上不把「挂断」这一跳
+     * 通知给监听器，胶囊就永远停在「来电」了。
+     * 每秒直接问一次系统当前状态最稳，不用指望回调一次不落。
+     *
+     * 取值优先 Telecom：我们的通话是 Telecom 层在管的（自己接听 + 呼叫筛选），
+     * Phone 层有时压根不知道有这么一通电话；Phone 层只在 Telecom 读不到时顶班。
      */
     private fun syncCallState() {
-        val tm = ctx?.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
-        val st = runCatching { tm.callState }.getOrDefault(-1)
-        if (st < 0) return
-        if (st == TelephonyManager.CALL_STATE_IDLE && !callActive && !callRinging) return
-        if (st != TelephonyManager.CALL_STATE_RINGING && !callActive) return
-        onCallState(st)
+        val c = ctx ?: return
+        val tm = c.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+        val tcm = c.getSystemService(Context.TELECOM_SERVICE) as? android.telecom.TelecomManager
+        // Telecom 是通话的实际管理者，它说「在通话」就是真在通话；
+        // 但它分不清响铃还是已接通，那个还得问 Phone 层。
+        // Telecom 说「没有通话」才当作空闲；读不到（没给「电话状态」权限）时不能瞎猜，
+        // 否则会凭空判成空闲、通话时胶囊反而不显示。
+        val inCallRes = runCatching { tcm?.isInCall }
+        val inCall: Boolean? = if (tcm != null && inCallRes.isSuccess) inCallRes.getOrNull() else null
+        val pState = runCatching { tm?.callState ?: -1 }.getOrDefault(-1)
+        val st = when {
+            inCall == false -> TelephonyManager.CALL_STATE_IDLE
+            inCall == true && pState == TelephonyManager.CALL_STATE_IDLE ->
+                TelephonyManager.CALL_STATE_OFFHOOK
+            pState >= 0 -> pState
+            inCall == true -> TelephonyManager.CALL_STATE_OFFHOOK
+            else -> -1
+        }
+        feedCallState(st, if (inCall == true) "telecom" else "phone")
     }
 
     /** 计时文案：分:秒，超过一小时补时:分:秒 */
@@ -939,8 +1002,14 @@ object IslandTriggers {
         // 活动类先全部收齐：它们可以同时在（音乐 + 通话、音乐 + 录音…），前两个并存显示
         val actives = ArrayList<IslandState.Content>(4)
         if ("call" in on && callActive) actives +=
-            if (callRinging) IslandState.Content("call", "来电", pkg = dialerPkg, buttons = callBtns)
-            else IslandState.Content("call", "通话中", clock(callStart), pkg = dialerPkg, buttons = callBtns)
+            if (callRinging) IslandState.Content(
+                "call", Lang.s(com.duolauncher.R.string.island_call_incoming),
+                pkg = dialerPkg, buttons = callBtns
+            )
+            else IslandState.Content(
+                "call", Lang.s(com.duolauncher.R.string.island_call_active),
+                clock(callStart), pkg = dialerPkg, buttons = callBtns
+            )
         if ("music" in on && DuoState.nowPlaying != null) {
             val np = DuoState.nowPlaying!!
             actives += IslandState.Content(
@@ -957,7 +1026,8 @@ object IslandTriggers {
             val text = if (dur >= 0L) durText(dur) else clock(recorderStart)
             actives += IslandState.Content(
                 "recorder",
-                if (recorderPaused) Lang.s(com.duolauncher.R.string.island_rec_paused) else "正在录音",
+                if (recorderPaused) Lang.s(com.duolauncher.R.string.island_rec_paused)
+                else Lang.s(com.duolauncher.R.string.island_rec_recording),
                 text, pkg = recorderPkgNow, buttons = recBtns
             )
         }

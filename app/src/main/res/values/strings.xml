@@ -575,6 +575,9 @@
     <string name="island_t_music">Music player</string>
     <string name="island_t_recorder">Voice recorder</string>
     <string name="island_rec_paused">Paused</string>
+    <string name="island_call_incoming">Incoming call</string>
+    <string name="island_call_active">On call</string>
+    <string name="island_rec_recording">Recording</string>
     <string name="island_call_screen">Hide the incoming call screen</string>
     <string name="island_call_screen_desc">While enabled, calls are handled by the capsule only and the system call screen stays hidden</string>
     <string name="island_call_screen_btn">Enable</string>
@@ -582,6 +585,7 @@
     <string name="island_call_screen_off">Not enabled</string>
     <string name="island_call_screen_perm">Phone permission is required to answer calls on your behalf</string>
     <string name="island_call_screen_perm_btn">Grant</string>
+    <string name="island_call_perm">Phone permission is required to show the call status on the capsule</string>
     <string name="island_t_screenrecord">Screen recording</string>
     <string name="island_t_battery">Low battery</string>
     <string name="island_t_charger">Charging</string>

@@ -136,6 +136,12 @@ private fun Context.asActivity(): Activity? {
     return null
 }
 
+/** 灵动胶囊接管来电需要的运行时权限：接听 + 读通话状态 */
+private val CALL_PERMS = arrayOf(
+    android.Manifest.permission.ANSWER_PHONE_CALLS,
+    android.Manifest.permission.READ_PHONE_STATE
+)
+
 /** 状态徽标读取蜂窝信号 / 逐张 SIM 信号所需的运行时权限 */
 private fun phonePermissionGranted(ctx: Context): Boolean =
     androidx.core.content.ContextCompat.checkSelfPermission(
@@ -749,17 +755,22 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     }
                                 }
                             )
-                            // 自己接掉响铃中的电话需要「电话」权限；没给就还是系统的来电界面
+                            // 自己接掉响铃中的电话需要「电话」权限；没给就还是系统的来电界面。
+                            // 「电话状态」权限也要：读当前通话状态（判断电话还在不在）靠它。
                             if (roleOn) {
                                 var phoneOk by remember { mutableStateOf(false) }
                                 val permLauncher = rememberLauncherForActivityResult(
-                                    ActivityResultContracts.RequestPermission()
-                                ) { granted -> phoneOk = granted }
+                                    ActivityResultContracts.RequestMultiplePermissions()
+                                ) { granted ->
+                                    phoneOk = granted.values.all { it }
+                                }
                                 LaunchedEffect(Unit) {
                                     while (true) {
-                                        phoneOk = androidx.core.content.ContextCompat.checkSelfPermission(
-                                            roleCtx, android.Manifest.permission.ANSWER_PHONE_CALLS
-                                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                        phoneOk = CALL_PERMS.all { perm ->
+                                            androidx.core.content.ContextCompat.checkSelfPermission(
+                                                roleCtx, perm
+                                            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                        }
                                         kotlinx.coroutines.delay(1_000L)
                                     }
                                 }
@@ -775,7 +786,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                             modifier = Modifier.weight(1f)
                                         )
                                         TextButton(onClick = {
-                                            permLauncher.launch(android.Manifest.permission.ANSWER_PHONE_CALLS)
+                                            permLauncher.launch(CALL_PERMS)
                                         }) {
                                             Text(Lang.s(R.string.island_call_screen_perm_btn), fontSize = 12.sp)
                                         }
@@ -871,6 +882,24 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 DuoState.islandTriggers = if (on) DuoState.islandTriggers + key else DuoState.islandTriggers - key
                                 DuoState.save()
                                 com.duolauncher.overlay.IslandTriggers.recompute()
+                            }
+                        }
+                        // 「通话」这一项要读系统当前的通话状态（响铃 / 接通 / 挂断），
+                        // 缺「电话」权限就读不到，胶囊上不会显示通话内容。
+                        if ("call" in DuoState.islandTriggers && !phoneGranted) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    Lang.s(R.string.island_call_perm),
+                                    fontSize = 11.sp,
+                                    color = Color(0xFFFFB454),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { openPhonePermissionSettings(ctx) }) {
+                                    Text(Lang.s(R.string.island_call_screen_perm_btn), fontSize = 12.sp)
+                                }
                             }
                         }
                     }
