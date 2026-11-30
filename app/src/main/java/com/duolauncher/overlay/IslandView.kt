@@ -130,9 +130,37 @@ class IslandView(c: Context) : View(c) {
      */
     private fun accentShader(r: RectF, k: Float): Shader {
         val a = accentColor()
-        val top = withAlpha(blend(Color.BLACK, a, 0.86f), 0.96f * k)
-        val bot = withAlpha(blend(Color.BLACK, a, 0.34f), 0.98f * k)
+        // 主色先按亮度归一：浅色封面（奶油、米白）压狠一点，深色封面保持原样，
+        // 这样白字的对比度始终跟新设计一致。音乐 App 的播放页也是这个思路——
+        // 底色是封面主导色压暗一层，不是把封面最亮的颜色直接铺满整块。
+        val lum = (0.299f * Color.red(a) + 0.587f * Color.green(a) + 0.114f * Color.blue(a)) / 255f
+        val f = if (lum > 0.02f) (CARD_TOP_LUM / lum).coerceIn(0.2f, 1f) else 1f
+        // 压暗之后补一点饱和度：App 的底色来自「模糊后的封面」，比纯平均色更「有色」
+        val base = saturate(scaleRgb(a, f), 1.22f)
+        // 上下只留一点点落差：以前 0.86→0.34 差太大，看着比 App 深很多
+        val top = withAlpha(base, 0.96f * k)
+        val bot = withAlpha(scaleRgb(base, 0.74f), 0.98f * k)
         return LinearGradient(r.left, r.top, r.left, r.bottom, top, bot, Shader.TileMode.CLAMP)
+    }
+
+    /** 整体乘一个系数（保持色相/饱和度比例），用于把主色压到目标亮度 */
+    private fun scaleRgb(c: Int, f: Float): Int = Color.rgb(
+        (Color.red(c) * f).roundToInt().coerceIn(0, 255),
+        (Color.green(c) * f).roundToInt().coerceIn(0, 255),
+        (Color.blue(c) * f).roundToInt().coerceIn(0, 255)
+    )
+
+    /** 绕自身灰度值拉饱和度，保持亮度不变 */
+    private fun saturate(c: Int, f: Float): Int {
+        val r = Color.red(c).toFloat()
+        val g = Color.green(c).toFloat()
+        val b = Color.blue(c).toFloat()
+        val y = 0.299f * r + 0.587f * g + 0.114f * b
+        return Color.rgb(
+            (y + (r - y) * f).roundToInt().coerceIn(0, 255),
+            (y + (g - y) * f).roundToInt().coerceIn(0, 255),
+            (y + (b - y) * f).roundToInt().coerceIn(0, 255)
+        )
     }
 
     private fun fgColor(): Int = if (DuoState.islandTheme == 2) Color.rgb(26, 26, 30) else Color.WHITE
@@ -1026,6 +1054,9 @@ class IslandView(c: Context) : View(c) {
     companion object {
         /** 卡片最大宽度（dp）：手机上等于屏宽留白后的宽度，平板上就是中间一块 */
         private const val CARD_MAX_W_DP = 520f
+
+        /** 音乐卡底色的目标亮度（0..1）：压到这个亮度，白字对比度稳定 */
+        private const val CARD_TOP_LUM = 0.24f
 
         /** 演示用封面：没歌可放的时候也能看外观（设置页「预览」） */
         fun demoArt(size: Int = 320): Bitmap {

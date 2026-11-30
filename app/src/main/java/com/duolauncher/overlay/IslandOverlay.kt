@@ -491,31 +491,42 @@ object IslandOverlay {
 
     // ───────────────────────── 工具 ─────────────────────────
 
-    /** 从封面里挑一个饱和度最高的色当强调色；取不到就返回 null */
+    /**
+     * 封面「主导色」：缩到 12×12 采样，按饱和度平方加权求平均。
+     *
+     * 以前是取 16 个采样点里饱和度最高的那一个——封面里往往只有很小的红章、花、
+     * 商标，结果整块卡片被那一个小色块染色，和音乐 App 播放页的底色（封面主导色）
+     * 完全不是一回事。现在把大片灰白黑排除在权重外，剩下的颜色一起平均，
+     * 得到的才是「这张封面整体看上去是什么颜色」。
+     */
     fun coverAccent(bitmap: Bitmap?): Int? {
         if (bitmap == null || bitmap.width == 0 || bitmap.height == 0) return null
         return runCatching {
-            val small = Bitmap.createScaledBitmap(bitmap, 4, 4, true)
-            var best = Color.TRANSPARENT
-            var bestScore = -1f
-            for (y in 0 until 4) for (x in 0 until 4) {
+            val side = 12
+            val small = Bitmap.createScaledBitmap(bitmap, side, side, true)
+            var wr = 0f; var wg = 0f; var wb = 0f; var ws = 0f
+            var ar = 0f; var ag = 0f; var ab = 0f
+            var n = 0
+            for (y in 0 until side) for (x in 0 until side) {
                 val c = small.getPixel(x, y)
                 val r = Color.red(c) / 255f
                 val g = Color.green(c) / 255f
                 val b = Color.blue(c) / 255f
-                val max = maxOf(r, g, b)
-                val min = minOf(r, g, b)
-                val sat = max - min
-                val score = sat + max * 0.25f
-                if (score > bestScore && max > 0.22f && sat > 0.12f) {
-                    bestScore = score
-                    best = c
-                }
+                ar += r; ag += g; ab += b; n++
+                val mx = maxOf(r, g, b)
+                val sat = mx - minOf(r, g, b)
+                // 灰/白/黑不参与：它们会把主色冲成一片灰
+                if (sat < 0.06f || mx < 0.12f) continue
+                val w = sat * sat * (0.35f + mx)
+                wr += r * w; wg += g * w; wb += b * w; ws += w
             }
-            if (best == Color.TRANSPARENT) null else Color.rgb(
-                Color.red(best).coerceIn(90, 255),
-                Color.green(best),
-                Color.blue(best)
+            val (r, g, b) = if (ws > 0.02f && n > 0) Triple(wr / ws, wg / ws, wb / ws)
+            else if (n > 0) Triple(ar / n, ag / n, ab / n)
+            else Triple(0.6f, 0.6f, 0.6f)
+            Color.rgb(
+                (r * 255f).roundToInt().coerceIn(0, 255),
+                (g * 255f).roundToInt().coerceIn(0, 255),
+                (b * 255f).roundToInt().coerceIn(0, 255)
             )
         }.getOrNull()
     }
