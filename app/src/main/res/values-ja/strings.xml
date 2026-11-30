@@ -573,6 +573,8 @@
     <string name="island_call_screen_btn">有効にする</string>
     <string name="island_call_screen_on">有効</string>
     <string name="island_call_screen_off">無効</string>
+    <string name="island_call_screen_perm">着信を代わって出 answering するには「電話」の権限が必要です</string>
+    <string name="island_call_screen_perm_btn">許可する</string>
     <string name="island_t_screenrecord">画面録画</string>
     <string name="island_t_battery">低バッテリー</string>
     <string name="island_t_charger">充電</string>

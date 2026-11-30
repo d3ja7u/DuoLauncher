@@ -580,6 +580,8 @@
     <string name="island_call_screen_btn">Enable</string>
     <string name="island_call_screen_on">Enabled</string>
     <string name="island_call_screen_off">Not enabled</string>
+    <string name="island_call_screen_perm">Phone permission is required to answer calls on your behalf</string>
+    <string name="island_call_screen_perm_btn">Grant</string>
     <string name="island_t_screenrecord">Screen recording</string>
     <string name="island_t_battery">Low battery</string>
     <string name="island_t_charger">Charging</string>

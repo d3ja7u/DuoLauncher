@@ -30,12 +30,12 @@ class DuoCallScreeningService : CallScreeningService() {
     override fun onScreenCall(details: Call.Details) {
         this.details = details
         answered = false
+        DuoCallController.attachContext(this)
         DuoCallController.onIncoming(this)
-        // 超时兜底：用户没在胶囊上做选择，就自动接听
-        // （系统那边等不到答复就会弹它自己的界面，那正是我们要挡的东西）
-        handler.postDelayed({
-            if (!answered) respond(accept = true)
-        }, AUTO_ANSWER_MS)
+        // 系统只等我们 3 秒，逾时就当「允许」放行，系统自己的来电界面照样会画出来。
+        // 所以这里立刻答复「允许」，然后自己把电话接掉 —— 接掉之后系统就没界面可画了，
+        // 屏幕上只剩我们自己的胶囊。
+        respond(accept = true)
     }
 
     /** 接听 */
@@ -58,12 +58,12 @@ class DuoCallScreeningService : CallScreeningService() {
         if (!accept) b.setRejectCall(true)
         runCatching { respondToCall(d, b.build()) }
             .onFailure { Log.i("IslandDbg", "call respond failed: ${it.message}") }
+        if (accept) {
+            // 允许之后马上自己接听：系统就不会再画它的来电界面了。
+            // 接听失败（没给「电话」权限）也不要紧，系统会照常显示来电界面，不会漏接。
+            handler.postDelayed({ DuoCallController.acceptRinging(null) }, 200L)
+        }
         DuoCallController.onFinished(this)
-    }
-
-    companion object {
-        /** 给用户看胶囊做选择的时间；系统自己等不到答复就会显示来电界面 */
-        private const val AUTO_ANSWER_MS = 3_500L
     }
 }
 
@@ -77,8 +77,15 @@ object DuoCallController {
 
     @Volatile private var pending: DuoCallScreeningService? = null
 
+    /** 服务的上下文，用来调系统电话 API */
+    @Volatile private var ctx: android.content.Context? = null
+
     /** 当前有没有正在等待用户接听的来电 */
     val hasIncoming: Boolean get() = pending != null
+
+    internal fun attachContext(c: android.content.Context) {
+        ctx = c.applicationContext
+    }
 
     internal fun onIncoming(s: DuoCallScreeningService) {
         pending = s
@@ -86,6 +93,23 @@ object DuoCallController {
 
     internal fun onFinished(s: DuoCallScreeningService) {
         if (pending === s) pending = null
+    }
+
+    /**
+     * 自己把响铃中的电话接掉。
+     *
+     * 这是「屏蔽系统来电界面」的关键：光「允许」来电，系统照样会画它自己的界面；
+     * 只有自己接掉，它才没有界面可画。需要系统的「电话」权限（ANSWER_PHONE_CALLS），
+     * 没给权限就接不了 —— 那种情况下系统会照常弹界面，不会漏接电话。
+     */
+    fun acceptRinging(c: android.content.Context?): Boolean {
+        val cc = c ?: ctx ?: return false
+        return runCatching {
+            val tm = cc.getSystemService(android.content.Context.TELECOM_SERVICE) as? android.telecom.TelecomManager
+            if (tm == null) return false
+            tm.acceptRingingCall()
+            true
+        }.getOrDefault(false)
     }
 
     /** 接听 */

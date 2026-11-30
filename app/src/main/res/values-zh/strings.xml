@@ -573,6 +573,8 @@
     <string name="island_call_screen_btn">开启</string>
     <string name="island_call_screen_on">已开启</string>
     <string name="island_call_screen_off">未开启</string>
+    <string name="island_call_screen_perm">还需要「电话」权限才能替你接听来电</string>
+    <string name="island_call_screen_perm_btn">去授权</string>
     <string name="island_t_screenrecord">屏幕录像机</string>
     <string name="island_t_battery">低电量提醒</string>
     <string name="island_t_charger">充电</string>

@@ -345,10 +345,14 @@ object IslandTriggers {
      */
     private val tickRunnable = object : Runnable {
         override fun run() {
-            if (DuoState.islandEnabled && (callActive || recorderActive || screenRecordActive)) {
-                // 录音：每秒确认一次「在录 / 已暂停」，计时器才知道该不该继续涨
-                if (recorderActive) refreshRecorderState()
-                recompute()
+            if (DuoState.islandEnabled) {
+                // 通话状态主动对一次：有些 ROM 不把「接通」这一跳回调给监听器
+                syncCallState()
+                if (callActive || recorderActive || screenRecordActive) {
+                    // 录音：每秒确认一次「在录 / 已暂停」，计时器才知道该不该继续涨
+                    if (recorderActive) refreshRecorderState()
+                    recompute()
+                }
             }
             audioHandler.postDelayed(this, 1_000L)
         }
@@ -710,6 +714,22 @@ object IslandTriggers {
             callStart = android.os.SystemClock.elapsedRealtime()
         }
         recompute()
+    }
+
+    /**
+     * 主动对一次通话状态。
+     *
+     * 有些 ROM 上接通这一跳（响铃 → 通话中）不一定回调给监听器
+     * （实测：电话已经被接听、系统通话界面也在走秒了，胶囊还停在「来电」）。
+     * 每秒直接问系统一次当前电话状态最稳，不用指望回调一次不落。
+     */
+    private fun syncCallState() {
+        val tm = ctx?.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager ?: return
+        val st = runCatching { tm.callState }.getOrDefault(-1)
+        if (st < 0) return
+        if (st == TelephonyManager.CALL_STATE_IDLE && !callActive && !callRinging) return
+        if (st != TelephonyManager.CALL_STATE_RINGING && !callActive) return
+        onCallState(st)
     }
 
     /** 计时文案：分:秒，超过一小时补时:分:秒 */

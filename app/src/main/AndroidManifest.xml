@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- 灵动岛「录音机」触发项：查询系统当前活跃的录音配置 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- 灵动岛：屏蔽系统来电界面时，用来自己接掉响铃中的电话（不接，系统就会画它自己的界面） -->
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <uses-permission android:name="android.permission.FLASHLIGHT" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />

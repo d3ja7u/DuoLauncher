@@ -749,6 +749,39 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     }
                                 }
                             )
+                            // 自己接掉响铃中的电话需要「电话」权限；没给就还是系统的来电界面
+                            if (roleOn) {
+                                var phoneOk by remember { mutableStateOf(false) }
+                                val permLauncher = rememberLauncherForActivityResult(
+                                    ActivityResultContracts.RequestPermission()
+                                ) { granted -> phoneOk = granted }
+                                LaunchedEffect(Unit) {
+                                    while (true) {
+                                        phoneOk = androidx.core.content.ContextCompat.checkSelfPermission(
+                                            roleCtx, android.Manifest.permission.ANSWER_PHONE_CALLS
+                                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                                        kotlinx.coroutines.delay(1_000L)
+                                    }
+                                }
+                                if (!phoneOk) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            Lang.s(R.string.island_call_screen_perm),
+                                            fontSize = 11.sp,
+                                            color = Color(0xFFFFB454),
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(onClick = {
+                                            permLauncher.launch(android.Manifest.permission.ANSWER_PHONE_CALLS)
+                                        }) {
+                                            Text(Lang.s(R.string.island_call_screen_perm_btn), fontSize = 12.sp)
+                                        }
+                                    }
+                                }
+                            }
                         }
                         SettingToggle(Lang.s(R.string.island_punch), Lang.s(R.string.island_punch_desc),
                             DuoState.islandPunchHole, dark) {
