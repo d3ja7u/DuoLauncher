@@ -535,10 +535,7 @@
     <string name="grp_island_desc">Siempre visible arriba</string>
     <string name="island_enable">Activar la cápsula dinámica</string>
     <string name="island_enable_desc">Permanece arriba gracias al servicio de accesibilidad y oculta la cápsula de música del inicio</string>
-    <string name="island_preview">Previsualizar la cápsula</string>
-    <string name="island_preview_desc">Muestra contenido de demostración durante 10 segundos para que puedas ajustar el aspecto</string>
     <string name="island_need_service">La cápsula solo puede mostrarse mientras el servicio de accesibilidad esté activo. Desactiva y vuelve a activar el servicio tras una actualización</string>
-    <string name="island_preview_btn">Previsualizar</string>
     <string name="island_top">Desplazamiento superior</string>
     <string name="island_width">Ancho de la cápsula</string>
     <string name="island_height">Alto de la cápsula</string>

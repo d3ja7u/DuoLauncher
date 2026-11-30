@@ -546,10 +546,7 @@
     <string name="grp_island_desc">任意界面顶部显示</string>
     <string name="island_enable">启用灵动胶囊</string>
     <string name="island_enable_desc">无障碍服务常驻，任意界面显示；开启后桌面音乐胶囊自动隐藏</string>
-    <string name="island_preview">预览灵动胶囊</string>
-    <string name="island_preview_desc">播放一段演示内容，10 秒后自动恢复，用来调外观</string>
     <string name="island_need_service">灵动胶囊要靠无障碍服务才能显示：覆盖安装后系统不会自动重连，把服务关一下再打开即可</string>
-    <string name="island_preview_btn">预览</string>
     <string name="island_top">顶部距离</string>
     <string name="island_width">胶囊宽度</string>
     <string name="island_height">胶囊高度</string>

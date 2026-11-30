@@ -535,10 +535,7 @@
     <string name="grp_island_desc">Selalu terlihat di bagian atas</string>
     <string name="island_enable">Aktifkan Kapsul Dinamis</string>
     <string name="island_enable_desc">Tetap di atas lewat layanan aksesibilitas dan menyembunyikan kapsul musik di layar utama</string>
-    <string name="island_preview">Pratinjau kapsul</string>
-    <string name="island_preview_desc">Menampilkan konten demo selama 10 detik agar tampilannya bisa disetel</string>
     <string name="island_need_service">Kapsul hanya bisa ditampilkan saat layanan aksesibilitas berjalan. Matikan lalu nyalakan lagi layanannya setelah pembaruan</string>
-    <string name="island_preview_btn">Pratinjau</string>
     <string name="island_top">Jarak dari atas</string>
     <string name="island_width">Lebar kapsul</string>
     <string name="island_height">Tinggi kapsul</string>

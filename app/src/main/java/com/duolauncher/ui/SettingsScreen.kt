@@ -707,20 +707,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 }
                             }
                         }
-                        val previewCtx = LocalContext.current
-                        SettingRow(
-                            Lang.s(R.string.island_preview),
-                            Lang.s(R.string.island_preview_desc),
-                            dark,
-                            trailing = {
-                                Text(
-                                    Lang.s(R.string.island_preview_btn),
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            onClick = { com.duolauncher.overlay.IslandOverlay.preview(previewCtx) }
-                        )
                         SettingSliderRow(Lang.s(R.string.island_top), "${DuoState.islandTopDp.toInt()} dp",
                             DuoState.islandTopDp, 0f..120f, dark) {
                             DuoState.islandTopDp = it; DuoState.save(); com.duolauncher.overlay.IslandOverlay.refresh()

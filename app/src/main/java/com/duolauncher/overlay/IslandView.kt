@@ -642,6 +642,18 @@ class IslandView(c: Context) : View(c) {
 
         path.reset()
         path.addRoundRect(cur, radii, Path.Direction.CW)
+
+        // 脏区：胶囊（缩小着画的那几帧）和卡片形状都要算进去
+        //
+        // 顺序有讲究：**必须先清、再画**。
+        // 以前是先把卡片背景画出来，再调 clearDirty 擦「上一帧 ∪ 这一帧」的区域，
+        // 结果刚画好的背景被自己擦掉了 —— 卡片底色变全透明，底下的桌面/设置页直接透上来。
+        // clearDirty 只动像素，所以放到绘制之前调用就对了。
+        val dirty = rectB
+        dirty.set(cur)
+        dirty.union(from)
+        clearDirty(canvas, dirty)
+
         fill.shader = null
         fill.color = blend(pillBg(), cardBg(), t)
         fill.style = Paint.Style.FILL
@@ -654,12 +666,6 @@ class IslandView(c: Context) : View(c) {
             canvas.drawPath(path, fill)
             fill.shader = null
         }
-
-        // 脏区：胶囊（缩小着画的那几帧）和卡片形状都要算进去
-        val dirty = rectB
-        dirty.set(cur)
-        dirty.union(from)
-        clearDirty(canvas, dirty)
 
         if (t < 0.55f) {
             canvas.save()

@@ -546,10 +546,7 @@
     <string name="grp_island_desc">どの画面でも上部に表示</string>
     <string name="island_enable">ダイナミックカプセルを有効にする</string>
     <string name="island_enable_desc">ユーザー補助サービスで常駐表示し、ホームの音楽カプセルを隠します</string>
-    <string name="island_preview">ダイナミックカプセルをプレビュー</string>
-    <string name="island_preview_desc">デモ内容を 10 秒表示して見た目を調整できます</string>
     <string name="island_need_service">カプセルの表示にはユーザー補助サービスが必要です。更新後はサービスを一度オフにしてからオンにしてください</string>
-    <string name="island_preview_btn">プレビュー</string>
     <string name="island_top">上部からの距離</string>
     <string name="island_width">カプセルの幅</string>
     <string name="island_height">カプセルの高さ</string>

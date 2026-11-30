@@ -551,10 +551,7 @@
     <string name="grp_island_desc">Always visible at the top</string>
     <string name="island_enable">Enable Dynamic Capsule</string>
     <string name="island_enable_desc">Stays on top through the accessibility service and hides the home music capsule</string>
-    <string name="island_preview">Preview capsule</string>
-    <string name="island_preview_desc">Shows demo content for 10 seconds so you can tune the look</string>
     <string name="island_need_service">The capsule can only be shown while the accessibility service is running. Turn the service off and on again after an update</string>
-    <string name="island_preview_btn">Preview</string>
     <string name="island_top">Top offset</string>
     <string name="island_width">Capsule width</string>
     <string name="island_height">Capsule height</string>
