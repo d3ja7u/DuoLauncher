@@ -558,10 +558,16 @@
     <string name="island_radius">胶囊圆角</string>
     <string name="island_triggers">显示内容</string>
     <string name="island_triggers_hint">只有勾选的类型发生时才出现；一直不显示时，先确认这里至少勾选了一项。</string>
+    <string name="island_btn_hangup">挂断</string>
+    <string name="island_btn_answer">接听</string>
+    <string name="island_btn_pause">暂停</string>
+    <string name="island_btn_resume">继续</string>
+    <string name="island_btn_stop">结束</string>
     <string name="island_t_notification">通知</string>
     <string name="island_t_call">通话</string>
     <string name="island_t_music">音乐播放器</string>
     <string name="island_t_recorder">录音机</string>
+    <string name="island_rec_paused">已暂停</string>
     <string name="island_t_screenrecord">屏幕录像机</string>
     <string name="island_t_battery">低电量提醒</string>
     <string name="island_t_charger">充电</string>

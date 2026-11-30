@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
 import android.content.ComponentName
+import android.content.Intent
 import android.content.Context
 import android.graphics.Path
 import android.graphics.Rect
@@ -341,6 +342,145 @@ class DuoLockService : AccessibilityService() {
             findClickableText(node.getChild(i), text, depth + 1)?.let { return it }
         }
         return null
+    }
+
+    /**
+     * 在录音应用界面里点一个控件（暂停 / 停止）。
+     *
+     * 系统录音机的录音通知里没有操作按钮（实测本机 com.android.soundrecorder 就是这样），
+     * 只能靠无障碍去点界面上的控件：先把录音机界面拉到前台，再按无障碍标签找控件点一下。
+     * 各家录音机的标签不一样，所以先按文字 / 描述里的关键词找，找不到再按常见控件 id 兜底。
+     *
+     * @param pkg 录音应用包名，用来取它的通知入口
+     * @param labels 关键词（中文「暂停」「停止」或英文）
+     * @param idHints 兜底的控件 id（如 recordButton / fileListButton）
+     */
+    fun clickRecorderControl(
+        pkg: String?,
+        labels: List<String>,
+        idHints: List<String> = emptyList()
+    ): Boolean {
+        // 路线一：把录音机界面拉到前台，点界面上的按钮。
+        // 后台启动 Activity 系统会拦，失败也不影响后面的路线。
+        if (pkg != null) {
+            runCatching { DuoNotificationListener.notificationContentIntent(pkg)?.send() }
+        }
+        runCatching {
+            startActivity(
+                Intent(android.provider.MediaStore.Audio.Media.RECORD_SOUND_ACTION)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+
+        // 路线二（主用）：展开通知栏，点录音通知里的那两个图标按钮。
+        // 录音通知自带 ⏸ 和 ■ 两个按钮，无障碍可以直接点它们，
+        // 比拉起录音机界面轻得多，也不会把用户界面拽走。
+        //
+        // 注意：无障碍的 GLOBAL_ACTION_NOTIFICATIONS 拉下来的是「快捷设置」，
+        // 通知列表还得再往下滑一次才展开（系统就是这么分两层的）。
+        runCatching { performGlobalAction(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS) }
+        captureHandler.postDelayed({
+            val w = resources.displayMetrics.widthPixels.toFloat()
+            val h = resources.displayMetrics.heightPixels.toFloat()
+            swipe(w / 2f, 1f, h * 0.6f)
+        }, 700)
+
+        fun attempt(left: Int) {
+            val root = runCatching { rootInActiveWindow }.getOrNull()
+            val matches = ArrayList<AccessibilityNodeInfo>(4)
+            collectByLabels(root, labels, 0, matches)
+            if (matches.isEmpty() && idHints.isNotEmpty()) {
+                collectByIds(root, idHints, 0, matches)
+            }
+            for (n in matches) {
+                if (clickNode(n)) {
+                    android.util.Log.i("IslandDbg", "recorderControl: hit labels=$labels pkg=${root?.packageName}")
+                    captureHandler.postDelayed({
+                        runCatching { performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) }
+                    }, 200)
+                    return
+                }
+            }
+            if (left > 0) {
+                if (left == 8) {
+                    val ids = ArrayList<String>(64)
+                    collectIds(root, ids, 0)
+                    android.util.Log.i(
+                        "IslandDbg",
+                        "recorderControl scan pkg=${root?.packageName} ids=" +
+                            ids.filter { it.contains("btn", true) || it.contains("action", true) }
+                                .joinToString(",").take(400)
+                    )
+                }
+                captureHandler.postDelayed({ attempt(left - 1) }, 350)
+            } else {
+                android.util.Log.i("IslandDbg", "recorderControl: no node labels=$labels pkg=${root?.packageName}")
+                captureHandler.postDelayed({
+                    runCatching { performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK) }
+                }, 200)
+            }
+        }
+        captureHandler.postDelayed({ attempt(8) }, 700)
+        return true
+    }
+
+    /** 收集 text / contentDescription 里含关键词的节点 */
+    private fun collectByLabels(
+        node: AccessibilityNodeInfo?,
+        labels: List<String>,
+        depth: Int,
+        out: MutableList<AccessibilityNodeInfo>
+    ) {
+        if (node == null || depth > 40) return
+        val t = node.text?.toString()?.trim().orEmpty()
+        val d = node.contentDescription?.toString()?.trim().orEmpty()
+        if (labels.any { k -> k.isNotBlank() && (t.contains(k, true) || d.contains(k, true)) }) {
+            out.add(node)
+        }
+        for (i in 0 until node.childCount) {
+            collectByLabels(node.getChild(i), labels, depth + 1, out)
+        }
+    }
+
+    /** 收集所有节点的 resource-id（诊断用） */
+    private fun collectIds(node: AccessibilityNodeInfo?, out: MutableList<String>, depth: Int) {
+        if (node == null || depth > 40) return
+        node.viewIdResourceName?.let { if (it.isNotEmpty()) out.add(it) }
+        for (i in 0 until node.childCount) collectIds(node.getChild(i), out, depth + 1)
+    }
+
+    /** 收集 resource-id 命中列表的节点 */
+    private fun collectByIds(
+        node: AccessibilityNodeInfo?,
+        ids: List<String>,
+        depth: Int,
+        out: MutableList<AccessibilityNodeInfo>
+    ) {
+        if (node == null || depth > 40) return
+        val rid = node.viewIdResourceName.orEmpty()
+        if (rid.isNotEmpty() && ids.any { rid.endsWith(it, true) }) out.add(node)
+        for (i in 0 until node.childCount) {
+            collectByIds(node.getChild(i), ids, depth + 1, out)
+        }
+    }
+
+    /** 点节点：自己不可点就往上找可点的祖先 */
+    private fun clickNode(node: AccessibilityNodeInfo): Boolean {
+        if (runCatching { node.performAction(AccessibilityNodeInfo.ACTION_CLICK) }.getOrDefault(false)) {
+            return true
+        }
+        var p: AccessibilityNodeInfo? = runCatching { node.parent }.getOrNull()
+        var depth = 0
+        while (p != null && depth < 6) {
+            val cur = p
+            val clicked = runCatching {
+                if (cur.isClickable) cur.performAction(AccessibilityNodeInfo.ACTION_CLICK) else false
+            }.getOrDefault(false)
+            if (clicked) return true
+            p = runCatching { cur.parent }.getOrNull()
+            depth++
+        }
+        return false
     }
 
     /** 找列表条目：contentDescription 形如 `按键C, 启动秒表` / `按键A, 未设置` */

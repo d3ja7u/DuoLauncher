@@ -558,10 +558,16 @@
     <string name="island_radius">角の丸み</string>
     <string name="island_triggers">表示する内容</string>
     <string name="island_triggers_hint">チェックした種類が起きたときだけ表示されます。表示されない場合はここを確認してください。</string>
+    <string name="island_btn_hangup">通話を終了</string>
+    <string name="island_btn_answer">応答</string>
+    <string name="island_btn_pause">一時停止</string>
+    <string name="island_btn_resume">再開</string>
+    <string name="island_btn_stop">停止</string>
     <string name="island_t_notification">通知</string>
     <string name="island_t_call">通話</string>
     <string name="island_t_music">音楽プレーヤー</string>
     <string name="island_t_recorder">ボイスレコーダー</string>
+    <string name="island_rec_paused">一時停止中</string>
     <string name="island_t_screenrecord">画面録画</string>
     <string name="island_t_battery">低バッテリー</string>
     <string name="island_t_charger">充電</string>

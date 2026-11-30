@@ -343,6 +343,15 @@ object DuoState {
     var islandTheme by mutableStateOf(0)
     /** 胶囊背景不透明度（0.15..1） */
     var islandAlpha by mutableStateOf(1f)
+
+    /**
+     * 录音开始的时刻（elapsedRealtime 基准，0 = 当前没在录音）。
+     *
+     * 录音时长要跟录音机里显示的一致，靠的是「从录音开始那一刻起算」。
+     * 无障碍 / 通知监听服务随时可能被系统重启，一重启就重新起算会短一大截，
+     * 所以把这个起点存下来，重启后接着用。
+     */
+    @Volatile var recorderStartAt: Long = 0L
     /** 音乐胶囊里是否显示歌曲标题；关闭时只留封面与频谱 */
     var islandShowTitle by mutableStateOf(false)
     /** 当前启用的触发项 key（见 IslandTriggers.ALL），空集合表示任何状态都不显示 */
@@ -578,6 +587,10 @@ object DuoState {
             islandPunchHole = o.optBoolean("islePunch", false)
             islandPunchWidthDp = o.optDouble("islePW", 44.0).toFloat().coerceIn(16f, 110f)
             islandSidePadDp = o.optDouble("isleSide", 16.0).toFloat().let { if (it == 28f) 16f else it }.coerceIn(0f, 40f)
+            // 录音起点：系统重启后 elapsedRealtime 会归零，存下来的值会大于当前值，直接丢掉
+            recorderStartAt = o.optLong("recStart", 0L).let {
+                if (it > 0 && it <= android.os.SystemClock.elapsedRealtime()) it else 0L
+            }
             islandCardRadiusDp = o.optDouble("isleCardR", 0.0).toFloat().coerceIn(0f, 48f)
             islandTheme = o.optInt("isleTheme", 0).coerceIn(0, 2)
             islandAlpha = o.optDouble("isleAlpha", 1.0).toFloat().coerceIn(0.15f, 1f)
@@ -823,6 +836,7 @@ object DuoState {
             o.put("islePunch", islandPunchHole)
             o.put("islePW", islandPunchWidthDp.toDouble())
             o.put("isleSide", islandSidePadDp.toDouble())
+            o.put("recStart", recorderStartAt)
             o.put("isleCardR", islandCardRadiusDp.toDouble())
             o.put("isleTheme", islandTheme)
             o.put("isleAlpha", islandAlpha.toDouble())

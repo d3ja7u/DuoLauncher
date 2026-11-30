@@ -45,6 +45,18 @@ class IslandView(c: Context) : View(c) {
             invalidate()
         }
 
+    /**
+     * 展开态卡片显示的内容。
+     *
+     * null = 显示胶囊主内容；点胶囊右段（第二活动）时把它设成右段那一项，
+     * 于是点录音就直接弹出录音卡片（带暂停 / 结束），不用先交换主次。
+     */
+    var cardContent: IslandState.Content? = null
+        set(v) {
+            field = v
+            invalidate()
+        }
+
     var playing: Boolean = false
         set(v) {
             if (field == v) return
@@ -57,10 +69,21 @@ class IslandView(c: Context) : View(c) {
 
     /** 0 = 胶囊，1 = 展开卡。窗口在展开时由控制器撑到全宽 */
     var expand: Float = 0f
+        get() = mirrorExpand?.expand ?: field
         set(v) {
             field = v.coerceIn(0f, 1f)
             invalidate()
         }
+
+    /**
+     * 触摸层指向绘制层：展开进度直接读它，不自己存一份。
+     *
+     * 以前两层各记各的 `expand`，动画被打断（切内容、开关重挂）时两份值会对不上——
+     * 绘制层已经是收起的样子，触摸层却还记着「展开中」，于是点胶囊被当成
+     * 「点卡片」，按什么都不发生（表现就是胶囊点不开，只能开关重挂才恢复）。
+     * 镜像一份就没有这种分叉了。
+     */
+    var mirrorExpand: IslandView? = null
 
     // ───────────────────────── 回调 ─────────────────────────
 
@@ -217,9 +240,13 @@ class IslandView(c: Context) : View(c) {
             else -> fit.coerceAtMost(base)
         }
         // 多活动：右侧留出第二段，整颗胶囊跟着变宽（窗口宽度会随之重设）
-        if (c.alt != null && !DuoState.islandPunchHole) return mainW + altW() + d(3f)
+        // 两段之间留一道空隙：它们是两个独立的胶囊，不是一条连起来的
+        if (c.alt != null && !DuoState.islandPunchHole) return mainW + altW() + gapDp()
         return mainW
     }
+
+    /** 两段胶囊之间的空隙 */
+    private fun gapDp(): Float = d(4f)
     private fun pillH(): Float = d(DuoState.islandHeightDp)
 
     /**
@@ -335,7 +362,12 @@ class IslandView(c: Context) : View(c) {
         val prev: RectF,
         val play: RectF,
         val next: RectF,
-        val music: Boolean
+        val music: Boolean,
+        /** 操作按钮（挂断 / 暂停 / 结束）：区域与文案一一对应 */
+        val btnRects: List<RectF> = emptyList(),
+        val btnLabels: List<String> = emptyList(),
+        val btnDanger: List<Boolean> = emptyList(),
+        val btnIcons: List<Int> = emptyList()
     )
 
     /**
@@ -351,7 +383,8 @@ class IslandView(c: Context) : View(c) {
 
     fun card(): Card {
         val w = screenW()
-        val music = content?.key == "music"
+        val cc = cardContent ?: content
+        val music = cc?.key == "music"
         // 悬浮圆角卡：左右按「弹窗留白」、离顶 6dp，四角全圆
         val insetX = d(DuoState.islandSidePadDp.coerceIn(0f, 40f))
         val insetTop = d(6f)
@@ -369,9 +402,45 @@ class IslandView(c: Context) : View(c) {
         val top = maxOf(insetTop + d(12f), statusBarPx() + d(2f))
 
         if (!music) {
-            val hasDetail = !content?.detail.isNullOrBlank()
+            val hasDetail = !cc?.detail.isNullOrBlank()
             val title = RectF(left, top, right, top + d(22f))
             val detail = RectF(left, top + d(24f), right, top + d(44f))
+            val textBottom = if (hasDetail) top + d(46f) else top + d(26f)
+
+            // 操作按钮（挂断 / 暂停 / 结束）：文字下面一排，从左边开始排
+            val btns = cc?.buttons.orEmpty()
+            if (btns.isNotEmpty()) {
+                val btnTop = textBottom + d(12f)
+                val btnH = d(38f)
+                textPaint.typeface = Typeface.DEFAULT_BOLD
+                textPaint.textSize = sp(12.5f)
+                val gap = d(12f)
+                // 图标按钮是固定直径的圆；文字按钮按文案宽度
+                val widths = btns.map { b ->
+                    if (b.icon != 0) d(38f) else max(d(56f), textPaint.measureText(b.label) + d(26f))
+                }
+                val totalW = widths.sum() + gap * (btns.size - 1)
+                // 靠右排：控件都在卡片右侧，和 iOS 语音备忘录一致
+                var x = max(left, right - totalW)
+                val btnRects = ArrayList<RectF>(btns.size)
+                btns.forEachIndexed { i, _ ->
+                    btnRects.add(RectF(x, btnTop, x + widths[i], btnTop + btnH))
+                    x += widths[i] + gap
+                }
+                return Card(
+                    h = btnTop + btnH + d(16f), pad = pad,
+                    header = RectF(), icon = RectF(), source = RectF(), close = RectF(),
+                    cover = RectF(), title = title, artist = detail,
+                    spectrum = RectF(), times = RectF(), progress = RectF(),
+                    prev = RectF(), play = RectF(), next = RectF(),
+                    music = false,
+                    btnRects = btnRects,
+                    btnLabels = btns.map { it.label },
+                    btnDanger = btns.map { it.danger },
+                    btnIcons = btns.map { it.icon }
+                )
+            }
+
             // 只有一行字时不要按两行留高，否则卡片下半截是空的
             val totalH = if (hasDetail) top + d(46f) + d(18f) else top + d(26f) + d(16f)
             return Card(
@@ -548,6 +617,13 @@ class IslandView(c: Context) : View(c) {
             path.reset()
             path.addRoundRect(RectF(w - lw, 0f, w, h), floatArrayOf(nr, r, r, nr, nr, r, r, nr), Path.Direction.CW)
             canvas.drawPath(path, fill)
+        } else if (c.alt != null) {
+            // 两个活动 = 两颗挨着的独立胶囊，中间留空隙，不是连成一条
+            val gap = gapDp()
+            val mainW = w - altW() - gap
+            fill.color = bg
+            canvas.drawRoundRect(0f, 0f, mainW, h, r, r, fill)
+            canvas.drawRoundRect(mainW + gap, 0f, w, h, r, r, fill)
         } else {
             fill.color = bg
             canvas.drawRoundRect(0f, 0f, w, h, r, r, fill)
@@ -556,7 +632,7 @@ class IslandView(c: Context) : View(c) {
         // 内容区：挖孔时分左右两块；多活动时主内容占左边一段，右段留给第二活动
         val alt = c.alt
         val multi = alt != null && !DuoState.islandPunchHole
-        val mainW = if (multi) w - altW() - d(3f) else w
+        val mainW = if (multi) w - altW() - gapDp() else w
         val segs: List<RectF> = if (DuoState.islandPunchHole) {
             val gap = d(DuoState.islandPunchWidthDp).coerceAtMost(w * 0.6f)
             val lw = (w - gap) / 2f
@@ -655,15 +731,8 @@ class IslandView(c: Context) : View(c) {
     private fun drawAltSegmentIfAny(canvas: Canvas, c: IslandState.Content, w: Float, h: Float, mainW: Float, alpha: Float) {
         val alt = c.alt ?: return
         if (DuoState.islandPunchHole) return
-        val altLeft = mainW + d(3f)
-        fill.shader = null
-        fill.style = Paint.Style.FILL
-        fill.color = withAlpha(fgColor(), 0.18f * alpha)
-        val lw = d(1f)
-        canvas.drawRoundRect(
-            RectF(altLeft - d(1.6f), h * 0.26f, altLeft - d(1.6f) + lw, h * 0.74f),
-            lw / 2f, lw / 2f, fill
-        )
+        // 右段是独立的一颗胶囊：内容在自己的圆角块里居中，不再画分隔线
+        val altLeft = mainW + gapDp()
         drawAltSegment(canvas, alt, RectF(altLeft, 0f, w, h), alpha)
     }
 
@@ -844,7 +913,8 @@ class IslandView(c: Context) : View(c) {
 
     // ───────────────────────── 展开卡 ─────────────────────────
 
-    private fun drawCard(canvas: Canvas, c: IslandState.Content, card: Card, alpha: Float) {
+    private fun drawCard(canvas: Canvas, raw: IslandState.Content, card: Card, alpha: Float) {
+        val c = cardContent ?: raw
         val fg = withAlpha(fgColor(), alpha)
         val sub = withAlpha(subColor(), alpha)
 
@@ -864,6 +934,7 @@ class IslandView(c: Context) : View(c) {
                 textPaint.color = sub
                 canvas.drawText(c.detail, card.artist.left, baselineIn(card.artist, textPaint), textPaint)
             }
+            drawButtons(canvas, card, alpha)
             return
         }
 
@@ -927,6 +998,100 @@ class IslandView(c: Context) : View(c) {
     private fun baselineIn(r: RectF, p: TextPaint): Float {
         val fm = p.fontMetrics
         return r.centerY() - (fm.ascent + fm.descent) / 2f
+    }
+
+    /**
+     * 操作按钮（挂断 / 暂停 / 结束）。
+     *
+     * 危险操作用红色实心块，普通操作是半透明描边块——一眼能分清哪个会立刻生效。
+     */
+    private fun drawButtons(canvas: Canvas, card: Card, alpha: Float) {
+        if (card.btnRects.isEmpty()) return
+        val dangerRed = Color.rgb(232, 62, 62)
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.typeface = Typeface.DEFAULT_BOLD
+        textPaint.textSize = sp(12.5f)
+        card.btnRects.forEachIndexed { i, r ->
+            val danger = card.btnDanger.getOrElse(i) { false }
+            val icon = card.btnIcons.getOrElse(i) { 0 }
+            if (icon != 0) {
+                drawIconButton(canvas, r, icon, alpha)
+                return@forEachIndexed
+            }
+            fill.shader = null
+            fill.style = Paint.Style.FILL
+            if (danger) {
+                fill.color = withAlpha(dangerRed, alpha)
+            } else {
+                fill.color = withAlpha(fgColor(), 0.14f * alpha)
+            }
+            val rad = r.height() / 2f
+            canvas.drawRoundRect(r, rad, rad, fill)
+            if (!danger) {
+                stroke.shader = null
+                stroke.style = Paint.Style.STROKE
+                stroke.strokeWidth = d(1f)
+                stroke.color = withAlpha(fgColor(), 0.28f * alpha)
+                canvas.drawRoundRect(r, rad, rad, stroke)
+            }
+            textPaint.color = if (danger) Color.WHITE else withAlpha(fgColor(), 0.95f * alpha)
+            canvas.drawText(
+                card.btnLabels.getOrElse(i) { "" },
+                r.centerX(), baselineIn(r, textPaint), textPaint
+            )
+        }
+        textPaint.textAlign = Paint.Align.LEFT
+    }
+
+    /**
+     * iOS 风格的图标按钮。
+     *
+     * 暂停：两条竖线（iOS 语音备忘录的暂停键）。
+     * 继续：一个三角（▶）。
+     * 停止 / 挂断：红圈里一个方块（iOS 录音的停止键）。
+     */
+    private fun drawIconButton(canvas: Canvas, r: RectF, icon: Int, alpha: Float) {
+        val cx = r.centerX()
+        val cy = r.centerY()
+        val rad = r.height() / 2f
+        fill.shader = null
+        fill.style = Paint.Style.FILL
+        if (icon == 2) {
+            // 红底圆 + 白色方块
+            fill.color = withAlpha(Color.rgb(232, 62, 62), alpha)
+            canvas.drawCircle(cx, cy, rad, fill)
+            val s = rad * 0.66f
+            fill.color = withAlpha(Color.WHITE, alpha)
+            canvas.drawRoundRect(
+                RectF(cx - s / 2f, cy - s / 2f, cx + s / 2f, cy + s / 2f),
+                s * 0.22f, s * 0.22f, fill
+            )
+        } else if (icon == 3) {
+            // 继续：实心三角 ▶
+            val h = rad * 1.05f
+            val w = h * 0.92f
+            fill.color = withAlpha(fgColor(), 0.92f * alpha)
+            path.reset()
+            path.moveTo(cx - w / 2f, cy - h / 2f)
+            path.lineTo(cx + w / 2f, cy)
+            path.lineTo(cx - w / 2f, cy + h / 2f)
+            path.close()
+            canvas.drawPath(path, fill)
+        } else {
+            // 暂停：两条竖条
+            val barW = rad * 0.30f
+            val barH = rad * 1.05f
+            val gap = barW * 1.25f
+            fill.color = withAlpha(fgColor(), 0.92f * alpha)
+            canvas.drawRoundRect(
+                RectF(cx - gap / 2f - barW, cy - barH / 2f, cx - gap / 2f, cy + barH / 2f),
+                barW / 2f, barW / 2f, fill
+            )
+            canvas.drawRoundRect(
+                RectF(cx + gap / 2f, cy - barH / 2f, cx + gap / 2f + barW, cy + barH / 2f),
+                barW / 2f, barW / 2f, fill
+            )
+        }
     }
 
     /** ⏮ / ⏭：一根竖条 + 一个三角，用 Path 画，不靠字体里有没有这些符号 */
@@ -1097,7 +1262,11 @@ class IslandView(c: Context) : View(c) {
             // 收起态：窗口只有胶囊那么大。点右段＝切到第二活动，其余位置＝展开
             if (action == MotionEvent.ACTION_UP) {
                 val hasAlt = content?.alt != null && !DuoState.islandPunchHole
-                if (hasAlt && event.x > pillW() - altW() - d(3f)) onTapAlt?.invoke()
+                android.util.Log.i(
+                    "IslandDbg",
+                    "tap pill key=${content?.key} alt=${content?.alt?.key} x=${event.x} expand=$expand"
+                )
+                if (hasAlt && event.x > pillW() - altW() - gapDp()) onTapAlt?.invoke()
                 else onTapPill?.invoke()
             }
             return true
@@ -1116,6 +1285,21 @@ class IslandView(c: Context) : View(c) {
                 if (card.close.contains(event.x, event.y)) {
                     onCollapse?.invoke()
                     return true
+                }
+                android.util.Log.i(
+                    "IslandDbg",
+                    "touch DOWN x=${event.x} y=${event.y} expand=$expand btns=${card.btnRects.size} " +
+                        card.btnRects.joinToString { it.toShortString() }
+                )
+                // 操作按钮：先判它，别让按钮点击落到「打开应用 / 收起」上。
+                // 展开的是第二活动时，按钮在它那份内容上（cardContent），不在主内容上。
+                val cardBtns = (cardContent ?: content)?.buttons.orEmpty()
+                card.btnRects.forEachIndexed { i, r ->
+                    if (r.contains(event.x, event.y)) {
+                        android.util.Log.i("IslandDbg", "btn hit i=$i x=${event.x} y=${event.y}")
+                        cardBtns.getOrNull(i)?.action?.invoke()
+                        return true
+                    }
                 }
                 if (card.music) {
                     if (card.play.contains(event.x, event.y)) {

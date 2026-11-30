@@ -565,10 +565,16 @@
     <string name="island_radius">Corner radius</string>
     <string name="island_triggers">Show for</string>
     <string name="island_triggers_hint">Only the checked event types make the capsule appear. If it never shows, make sure at least one is on.</string>
+    <string name="island_btn_hangup">End call</string>
+    <string name="island_btn_answer">Answer</string>
+    <string name="island_btn_pause">Pause</string>
+    <string name="island_btn_resume">Resume</string>
+    <string name="island_btn_stop">Stop</string>
     <string name="island_t_notification">Notifications</string>
     <string name="island_t_call">Calls</string>
     <string name="island_t_music">Music player</string>
     <string name="island_t_recorder">Voice recorder</string>
+    <string name="island_rec_paused">Paused</string>
     <string name="island_t_screenrecord">Screen recording</string>
     <string name="island_t_battery">Low battery</string>
     <string name="island_t_charger">Charging</string>

@@ -10,6 +10,28 @@ import android.graphics.Bitmap
  * 用普通监听器就够，且不会把 Compose 的重组句柄带进常驻服务里。
  */
 object IslandState {
+
+    /**
+     * 展开卡里的操作按钮。
+     *
+     * 通话卡放「挂断」，录音卡放「暂停 / 结束」——参照 LiquidIsland 的做法：
+     * 胶囊不只是显示状态，还要能直接操作，不然还得切回原应用去点。
+     */
+    data class Btn(
+        val label: String,
+        val action: () -> Unit,
+        /** 危险操作（挂断 / 结束录音）用强调色 */
+        val danger: Boolean = false,
+        /**
+         * 图标样式：0 = 文字按钮，1 = 暂停（双竖条），2 = 停止（红圈内方块），
+         * 3 = 继续（三角）。
+         *
+         * 参照 iOS 语音备忘录：暂停是两条竖线，停止是红圈里一个方块，
+         * 比「暂停」「结束」两个中文按钮更像系统原生控件。
+         */
+        val icon: Int = 0
+    )
+
     data class Content(
         /** 触发项 key，见 [IslandTriggers.ALL] */
         val key: String,
@@ -26,6 +48,8 @@ object IslandState {
         val art: Bitmap? = null,
         /** 封面配色提取色，给频谱用 */
         val accent: Int? = null,
+        /** 展开卡里的操作按钮（挂断 / 暂停 / 结束） */
+        val buttons: List<Btn> = emptyList(),
         /**
          * 同时存在的第二个活动（音乐 + 通话这类）。
          *

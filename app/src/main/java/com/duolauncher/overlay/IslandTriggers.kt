@@ -21,6 +21,8 @@ import android.telephony.TelephonyManager
 import com.duolauncher.data.DuoState
 import com.duolauncher.service.DuoLockService
 import com.duolauncher.service.DuoNotificationListener
+import com.duolauncher.service.NotifyViewButtons
+import com.duolauncher.util.Lang
 import java.util.concurrent.Executors
 
 /**
@@ -58,6 +60,16 @@ object IslandTriggers {
 
     @Volatile private var callActive = false
     @Volatile private var recorderActive = false
+    /**
+     * 录音的两个判据。
+     *
+     * [recorderByConfig] 走 AudioManager.activeRecordingConfigurations：准，但录音机
+     * 退到后台后 Android 15 起就不再返回（后台麦克风隐私限制），所以前台录音时才有值。
+     * [recorderByNotice] 走录音应用的常驻通知：录音时它必然在，后台也在。
+     * 两个判据取或，才是「正在录音」。
+     */
+    @Volatile private var recorderByConfig = false
+    @Volatile private var recorderByNotice = false
     @Volatile private var screenRecordActive = false
     @Volatile private var batteryLow = false
     @Volatile private var batteryText = ""
@@ -79,6 +91,39 @@ object IslandTriggers {
     @Volatile private var callStart = 0L
     @Volatile private var recorderStart = 0L
     @Volatile private var screenRecordStart = 0L
+
+    /** 录音应用包名（系统自带录音机；别的 ROM 可能是别的包） */
+    @Volatile private var recorderPkg: String? = null
+
+    /**
+     * 录音现在是「暂停」还是「在录」。
+     *
+     * 以录音机自己通知里的按钮可见性为准（它显示暂停按钮就是在录，显示继续按钮就是暂停了）；
+     * 通知读不到时退回「我们自己发的指令」来记。
+     */
+    @Volatile private var recorderPaused = false
+
+    /** 录音通知里几个按钮的视图名候选 */
+    private val REC_PAUSE_IDS = listOf("btn_pause", "btn_pause_record", "iv_pause", "btn_record_pause")
+    private val REC_RESUME_IDS = listOf(
+        "btn_goon_record", "btn_resume", "btn_continue", "btn_record_start", "btn_goon_play"
+    )
+    private val REC_STOP_IDS = listOf("btn_stop", "btn_record_stop", "iv_stop", "btn_stop_record")
+    private val REC_BTN_GROUPS = mapOf(
+        "pause" to REC_PAUSE_IDS,
+        "resume" to REC_RESUME_IDS,
+        "stop" to REC_STOP_IDS
+    )
+
+    /**
+     * 卡片里的操作按钮缓存。
+     *
+     * 挂断 / 暂停 / 结束都靠通知里的动作，通知可能比通话状态晚一步才到，
+     * 所以按钮列表单独缓存、每两秒半刷一次；状态没变就不换新对象，
+     * 免得每秒钟重建一批 lambda 让胶囊白白重绘。
+     */
+    @Volatile private var callBtns: List<IslandState.Btn> = emptyList()
+    @Volatile private var recBtns: List<IslandState.Btn> = emptyList()
 
     /**
      * 当前是不是「全屏画面」（视频全屏 / 游戏 / 看图）。
@@ -120,9 +165,12 @@ object IslandTriggers {
                 val am = ctx?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 val active = runCatching { am?.activeRecordingConfigurations?.isNotEmpty() == true }
                     .getOrDefault(false)
-                setRecorderActive(active)
+                recorderByConfig = active
+                updateRecorderState()
             } else if (recorderActive) {
-                setRecorderActive(false)
+                recorderByConfig = false
+                recorderByNotice = false
+                updateRecorderState()
             }
             // 蓝牙耳机/音箱：getDevices 不需要权限，比监听蓝牙广播稳（后者要 BLUETOOTH_CONNECT）
             if (DuoState.islandEnabled && "bluetooth" in DuoState.islandTriggers) {
@@ -138,8 +186,137 @@ object IslandTriggers {
             } else if (btAudioOn) {
                 btAudioOn = false
             }
+            // 卡片操作按钮跟着通知走：通知可能晚一步才挂上，所以定期重取一次
+            if (DuoState.islandEnabled) {
+                refreshActionButtons()
+            }
             audioHandler.postDelayed(this, 2_500L)
         }
+    }
+
+    /**
+     * 重新收集卡片里的操作按钮。
+     *
+     * 挂断 / 接听 / 暂停 / 结束都复用对应应用「正在显示的通知」里的动作按钮：
+     * 动作由原应用自己执行，不需要申请电话类的额外权限，各家 ROM 的兼容性也最好。
+     */
+    private fun refreshActionButtons() {
+        callBtns = when {
+            callRinging -> {
+                val a = DuoNotificationListener.notificationAction(null, "接听", "接听电话", "answer")
+                if (a == null) emptyList()
+                else listOf(IslandState.Btn(Lang.s(com.duolauncher.R.string.island_btn_answer), action = { a.second() }))
+            }
+            callActive -> {
+                val a = DuoNotificationListener.notificationAction(
+                    null, "挂断", "结束通话", "end call", "hang up"
+                )
+                if (a == null) emptyList()
+                else listOf(
+                    IslandState.Btn(
+                        Lang.s(com.duolauncher.R.string.island_btn_hangup),
+                        action = { a.second() }, danger = true, icon = 2
+                    )
+                )
+            }
+            else -> emptyList()
+        }
+
+        recBtns = if (recorderActive) {
+            buildRecorderButtons()
+        } else {
+            recorderPaused = false
+            emptyList()
+        }
+    }
+
+    /**
+     * 每秒探一次录音通知，判断「在录 / 已暂停」，并把状态喂给 [RecorderTiming]。
+     *
+     * 通知里的按钮是录音机自己摆的：在录时挂暂停按钮，已暂停时挂继续按钮。
+     * 按钮藏起来了也照样能点（见 [NotifyViewButtons]），所以这里只看可见性。
+     */
+    private fun refreshRecorderState() {
+        val rp = recorderPkg ?: return
+        val c = ctx ?: return
+        val sbn = DuoNotificationListener.activeNotificationOf(rp) ?: return
+        val st = runCatching {
+            NotifyViewButtons.probe(c, sbn, REC_BTN_GROUPS)
+        }.getOrNull().orEmpty()
+        val pause = st["pause"]
+        val resume = st["resume"]
+        var paused = recorderPaused
+        if (pause?.visible == true && resume?.visible != true) paused = false
+        else if (resume?.visible == true && pause?.visible != true) paused = true
+        if (pause?.exists == true || resume?.exists == true) recorderPaused = paused
+        RecorderTiming.update(!paused, sbn.postTime, System.currentTimeMillis())
+    }
+
+    /**
+     * 录音卡上的「暂停 / 继续」和「结束」。
+     *
+     * 按钮直接点录音应用常驻通知里的那两个图标（见 [NotifyViewButtons]）：
+     * 那些 PendingIntent 是录音应用自己创建的，发过去等于「它启自己的服务」，
+     * 不受我们后台启动服务的限制；而且按钮隐藏了也照样能发
+     * （本机录音机录音时只显示录音红点，暂停按钮是藏着的）。
+     *
+     * 点不动（别的录音机换了写法）时退回无障碍：把通知栏拉下来点通知里的按钮。
+     */
+    private fun buildRecorderButtons(): List<IslandState.Btn> {
+        val rp = recorderPkg ?: return emptyList()
+        val sbn = DuoNotificationListener.activeNotificationOf(rp)
+        val c = ctx
+        val out = ArrayList<IslandState.Btn>(2)
+
+        // 录音机自己的通知会告诉我们现在是「在录」还是「已暂停」：
+        // 在录时它显示暂停按钮，已暂停时显示继续按钮。
+        val paused = recorderPaused
+        // 暂停 / 继续 是同一个开关：按当前状态点不同的那个按钮
+        out += IslandState.Btn(
+            Lang.s(
+                if (paused) com.duolauncher.R.string.island_btn_resume
+                else com.duolauncher.R.string.island_btn_pause
+            ),
+            action = {
+                val ids = if (paused) REC_RESUME_IDS else REC_PAUSE_IDS
+                val ok = c != null && sbn != null &&
+                    runCatching { NotifyViewButtons.click(c, sbn, ids) }.getOrDefault(false)
+                recorderPaused = if (ok) !paused else paused
+                android.util.Log.i("IslandDbg", "recorder toggle paused=$paused click=$ok")
+                if (!ok) {
+                    DuoLockService.current()?.clickRecorderControl(
+                        rp,
+                        listOf("暂停", "pause"),
+                        listOf("btn_pause", "action0", "recordButton")
+                    )
+                }
+                refreshActionButtons()
+                recompute()
+            },
+            icon = if (paused) 3 else 1
+        )
+
+        out += IslandState.Btn(
+            Lang.s(com.duolauncher.R.string.island_btn_stop),
+            action = {
+                val ok = c != null && sbn != null &&
+                    runCatching { NotifyViewButtons.click(c, sbn, REC_STOP_IDS) }.getOrDefault(false)
+                android.util.Log.i("IslandDbg", "recorder stop click=$ok")
+                if (!ok) {
+                    DuoLockService.current()?.clickRecorderControl(
+                        rp,
+                        listOf("停止", "结束", "完成", "stop", "save"),
+                        listOf("btn_stop", "action1", "stopButton")
+                    )
+                }
+                recorderPaused = false
+                refreshActionButtons()
+                recompute()
+            },
+            danger = true,
+            icon = 2
+        )
+        return out
     }
 
     /**
@@ -149,6 +326,8 @@ object IslandTriggers {
     private val tickRunnable = object : Runnable {
         override fun run() {
             if (DuoState.islandEnabled && (callActive || recorderActive || screenRecordActive)) {
+                // 录音：每秒确认一次「在录 / 已暂停」，计时器才知道该不该继续涨
+                if (recorderActive) refreshRecorderState()
                 recompute()
             }
             audioHandler.postDelayed(this, 1_000L)
@@ -517,6 +696,12 @@ object IslandTriggers {
     private fun clock(startedAt: Long): String {
         if (startedAt <= 0L) return ""
         val s = ((android.os.SystemClock.elapsedRealtime() - startedAt) / 1000L).coerceAtLeast(0)
+        return durText(s * 1000L)
+    }
+
+    /** 把毫秒时长排成 分:秒 / 时:分:秒 */
+    private fun durText(ms: Long): String {
+        val s = (ms / 1000L).coerceAtLeast(0)
         val h = s / 3600
         return if (h > 0) "%d:%02d:%02d".format(h, (s % 3600) / 60, s % 60)
         else "%d:%02d".format(s / 60, s % 60)
@@ -551,9 +736,64 @@ object IslandTriggers {
     fun setRecorderActive(active: Boolean) {
         if (recorderActive == active) return
         recorderActive = active
-        recorderStart = if (active) android.os.SystemClock.elapsedRealtime() else 0L
+        if (active) {
+            val now = android.os.SystemClock.elapsedRealtime()
+            // 起点存过就接着用：服务重启不该把录音时长重新从头算（否则和录音机里的对不上）
+            val saved = DuoState.recorderStartAt
+            recorderStart = if (saved > 0 && saved <= now) saved else now
+            if (DuoState.recorderStartAt != recorderStart) {
+                DuoState.recorderStartAt = recorderStart
+                DuoState.save()
+            }
+        } else {
+            recorderStart = 0L
+            recorderPaused = false
+            // 录音结束：计时器作废，下次重新按通知发布时间起算
+            RecorderTiming.reset()
+            if (DuoState.recorderStartAt != 0L) {
+                DuoState.recorderStartAt = 0L
+                DuoState.save()
+            }
+        }
         recompute()
     }
+
+    /** 两个判据合并后是否「正在录音」 */
+    private fun updateRecorderState() {
+        setRecorderActive(recorderByConfig || recorderByNotice)
+    }
+
+    /**
+     * 录音应用的通知来了 / 撤了。
+     *
+     * 录音时录音应用一定有一条常驻通知（后台录音时系统不再暴露录音配置，
+     * 只剩这条通知能用），所以它既是「正在录音」的判据，也是「暂停 / 结束」按钮的来源。
+     */
+    fun onRecorderNotification(pkg: String, posted: Boolean) {
+        if (!DuoState.islandEnabled || "recorder" !in DuoState.islandTriggers) return
+        val rp = recorderPkg ?: resolveRecorderPkg()?.also { recorderPkg = it } ?: return
+        if (pkg != rp) return
+        recorderByNotice = posted
+        updateRecorderState()
+    }
+
+    /**
+     * 通知服务重连后主动对一次账。
+     *
+     * 录音通知可能早就挂着了（通知服务重连不会再回调 posted），只靠回调会漏判，
+     * 于是「正在录音」永远显示不出来。
+     */
+    fun syncRecorderNotice(notificationPkgs: List<String>) {
+        if (!DuoState.islandEnabled || "recorder" !in DuoState.islandTriggers) return
+        val rp = recorderPkg ?: resolveRecorderPkg()?.also { recorderPkg = it } ?: return
+        recorderByNotice = notificationPkgs.contains(rp)
+        updateRecorderState()
+    }
+
+    /** 系统录音机包名（各家 ROM 的录音机包名不一样，用系统录音入口反查） */    private fun resolveRecorderPkg(): String? = runCatching {
+        val rec = Intent(android.provider.MediaStore.Audio.Media.RECORD_SOUND_ACTION)
+        ctx?.packageManager?.resolveActivity(rec, 0)?.activityInfo?.packageName
+    }.getOrNull()?.takeIf { it.isNotBlank() }
 
     /**
      * 瞬时事件：通知到达、静音 / 热点 / 勿扰 / WiFi 这类「状态切换」只弹 [EVENT_HOLD_MS] 毫秒，
@@ -653,16 +893,14 @@ object IslandTriggers {
         val eventAlive = eventKey?.let { it in on } == true &&
             android.os.SystemClock.elapsedRealtime() < eventUntil
 
-        val recorderPkg = runCatching {
-            val rec = Intent(android.provider.MediaStore.Audio.Media.RECORD_SOUND_ACTION)
-            ctx?.packageManager?.resolveActivity(rec, 0)?.activityInfo?.packageName
-        }.getOrNull()?.takeIf { it.isNotBlank() }
+        val recorderPkgNow = resolveRecorderPkg()
+        recorderPkg = recorderPkgNow
 
         // 活动类先全部收齐：它们可以同时在（音乐 + 通话、音乐 + 录音…），前两个并存显示
         val actives = ArrayList<IslandState.Content>(4)
         if ("call" in on && callActive) actives +=
-            if (callRinging) IslandState.Content("call", "来电", pkg = dialerPkg)
-            else IslandState.Content("call", "通话中", clock(callStart), pkg = dialerPkg)
+            if (callRinging) IslandState.Content("call", "来电", pkg = dialerPkg, buttons = callBtns)
+            else IslandState.Content("call", "通话中", clock(callStart), pkg = dialerPkg, buttons = callBtns)
         if ("music" in on && DuoState.nowPlaying != null) {
             val np = DuoState.nowPlaying!!
             actives += IslandState.Content(
@@ -671,8 +909,18 @@ object IslandTriggers {
                 np.art, IslandOverlay.coverAccent(np.art)
             )
         }
-        if ("recorder" in on && recorderActive) actives +=
-            IslandState.Content("recorder", "正在录音", clock(recorderStart), pkg = recorderPkg)
+        if ("recorder" in on && recorderActive) {
+            // 时长以「通知发布时间」为起点、按在录段累计，跟录音机应用里显示的一致；
+            // 探不到状态时退回我们自己记的起点。
+            val dur = if (RecorderTiming.inited) RecorderTiming.durationMs(System.currentTimeMillis())
+            else -1L
+            val text = if (dur >= 0L) durText(dur) else clock(recorderStart)
+            actives += IslandState.Content(
+                "recorder",
+                if (recorderPaused) Lang.s(com.duolauncher.R.string.island_rec_paused) else "正在录音",
+                text, pkg = recorderPkgNow, buttons = recBtns
+            )
+        }
         if ("screenrecord" in on && screenRecordActive) actives +=
             IslandState.Content("screenrecord", "正在录屏", clock(screenRecordStart))
         if (actives.size >= 2 && preferSecond) {

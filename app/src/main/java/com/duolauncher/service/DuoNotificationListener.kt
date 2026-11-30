@@ -147,6 +147,8 @@ class DuoNotificationListener : NotificationListenerService() {
         com.duolauncher.overlay.IslandTriggers.onNotificationPosted(
             sbn.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE), true
         )
+        // 录音应用的常驻通知 = 正在录音（后台录音时系统不再暴露录音配置，只剩这条能用）
+        com.duolauncher.overlay.IslandTriggers.onRecorderNotification(sbn.packageName, true)
         val n = sbn.notification
         // 音乐胶囊兜底：媒体播放类通知出现、但当前还没拿到活跃会话时，
         // 主动重拉一次（部分 ROM 的 onActiveSessionsChanged 收不到，仅靠回调会漏掉）
@@ -192,6 +194,8 @@ class DuoNotificationListener : NotificationListenerService() {
         com.duolauncher.overlay.IslandTriggers.onNotificationPosted(
             sbn.notification?.extras?.getCharSequence(Notification.EXTRA_TITLE), false
         )
+        // 录音通知撤了 = 录音结束
+        com.duolauncher.overlay.IslandTriggers.onRecorderNotification(sbn.packageName, false)
         val key = keyOf(sbn)
         val had = entries.remove(key) != null
         // 通知真的从通知栏消失了，已读标记也撤掉：下次再发就是一条新通知
@@ -234,6 +238,8 @@ class DuoNotificationListener : NotificationListenerService() {
         if (readKeys.keys.retainAll(liveKeys)) readDirty = true
         if (readDirty) saveReadKeys()
         publish()
+        // 录音通知可能早就挂着（服务重连不会再有 posted 回调），主动对一次账
+        com.duolauncher.overlay.IslandTriggers.syncRecorderNotice(active.map { it.packageName })
     }
 
     /** 清掉某个应用的全部角标（打开应用时调用） */
@@ -800,6 +806,71 @@ class DuoNotificationListener : NotificationListenerService() {
 
         fun seekTo(ms: Long) {
             runCatching { instance?.activeController?.transportControls?.seekTo(ms) }
+        }
+
+        /**
+         * 在「正在显示的通知」里找一个动作按钮。
+         *
+         * 通话通知（com.android.dialer，channel=phone_ongoing_call）自带「挂断」动作，
+         * 录音应用的通知也可能带「暂停 / 结束」。直接复用这些 PendingIntent 最省事：
+         * 不用申请任何权限，动作由原应用自己执行，兼容性也比各家私有 Intent 好。
+         *
+         * @param pkg 限定通知来源包名；null 表示在所有通知里找
+         * @param keywords 动作标题里要包含的关键词（不区分大小写）
+         * @return 动作标题 + 执行回调；找不到返回 null
+         */
+        fun notificationAction(pkg: String?, vararg keywords: String): Pair<String, () -> Unit>? {
+            val svc = instance ?: return null
+            val list = runCatching { svc.activeNotifications }.getOrNull().orEmpty()
+            for (sbn in list) {
+                if (pkg != null && sbn.packageName != pkg) continue
+                val acts = runCatching { sbn.notification?.actions }.getOrNull() ?: continue
+                for (a in acts) {
+                    val title = runCatching { a.title?.toString()?.trim() }.getOrNull().orEmpty()
+                    if (title.isEmpty()) continue
+                    if (keywords.none { title.contains(it, ignoreCase = true) }) continue
+                    val pi = runCatching { a.actionIntent }.getOrNull() ?: continue
+                    return title to { runCatching { pi.send() } }
+                }
+            }
+            return null
+        }
+
+        /**
+         * 取通知里的第 n 个操作按钮。
+         *
+         * 录音通知的按钮是纯图标、没有文字（只有 ⏸ 和 ■ 两个图形），
+         * 按标题匹配不到，只能按顺序取：录音通知里第一个是暂停、第二个是停止。
+         */
+        fun notificationActionAt(pkg: String, index: Int): (() -> Unit)? {
+            val svc = instance ?: return null
+            val list = runCatching { svc.activeNotifications }.getOrNull().orEmpty()
+            for (sbn in list) {
+                if (sbn.packageName != pkg) continue
+                val acts = runCatching { sbn.notification?.actions }.getOrNull() ?: continue
+                val a = acts.getOrNull(index) ?: continue
+                val pi = runCatching { a.actionIntent }.getOrNull() ?: continue
+                return { runCatching { pi.send() } }
+            }
+            return null
+        }
+
+        /** 拿到某个包正在显示的「打开应用」通知动作（录音机界面入口等） */        fun notificationContentIntent(pkg: String): android.app.PendingIntent? {
+            val svc = instance ?: return null
+            val list = runCatching { svc.activeNotifications }.getOrNull().orEmpty()
+            for (sbn in list) {
+                if (sbn.packageName != pkg) continue
+                val pi = runCatching { sbn.notification?.contentIntent }.getOrNull() ?: continue
+                return pi
+            }
+            return null
+        }
+
+        /** 拿到某个包当前正在显示的那条通知（取通知自定义视图里的按钮用） */
+        fun activeNotificationOf(pkg: String): StatusBarNotification? {
+            val svc = instance ?: return null
+            val list = runCatching { svc.activeNotifications }.getOrNull().orEmpty()
+            return list.firstOrNull { it.packageName == pkg }
         }
 
         /** 收藏曲目的稳定 key（跨会话重连仍认得同一首） */

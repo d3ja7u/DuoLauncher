@@ -107,6 +107,8 @@ object IslandOverlay {
         // 触摸层：透明，先按胶囊大小挂上
         val t = IslandView(context)
         t.render = false
+        // 展开进度跟着绘制层走，两层不再各记一份（见 IslandView.mirrorExpand）
+        t.mirrorExpand = draw
         bind(t)
         val touchLp = touchParams(context, draw, collapsed = true)
         val added2 = runCatching { manager.addView(t, touchLp) }
@@ -167,7 +169,8 @@ object IslandOverlay {
 
     private fun bind(v: IslandView) {
         v.onTapPill = { toggleExpanded() }
-        v.onTapAlt = { if (!previewMode) IslandTriggers.swapActivities() }
+        // 点右段：直接展开那一项的卡片（点录音就弹录音卡，带暂停 / 结束）
+        v.onTapAlt = { if (!previewMode) expandAlt() }
         v.onCollapse = { collapse(false) }
         v.onOpenApp = { openApp() }
         v.onPlayPause = {
@@ -206,7 +209,10 @@ object IslandOverlay {
         setTouchable(true)
         v.visibility = View.VISIBLE
         v.content = c
+        // 展开的是第二活动时，内容变了要跟着换（录音计时每秒都在变）
+        if (v.cardContent != null) v.cardContent = c?.alt
         touch?.content = c
+        touch?.cardContent = v.cardContent
         val playing = if (previewMode) (c.key == "music" && v.playing) else DuoState.nowPlaying?.playing == true
         v.playing = playing
         touch?.playing = playing
@@ -249,55 +255,78 @@ object IslandOverlay {
     fun toggleExpanded() {
         // 常驻态只有时间和电量，没有详情可展开
         if (IslandState.current?.key == "idle") return
-        if (expanded) collapse(false) else expand()
+        // 按「画面上是不是展开着」判断，而不是按内部那个标志：
+        // 标志可能和实际动画进度对不上（动画被打断），那时候按标志会把「展开」做成「收起」，
+        // 看起来就是胶囊点了没反应。
+        if (isCardOpen()) collapse(false) else expand()
     }
+
+    /** 卡片现在是不是真的展开着（看实际动画进度，不看标志位） */
+    private fun isCardOpen(): Boolean = (view?.expand ?: 0f) >= 0.5f
 
     private fun expand() {
         val v = view ?: return
         if (v.content == null) return
+        // 先把上一段动画停掉：它的结束回调会把 expanded 改回去
+        animator?.cancel()
         expanded = true
         // 触摸层先撑到整卡（它不画东西，怎么变都看不见）
         touchGeom(collapsed = false)
 
-        animator?.cancel()
         animator = ValueAnimator.ofFloat(v.expand, 1f).apply {
             duration = 240
             interpolator = DecelerateInterpolator(1.6f)
             addUpdateListener {
-                val t = it.animatedValue as Float
-                v.expand = t
-                touch?.expand = t
+                v.expand = it.animatedValue as Float
             }
             start()
         }
         if (v.playing) startTicker()
     }
 
+    /**
+     * 点胶囊右段：直接展开第二项的卡片。
+     *
+     * 两个活动时它们是两颗挨着的胶囊：点哪颗就展开哪颗——
+     * 点录音直接弹录音卡（带暂停 / 结束），不用先交换主次再点开。
+     */
+    private fun expandAlt() {
+        val v = view ?: return
+        val alt = IslandState.current?.alt ?: return
+        if (v.content == null) return
+        v.cardContent = alt
+        // 触摸层也要换成同一份内容，否则按钮命中会按主内容判（点不到）
+        touch?.cardContent = alt
+        if (!isCardOpen()) expand()
+        else {
+            touchGeom(collapsed = false)
+            v.invalidate()
+        }
+    }
+
     private fun collapse(instant: Boolean) {
         val v = view ?: return
-        if (!expanded) {
-            if (instant) v.visibility = View.GONE
-            return
-        }
+        v.cardContent = null
         stopTicker()
+        // 先停上一段动画（它的结束回调会顺手改标志），再把标志改过来
         animator?.cancel()
+        expanded = false
         if (instant) {
             v.expand = 0f
-            touch?.expand = 0f
-            expanded = false
             touchGeom(collapsed = true)
+            // 收起只是回到胶囊形态，内容还在，不能把绘制层藏了：
+            // 内容不变时 publish 会因相等判断跳过，applyContent 不会再被调用，
+            // 绘制层就永远停在 GONE，胶囊再也不出现。
+            v.visibility = View.VISIBLE
             return
         }
         animator = ValueAnimator.ofFloat(v.expand, 0f).apply {
             duration = 200
             interpolator = DecelerateInterpolator(1.4f)
             addUpdateListener {
-                val t = it.animatedValue as Float
-                v.expand = t
-                touch?.expand = t
+                v.expand = it.animatedValue as Float
             }
             doOnEndCompat {
-                expanded = false
                 touchGeom(collapsed = true)
             }
             start()
@@ -441,7 +470,7 @@ object IslandOverlay {
             view?.visibility = View.VISIBLE
             IslandState.publish(content)
         }
-        if (expand && !expanded) expand()
+        if (expand && !isCardOpen()) expand()
         handler.postDelayed({
             if (SystemClock.uptimeMillis() >= previewEndsAt) stopPreview()
         }, 10_000L)
