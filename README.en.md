@@ -6,6 +6,8 @@ An Android home screen launcher written in Kotlin + Jetpack Compose, with an iOS
 
 This is not a theme or an icon pack — it is a complete launcher (`android.intent.category.HOME`) and can be set as your default home app.
 
+> The screenshots use the Smartisan OS icon pack.
+
 [![GitHub Release](https://img.shields.io/github/v/release/d3ja7u/DuoLauncher?label=github)](https://github.com/d3ja7u/DuoLauncher/releases/latest)
 [![Gitee Release](https://img.shields.io/gitee/v/release/d3ja7u/DuoLauncher?label=gitee)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
 [![License](https://img.shields.io/github/license/d3ja7u/DuoLauncher)](LICENSE)
@@ -16,12 +18,12 @@ This is not a theme or an icon pack — it is a complete launcher (`android.inte
   <img src="screenshots/03-library-categories.jpg" width="23%">
   <img src="screenshots/04-library-list.jpg" width="23%">
   <img src="screenshots/05-player-panel.jpg" width="23%">
-  <img src="screenshots/06-player-lyrics.jpg" width="23%">
+  <img src="screenshots/06-search.jpg" width="23%">
   <img src="screenshots/07-settings.jpg" width="23%">
   <img src="screenshots/08-shortcut-keys.jpg" width="23%">
 </p>
 
-> All screenshots were taken on a Unihertz Titan 2 Elite (v1.7.1) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
+> All screenshots were taken on a Unihertz Titan 2 Elite (v1.8.0) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
 
 ---
 
@@ -32,14 +34,14 @@ This is not a theme or an icon pack — it is a complete launcher (`android.inte
 | Glassmorphism | Live-blurred glass for the sidebar, search pill and settings cards; adjustable blur intensity and light/dark glass |
 | iOS-style status bar | Time + arc signal + Wi-Fi dots replaces the Android status bar; switchable side, 12/24-hour clock |
 | Sidebar dock | A vertical column of favorite apps on the right (or left); fully editable, reorderable, with its own icon scale |
-| Music capsule | Shows what is playing above the dock: round cover art + animated spectrum tinted from the cover. Tap to expand a fixed-width playback panel with a blurred backdrop; long-press to pause / resume. In the panel, tap the cover or track title to open the player; it also has favorite, draggable seek bar, previous / pause / next, and a lyrics toggle when the music app supports it. Tap outside to close; it stays while paused. Set the panel position (top / center / bottom) in Settings → Music Capsule; centered by default |
+| Music capsule | A status-bar capsule that floats above any app, appearing automatically while music plays and hiding again once it is paused: round cover art + animated spectrum tinted from the cover. Tap to expand a fixed-width playback panel: tap the cover or track title to open the player; it also has favorite, draggable seek bar, previous / pause / next, and a lyrics toggle when the music app supports it. Swipe the capsule sideways to change tracks; long-press to pause and hide it. Tap outside to close; the capsule's size, corner radius, colors and card padding are all adjustable in Settings → Music Capsule |
 | App Library | Category cards plus an iOS-style A–Z list; the right-hand index bar supports tap and drag |
 | Unified search | Apps + phone contacts + web search in one place; Enter opens the first result, web search opens in the default browser |
 | Notification badges | Unread counts on icons, Apple-style outlined bubbles, 8 colors |
 | Gestures | Split swipe-down for notifications / quick settings, swipe right for search, double-tap to sleep |
 | Icon packs | Third-party packs (e.g. Smartisan) with per-app manual icon override |
 | Category management | Automatic grouping by app type, manual per-app override, hide apps |
-| **Multilingual UI** | Simplified Chinese, English and Japanese; follows the device language automatically, with a manual override in Settings |
+| **Multilingual UI** | Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish and Bahasa Indonesia; follows the device language automatically, with a manual override in Settings |
 | **Clean start** | A fresh install leaves the home screen grid empty; you decide what goes on it |
 | **Settings backup** | Export / import a JSON file covering home layout, sidebar, folders, categories, icons, language and every other setting |
 | **Long-press for the home menu** | Long-press an empty home area for Edit Home Screen / Add App / Add System Widget / Launcher Settings / Change Wallpaper |
@@ -147,14 +149,15 @@ Open it by long-pressing an empty home area → Launcher Settings.
 
 ### 3.1 Language
 
-DuoLauncher ships with **Simplified Chinese**, **English** and **Japanese**.
+DuoLauncher ships with **Simplified Chinese**, **Traditional Chinese**, **English**, **Japanese**, **Korean**, **Spanish** and **Bahasa Indonesia**.
 
 - By default it **follows the device language** — including per-app language set in Android 13+ system settings. Other device locales fall back to Chinese.
-- To override: Settings → System → **Language** → choose Follow system / 简体中文 / English / 日本語. The change applies immediately and Settings stays open so you can see the result.
+- To override: Settings → System → **Language** → choose Follow system / 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia. The change applies immediately and Settings stays open so you can see the result.
+- Language names are always shown in their own script (e.g. 繁體中文, 日本語) rather than translated into the current interface language.
 - The choice is persisted locally and survives restarts. A manual choice always takes priority over the device language; pick **Follow system** to give control back to the system.
 - App labels, category names, dates and weekday names follow the active language. User data you created (folder names, notes) is never translated.
 
-Translations live in `app/src/main/res/values/`, `values-en/` and `values-ja/`. `util/Lang.kt` handles locale switching and exposes `Lang.s()` for string lookups outside composables.
+Translations live in `app/src/main/res/values/` (English base), `values-zh/`, `values-zh-rTW/`, `values-ja/`, `values-ko/`, `values-es/` and `values-id/`. `util/Lang.kt` handles locale switching and exposes `Lang.s()` for string lookups outside composables.
 
 ### 3.2 Backup and restore
 
@@ -242,6 +245,7 @@ Version matrix:
 
 | Version | Changes |
 |---|---|
+| 1.8.0 | The music capsule is upgraded to sit in the status bar above any app, showing up automatically while music plays and hiding again once it is paused; swipe the capsule sideways to change tracks, long-press to pause and hide it; added Traditional Chinese, Korean, Spanish and Bahasa Indonesia; improved the sidebar background rendering; improved the tri-status badge; improved smoothness and performance |
 | 1.7.2 | Long-press a home screen widget to resize it by columns and rows; new "Sidebar icon spacing" in Settings → Sidebar; fixed the home screen shifting by one page after turning off "Show search page", which left the first page blank, put newly added widgets on the second page and made it impossible to swipe back; fixed widgets not showing after being moved to another home screen page; fixed the "Key settings" entry not showing on some full-keyboard devices |
 | 1.7.1 | Fixed the input box still receiving letters after opening an app with a letter shortcut; fixed the home screen stopping between two pages when switching with a trackpad on some devices; letter keys already used by system shortcuts are now marked in orange with a shortcut to clear them in the system settings. Android 17 support, smoother icon and widget moving, faster icon loading and page switching, lower power use |
 | 1.7.0 | Desktop letter shortcuts: assign an app or action to a letter key, with separate short-press and long-press bindings; letter shortcuts already configured in the system appear automatically and open the system settings. New "Lock layout". Update checks can use Gitee or GitHub with a configurable interval, and a new version shows a banner at the bottom of the home screen that opens the notes and download. Settings regrouped by category with better large-screen layouts. Smoother icon and widget moving, faster icon loading and page switching, lower power use. Android 17 support |
@@ -286,7 +290,7 @@ Version matrix:
 Release flow: bump `versionName` / `versionCode` in `app/build.gradle.kts` → commit → tag `v*` → **push source and tags to both GitHub and Gitee**, then create a Release and upload the same APK on each platform. Version numbers, release notes and assets stay identical on both.
 
 ```bash
-git tag v1.7.2
+git tag v1.8.0
 git push origin main --tags      # GitHub
 git push gitee main --tags       # Gitee
 ```

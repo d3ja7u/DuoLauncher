@@ -6,6 +6,8 @@
 
 不是主题包，也不是图标包——它就是一个完整的 Launcher（`android.intent.category.HOME`），可以直接设为默认桌面。
 
+> 截图使用的图标包为锤子图标包（Smartisan OS）。
+
 [![GitHub Release](https://img.shields.io/github/v/release/d3ja7u/DuoLauncher?label=github)](https://github.com/d3ja7u/DuoLauncher/releases/latest)
 [![Gitee Release](https://img.shields.io/gitee/v/release/d3ja7u/DuoLauncher?label=gitee)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
 [![License](https://img.shields.io/github/license/d3ja7u/DuoLauncher)](LICENSE)
@@ -16,12 +18,12 @@
   <img src="screenshots/03-library-categories.jpg" width="23%">
   <img src="screenshots/04-library-list.jpg" width="23%">
   <img src="screenshots/05-player-panel.jpg" width="23%">
-  <img src="screenshots/06-player-lyrics.jpg" width="23%">
+  <img src="screenshots/06-search.jpg" width="23%">
   <img src="screenshots/07-settings.jpg" width="23%">
   <img src="screenshots/08-shortcut-keys.jpg" width="23%">
 </p>
 
-> 截图均为 Unihertz Titan 2 Elite 实机运行截图（v1.7.1），展示的是中文界面；界面语言会跟随设备，也可在「设置 → 系统 → 语言」里手动切换。
+> 截图均为 Unihertz Titan 2 Elite 实机运行截图（v1.8.0），展示的是中文界面；界面语言会跟随设备，也可在「设置 → 系统 → 语言」里手动切换。
 
 ---
 
@@ -32,14 +34,14 @@
 | 玻璃拟态外观 | 侧边栏、搜索胶囊、设置卡片都用实时模糊玻璃，模糊强度与深浅可调 |
 | iOS 风格状态栏 | 时间 + 弧形信号 + Wi-Fi 点阵，替代安卓原生状态栏；可左右切换、可 24 小时制 |
 | 侧边栏 Dock | 屏幕右侧（或左侧）竖排常用应用，可编辑、可排序、图标尺寸单独缩放 |
-| 音乐胶囊 | 侧栏上方显示正在播放的音乐：圆形封面 + 律动频谱（颜色跟随封面）。点一下展开播放面板，长按暂停 / 继续：点封面或歌名打开播放器、收藏、可拖动进度条、上一首 / 暂停 / 下一首，音乐支持时还可开关歌词显示；暂停后胶囊仍保留。面板固定宽度、弹出时背景虚化、点空白处关闭，位置可在「设置 → 音乐胶囊」里选靠顶 / 居中 / 靠底，默认居中 |
+| 音乐胶囊 | 悬浮在屏幕顶部的状态栏胶囊，浮在任意应用上方，播放时自动出现、暂停后自动隐藏：圆形封面 + 律动频谱（颜色跟随封面）。点一下展开播放面板：点封面或歌名打开播放器、收藏、可拖动进度条、上一首 / 暂停 / 下一首，音乐支持时还可开关歌词显示。胶囊上左右滑动切歌，长按暂停并收起胶囊。面板固定宽度、弹出时背景虚化、点空白处关闭；胶囊的大小、圆角、配色、弹窗留白都能在「设置 → 音乐胶囊」里调 |
 | App 资源库 | 分类卡视图 + iOS 风格 A–Z 字母列表，右侧字母索引条可点可拖 |
 | 全局搜索 | 应用 + 通讯录联系人 + 网页搜索三合一；回车直达首个结果，网页用系统默认浏览器打开 |
 | 通知角标 | 图标右上角未读数字，苹果风格描边气泡，8 种颜色可选 |
 | 手势 | 下滑分段呼出通知栏 / 控制中心、右滑呼出搜索、双击息屏 |
 | 图标包 | 支持 Smartisan 等第三方图标包，单个应用也能手动挑图标 |
 | 分类管理 | 按应用类型自动归类，也可逐个应用手动指定分类，支持隐藏应用 |
-| 多语言界面 | 简体中文 / English / 日本語，默认跟随设备语言，设置里可手动指定 |
+| 多语言界面 | 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia，默认跟随设备语言，设置里可手动指定 |
 | 空桌面起步 | 新安装默认主屏不放任何应用图标，桌面完全由自己布置 |
 | 设置备份 | 一键导出 / 导入 JSON，覆盖主屏布局、侧栏、文件夹、分类、图标、语言等全部设置 |
 | 长按打开主屏菜单 | 长按主屏空白处弹出菜单：编辑主屏幕 / 添加应用 / 添加系统小组件 / 启动器设置 / 更换壁纸 |
@@ -147,14 +149,15 @@
 
 ### 多语言
 
-内置**简体中文 / English / 日本語**三套界面文案。
+内置**简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia** 七套界面文案。
 
-- 默认**跟随设备语言**：系统语言（含 Android 13+ 的「按应用设定语言」）为英文或日文时自动切换，其它语言回退中文。
-- 手动指定：设置 → 系统 → **语言** → 跟随系统 / 简体中文 / English / 日本語。选择后立即生效，且切换完仍停留在设置页，方便对照。
+- 默认**跟随设备语言**：系统语言（含 Android 13+ 的「按应用设定语言」）为已支持的语种时自动切换，其它语言回退中文。
+- 手动指定：设置 → 系统 → **语言** → 跟随系统 / 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia。选择后立即生效，且切换完仍停留在设置页，方便对照。
+- 语言名在列表里一律用该语言自己的文字显示（如「繁體中文」「日本語」），不随当前界面语言翻译。
 - 选择保存在本机，重启后依然有效；手动选择优先于系统语言，选「跟随系统」即交还给系统。
 - 应用分类名、快捷动作名、日期与星期都会跟随语言；你自己起的文件夹名、便签等内容不会被翻译。
 
-译文在 `app/src/main/res/values/`、`values-en/`、`values-ja/`；`util/Lang.kt` 负责语言切换，并提供 `Lang.s()` 供非 Composable 代码取文案。
+译文在 `app/src/main/res/values/`（英文骨架）、`values-zh/`、`values-zh-rTW/`、`values-ja/`、`values-ko/`、`values-es/`、`values-id/`；`util/Lang.kt` 负责语言切换，并提供 `Lang.s()` 供非 Composable 代码取文案。
 
 ### 设置备份与恢复
 
@@ -242,6 +245,7 @@ echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties
 
 | 版本 | 变更 |
 |---|---|
+| 1.8.0 | 音乐胶囊升级支持在任意应用上方状态栏显示，播放时自动显示，暂停后自动隐藏；音乐胶囊支持左右滑动切歌，长按暂停并收起胶囊；新增繁体中文、韩语、西班牙语、印尼语语言支持；优化侧边栏背景显示效果；优化三合一状态显示效果；优化流畅度及性能 |
 | 1.7.2 | 长按桌面小组件可选择「调整大小」，按列数、行数自定义组件尺寸；设置 → 侧边栏新增「侧栏图标间距」；修复关闭「显示搜索页面」后主屏首页空白、新添加的小组件显示在第二页、左右滑动回不到首页的问题；修复小组件移动到其他主屏页面后不显示的问题；修复部分全键盘设备「按键设置」无法正常显示的问题 |
 | 1.7.1 | 修复使用字母快捷键打开应用后输入框仍继续输入字母的问题；修复部分设备使用触摸板左右滑动切换桌面时页面停在两页之间的问题；字母键已被系统快捷键占用时以橙色标记提示，并可直接前往系统设置清除；适配安卓 17，优化桌面图标与小组件移动、图标加载与翻页流畅度，降低功耗 |
 | 1.7.0 | 新增桌面快捷键：为字母键指定应用或功能，短按与长按可分别设置，系统已配置的字母快捷键自动显示并可直达系统设置；新增「锁定布局」；检查更新可选 Gitee 或 GitHub 服务器并可设置检查间隔，发现新版本时桌面底部显示提示，点击即可查看说明并下载安装；设置界面按分类整理并适配平板等大屏；优化图标与小组件的移动体验、图标加载与翻页流畅度，降低功耗；适配安卓 17 |
@@ -286,7 +290,7 @@ echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties
 发版流程：改 `app/build.gradle.kts` 里的 `versionName` / `versionCode` → 提交 → 打 `v*` tag → **GitHub 与 Gitee 两边都推送源码和 tag**，并分别在两个平台创建 Release、上传同一个 APK 包。两端的版本号、更新说明和资产保持一致。
 
 ```bash
-git tag v1.7.2
+git tag v1.8.0
 git push origin main --tags      # GitHub
 git push gitee main --tags       # Gitee
 ```
