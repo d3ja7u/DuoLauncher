@@ -42,7 +42,9 @@ class IslandView(c: Context) : View(c) {
             val old = field
             field = v
             if (old?.text != v?.text || old?.key != v?.key) marqueeStart = SystemClock.uptimeMillis()
+            // 换内容 = 换封面：旧的缩略图引用要丢掉
             preparedArtKey = null
+            preparedArt = null
             invalidate()
         }
 
@@ -111,6 +113,28 @@ class IslandView(c: Context) : View(c) {
      */
     var mirrorExpand: IslandView? = null
 
+    /**
+     * 触摸层指向绘制层：按压状态直接写过去。
+     *
+     * 触摸层是透明的（只接手势不画东西），按下的反馈得由绘制层画出来。
+     * 按下就缩小一点：手指落下去的那一瞬间胶囊就有反应，
+     * 用户不会觉得「点了没反应」。
+     */
+    var mirrorPress: IslandView? = null
+
+    /**
+     * 手指正按在胶囊上（只有绘制层用得上）。
+     *
+     * 名字不叫 `pressed`：View 自带 `setPressed(boolean)`，
+     * 属性名撞上它编译不过。
+     */
+    var pillPressed: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
     // ───────────────────────── 回调 ─────────────────────────
 
     var onTapPill: (() -> Unit)? = null
@@ -126,8 +150,6 @@ class IslandView(c: Context) : View(c) {
     /** 打开播放器自带的歌词页 */
     var onLyric: (() -> Unit)? = null
     var onSeek: ((Float) -> Unit)? = null
-    /** 双击胶囊：暂停 / 继续 */
-    var onDoubleTap: (() -> Unit)? = null
     /** 在胶囊上左右滑动：true = 右滑（下一曲），false = 左滑（上一曲） */
     var onSwipe: ((Boolean) -> Unit)? = null
     /** 长按胶囊：彻底关闭音乐胶囊并停止播放 */
@@ -672,6 +694,13 @@ class IslandView(c: Context) : View(c) {
             clearDirty(canvas, r)
             canvas.save()
             canvas.translate(px, py)
+            // 手指按下去时胶囊缩一点：落指那一瞬就有反馈，
+            // 不用等到「单击延后展开」那 200 多毫秒过去才知道点到了。
+            if (pillPressed) {
+                val w0 = pillW()
+                val h0 = pillH()
+                canvas.scale(PRESS_SCALE, PRESS_SCALE, w0 / 2f, h0 / 2f)
+            }
             drawPill(canvas, c, 1f)
             canvas.restore()
             animating()
@@ -748,20 +777,47 @@ class IslandView(c: Context) : View(c) {
      * 两者都是慢速变化，看不出区别，但绘制量直接减半——
      * 音乐在播的时候胶囊是一直在动的，这一项就是常驻耗电的大头。
      * 展开/收起的形状插值仍然按 60 帧走，那 240 毫秒里要顺。
+     *
+     * **息屏时完全停**：屏幕黑着的时候没人看得见频谱在跳，
+     * 但每一帧都在唤醒 CPU 把整块覆盖层重画一遍——
+     * 这是「音乐一直放着、屏幕灭着」时最贵的一笔开销。
      */
     private fun animating() {
+        // 息屏：不再排下一帧（屏幕亮回来时由 IslandOverlay 叫醒）
+        if (!IslandOverlay.screenOn) return
         if (expand > 0.001f && expand < 0.999f) {
             postInvalidateOnAnimation()
             return
         }
         if (isMusic() && playing) {
-            postInvalidateDelayed(IDLE_FRAME_MS)
+            // 只重画胶囊那一小块：绘制层是整屏宽的大 View，
+            // 每帧把整块都重录一遍纯属浪费（频谱只占胶囊右端那一小块）。
+            val r = pillDirtyRect()
+            postInvalidateDelayed(
+                IDLE_FRAME_MS,
+                r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt()
+            )
             return
         }
         if (expand > 0.5f && marqueeNeeded(marqueeRect)) postInvalidateDelayed(IDLE_FRAME_MS)
     }
 
     private var marqueeRect = RectF()
+
+    /**
+     * 收起态胶囊占据的范围（视图坐标）。
+     *
+     * 频谱只在胶囊右端那一小块动，但绘制层是整屏宽的大 View，
+     * 每次 invalidate 都会让这整块区域重新光栅化。
+     * 只把胶囊这一小块标脏，绘制量能降一个数量级。
+     */
+    private fun pillDirtyRect(): RectF {
+        val r = rectA
+        val px = pillX()
+        val py = pillInWindowY()
+        r.set(px, py, px + pillW(), py + pillH())
+        return r
+    }
 
     private fun isMusic() = content?.key == "music"
 
@@ -980,13 +1036,17 @@ class IslandView(c: Context) : View(c) {
             preparedArt = src
             return src
         }
-        val out = runCatching { Bitmap.createBitmap(src, 0, 0, side, side).let { it } }.getOrNull()
-        val scaledBmp = runCatching {
-            Bitmap.createScaledBitmap(
-                Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side),
-                512, 512, true
-            )
-        }.getOrNull() ?: out ?: src
+        // 中间图（裁剪出来的那块）只是喂给 createScaledBitmap 的原料，
+        // 用完就不再引用，交给 GC 回收（**不要手动 recycle**）：
+        // 渲染线程可能还拿着上一帧的显示列表在画它，回收掉会直接崩
+        // （Canvas: trying to use a recycled bitmap）。
+        // API 26 以后位图像素已经在 native heap，GC 会管内存。
+        val cropped = runCatching {
+            Bitmap.createBitmap(src, (src.width - side) / 2, (src.height - side) / 2, side, side)
+        }.getOrNull()
+        val scaledBmp = cropped?.let {
+            runCatching { Bitmap.createScaledBitmap(it, 512, 512, true) }.getOrNull()
+        } ?: src
         preparedArtKey = src
         preparedArt = scaledBmp
         return scaledBmp
@@ -1435,16 +1495,8 @@ class IslandView(c: Context) : View(c) {
     /** 长按已经触发（触发后这次抬起不再算点击） */
     private var longPressed = false
 
-    /** 上一次单击的时间（双击判定用） */
-    private var lastTapAt = 0L
-    private var lastTapX = 0f
-    private var lastTapY = 0f
-
     /** 这一次单击的位置（真正执行「点胶囊」时用它判断点的是不是右段） */
     private var tapX = 0f
-
-    /** 等待第二下的单击：到点还没等到就当普通单击 */
-    private var pendingTap: Runnable? = null
 
     /** 长按判定：按下后这么久还没抬手就算长按 */
     private val longPressRunnable = Runnable {
@@ -1454,40 +1506,17 @@ class IslandView(c: Context) : View(c) {
     }
 
     /**
-     * 胶囊上的单击 / 双击。
+     * 胶囊上的单击：直接展开卡片。
      *
-     * 开了「双击暂停」以后，单击要等一等第二下才展开——
-     * 双击识别必须留出这个窗口，否则第一下就展开、第二下落在卡片上，暂停根本触发不了。
+     * 以前这里要**等满双击窗口**才展开（双击 = 暂停），
+     * 手指抬起来以后还要再等将近 0.3 秒，卡片才冒出来——
+     * 加上展开动画，点一下到看见卡片要 0.5 秒出头，手感上就是「点了没反应」。
+     *
+     * 双击手势已经去掉，这里立刻就展开：抬手 → 卡片开始动，中间不再有等待。
      */
     private fun handlePillTap(event: MotionEvent) {
-        val now = SystemClock.uptimeMillis()
-        val isDouble = DuoState.islandGestureDoubleTap &&
-            lastTapAt > 0L && now - lastTapAt <= DOUBLE_TAP_MS &&
-            abs(event.x - lastTapX) <= d(DOUBLE_TAP_SLOP_DP) &&
-            abs(event.y - lastTapY) <= d(DOUBLE_TAP_SLOP_DP)
-        if (isDouble) {
-            // 第二下到了：判成双击 → 暂停，不再展开
-            lastTapAt = 0L
-            pendingTap?.let { removeCallbacks(it) }
-            pendingTap = null
-            onDoubleTap?.invoke()
-            return
-        }
-        lastTapAt = now
-        lastTapX = event.x
-        lastTapY = event.y
         tapX = event.x
-        if (!DuoState.islandGestureDoubleTap) {
-            performPillTap()
-            return
-        }
-        pendingTap?.let { removeCallbacks(it) }
-        val r = Runnable {
-            pendingTap = null
-            performPillTap()
-        }
-        pendingTap = r
-        postDelayed(r, DOUBLE_TAP_MS)
+        performPillTap()
     }
 
     /** 真正的「点胶囊」：右段切到第二活动，其余位置展开卡片 */
@@ -1525,6 +1554,9 @@ class IslandView(c: Context) : View(c) {
                     swiping = false
                     longPressed = false
                     onInteract?.invoke()
+                    // 按下就有反馈（胶囊缩一下）：单击要等双击窗口过去才展开，
+                    // 不给点按反馈的话用户会觉得「点了没反应」。
+                    mirrorPress?.pillPressed = true
                     if (DuoState.islandGestureLongPress) {
                         removeCallbacks(longPressRunnable)
                         postDelayed(longPressRunnable, LONG_PRESS_MS)
@@ -1547,6 +1579,7 @@ class IslandView(c: Context) : View(c) {
                 }
                 MotionEvent.ACTION_UP -> {
                     removeCallbacks(longPressRunnable)
+                    mirrorPress?.pillPressed = false
                     if (longPressed) {
                         // 长按已经触发，这次抬起不再当点击
                     } else if (swiping) {
@@ -1558,8 +1591,7 @@ class IslandView(c: Context) : View(c) {
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     removeCallbacks(longPressRunnable)
-                    pendingTap?.let { removeCallbacks(it) }
-                    pendingTap = null
+                    mirrorPress?.pillPressed = false
                 }
             }
             return true
@@ -1712,11 +1744,8 @@ class IslandView(c: Context) : View(c) {
         /** 音乐卡底色的目标亮度（0..1）：压到这个亮度，白字对比度稳定 */
         private const val CARD_TOP_LUM = 0.24f
 
-        /** 双击判定的两次点击最大间隔（毫秒）：第二下在这之内才算双击 */
-        private const val DOUBLE_TAP_MS = 280L
-
-        /** 双击两次点击之间允许的最大偏移（dp） */
-        private const val DOUBLE_TAP_SLOP_DP = 24f
+        /** 手指按在胶囊上时缩小的比例：给一个即时的按压反馈 */
+        private const val PRESS_SCALE = 0.94f
 
         /** 长按判定时长（毫秒） */
         private const val LONG_PRESS_MS = 500L

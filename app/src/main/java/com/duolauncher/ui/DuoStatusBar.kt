@@ -1176,6 +1176,22 @@ private fun computeRegionStats(ctx: Context, bounds: Rect?): RegionStats? {
 }
 
 /**
+ * 墨色（图标黑 / 白）重算的节流日志。
+ *
+ * 翻页、换壁纸、旋转都会触发一次重算，重算里要采样位图，
+ * 本身就不便宜。日志每次都拼一长串 stats 字符串（toString 还有开销），
+ * 但排查时又确实要看——所以这里记下**上次一次**的结论，
+ * 结论没变就不打，变了才打一行。
+ */
+private var inkLastLog: String? = null
+
+private fun inkLogOnce(summary: String) {
+    if (inkLastLog == summary) return
+    inkLastLog = summary
+    Log.d(TAG_INK, summary)
+}
+
+/**
  * 跟随「徽标底下」区域明暗自动选图标颜色（白 / 黑），true = 偏暗 → 用白色。
  *
  * 计算时机（只在这几种「壁纸真的变了 / 首帧」时，其余一律不重算，省电）：
@@ -1237,7 +1253,7 @@ private fun inkSchedule(ctx: Context, bounds: Rect?, fromResume: Boolean = false
             // 其余（深色夜景、霓虹、雨棚、明暗交错）→ 白图标
             else -> true
         }
-        Log.d(TAG_INK, "stats=$st ink ${inkState.value} -> $next")
+        inkLogOnce("stats=$st ink ${inkState.value} -> $next")
         withContext(Dispatchers.Main) { inkState.value = next }
     }
 }

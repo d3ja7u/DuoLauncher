@@ -448,16 +448,28 @@ class DuoNotificationListener : NotificationListenerService() {
     /**
      * `AudioPlaybackConfiguration.getPlayerState()` 在部分 SDK 里没进公开 API，
      * 直接反射拿；PLAYER_STATE_STARTED 的稳定值就是 2（IDLE=1 / PAUSED=3 / STOPPED=4）。
+     *
+     * 反射 Method 只找一次：每 3 秒的看门狗里反复 `getMethod` 是纯浪费
+     * （getMethod 要遍历方法表并做字符串比较，还抛异常）。
      */
-    private fun playerStarted(c: AudioPlaybackConfiguration): Boolean = runCatching {
-        val m = c.javaClass.getMethod("getPlayerState")
-        (m.invoke(c) as Int) == 2
-    }.getOrDefault(false)
+    private fun playerStarted(c: AudioPlaybackConfiguration): Boolean {
+        val m = playerStateMethod ?: runCatching {
+            c.javaClass.getMethod("getPlayerState").also { playerStateMethod = it }
+        }.getOrNull() ?: return false
+        return runCatching { (m.invoke(c) as Int) == 2 }.getOrDefault(false)
+    }
+
+    /** 缓存下来的 getPlayerState 反射句柄（找不到就一直是 null） */
+    private var playerStateMethod: java.lang.reflect.Method? = null
 
     /**
      * 看门狗：有些播放器（网易云）报不出 playbackState、暂停时也不发任何回调，
-     * 靠事件驱动永远发现不了「已经停了」。每 3 秒对一次系统音频状态，
+     * 靠事件驱动永远发现不了「已经停了」。每隔几秒对一次系统音频状态，
      * 停了就交给 [handleMedia] 走「暂停 → 收起」那条路。
+     *
+     * 间隔从 3 秒放宽到 10 秒：这个看门狗只兜底「播放器完全不报状态」的情况，
+     * 慢一点没关系（胶囊本来就是「停了才消失」，早半分钟晚半分钟无感），
+     * 但跨进程查询音频配置的代价是实打实的。
      */
     private val mediaWatch = object : Runnable {
         override fun run() {
@@ -659,7 +671,7 @@ class DuoNotificationListener : NotificationListenerService() {
         /** 从播放切到暂停后，音乐内容在岛上多留多久再收起 */
         private const val PAUSE_HIDE_MS = 8_000L
         /** 系统音频状态轮询间隔 */
-        private const val MEDIA_WATCH_MS = 3_000L
+        private const val MEDIA_WATCH_MS = 10_000L
         /** 还没有封面时，同一首最多补几次 */
         private const val ART_RETRY_LIMIT = 4
         /** 已有封面后，再补几次（等晚到的高清图） */
@@ -792,28 +804,54 @@ class DuoNotificationListener : NotificationListenerService() {
         /**
          * 彻底停止当前播放（长按胶囊时用）。
          *
-         * 先 `stop()` 再 `pause()`：不少播放器只认 pause，
-         * stop 才是「这一段放完了、别再接着放」的语义。
+         * 顺序讲究：
+         * 1. 先找这个播放器自己挂在媒体通知上的「停止 / 退出」按钮，**优先点它**。
+         *    不少播放器只有收到自己那个按钮，才会拆掉媒体前台服务（`stopForeground`）——
+         *    服务不拆，进程就一直挂在「前台服务」这一档，系统根本不让杀（见 [killApp]）。
+         *    走标准的 `transportControls.stop()` 的话，很多播放器只把它当成暂停，服务照旧留着。
+         * 2. 没有那个按钮（或者点了没反应），再走标准路线：先 `stop()` 再 `pause()`。
+         *    不少播放器只认 pause，stop 才是「这一段放完了、别再接着放」的语义。
+         *
+         * @param pkg 正在播歌的 App 包名：用来在它的通知里找「停止」按钮；null 表示不找。
          */
-        fun stopPlayback() {
-            val c = instance?.activeController ?: return
-            runCatching {
-                try {
-                    c.transportControls.stop()
-                } catch (_: Throwable) {
-                    // 老系统 / 播放器不支持 stop，退回暂停
+        fun stopPlayback(pkg: String? = null) {
+            var stoppedByButton = false
+            if (!pkg.isNullOrBlank()) {
+                val btn = mediaStopAction(pkg)
+                if (btn != null) {
+                    runCatching { btn.second() }
+                    stoppedByButton = true
+                    android.util.Log.i("IslandDbg", "已点播放器自己的「${btn.first}」按钮")
                 }
-                c.transportControls.pause()
+            }
+            val c = instance?.activeController
+            if (c != null) {
+                runCatching {
+                    try {
+                        c.transportControls.stop()
+                    } catch (_: Throwable) {
+                        // 老系统 / 播放器不支持 stop，退回暂停
+                    }
+                    c.transportControls.pause()
+                }
             }
             // 本地状态先翻过来，胶囊不必等系统回调
             DuoState.nowPlaying?.let { DuoState.nowPlaying = it.copy(playing = false) }
+            if (!stoppedByButton && c == null) {
+                android.util.Log.i("IslandDbg", "没有可用的播放控制，播放未能停止")
+            }
         }
 
         /**
-         * 结束某个 App（长按胶囊时用）。
+         * 结束某个 App 的进程（长按胶囊时用）。
          *
          * 只杀后台进程：前台应用系统不让杀，而放音乐的应用多半已经在后台了。
          * 需要 `KILL_BACKGROUND_PROCESSES`（普通权限，装上就有）。
+         *
+         * ⚠️ 有个平台限制要知道：进程里只要还挂着**前台服务**（播放器放歌时都会挂一个
+         * 媒体前台服务），它的优先级就比「后台进程」高，`killBackgroundProcesses` 对它无效。
+         * 所以能做的只有：先把播放停掉 → 等播放器自己拆掉服务 → 再杀。
+         * 拆不掉的话（有些播放器就是一直挂着），进程会留在后台，但**音乐确实停了**。
          */
         fun killApp(pkg: String) {
             if (pkg.isBlank()) return
@@ -848,6 +886,39 @@ class DuoNotificationListener : NotificationListenerService() {
                     val title = runCatching { a.title?.toString()?.trim() }.getOrNull().orEmpty()
                     if (title.isEmpty()) continue
                     if (keywords.none { title.contains(it, ignoreCase = true) }) continue
+                    val pi = runCatching { a.actionIntent }.getOrNull() ?: continue
+                    return title to { runCatching { pi.send() } }
+                }
+            }
+            return null
+        }
+
+        /**
+         * 在**媒体通知**（category=transport）里找「停止播放」按钮。
+         *
+         * 为什么限定媒体通知：这个 App 可能还挂着别的通知（下载、登录提示……），
+         * 那些通知里也有带「停止」「结束」字样的按钮（比如「停止下载」），
+         * 一不留神就点错。媒体通知才是放歌那条，按钮语义才对得上。
+         *
+         * 找到就点它——不少播放器只有收到自己那个按钮，才会拆掉媒体前台服务，
+         * 服务不拆，进程就一直挂在「前台服务」那一档，系统不让杀（见 [killApp]）。
+         */
+        fun mediaStopAction(pkg: String): Pair<String, () -> Unit>? {
+            val svc = instance ?: return null
+            val list = runCatching { svc.activeNotifications }.getOrNull().orEmpty()
+            for (sbn in list) {
+                if (sbn.packageName != pkg) continue
+                val n = sbn.notification ?: continue
+                if (n.category != android.app.Notification.CATEGORY_TRANSPORT) continue
+                val acts = runCatching { n.actions }.getOrNull() ?: continue
+                for (a in acts) {
+                    val title = runCatching { a.title?.toString()?.trim() }.getOrNull().orEmpty()
+                    if (title.isEmpty()) continue
+                    val isStop = title.contains("停止") ||
+                        title.contains("退出播放") ||
+                        title.equals("stop", ignoreCase = true) ||
+                        title.contains("stop playback", ignoreCase = true)
+                    if (!isStop) continue
                     val pi = runCatching { a.actionIntent }.getOrNull() ?: continue
                     return title to { runCatching { pi.send() } }
                 }

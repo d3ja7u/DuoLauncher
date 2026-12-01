@@ -7,6 +7,7 @@ import android.util.Log
 import com.duolauncher.data.DuoState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -33,6 +34,16 @@ object InstallStats {
     const val DEFAULT_URL = "https://stats.d3ja7u.top:8443/ping"
     /** 人看的统计页，设置里「查看统计数据」打开它 */
     const val STATS_PAGE = "https://stats.d3ja7u.top:8443/?sharecode=DUOD91F4B87"
+
+    /**
+     * 上报用的常驻协程域。
+     *
+     * 以前每次上报都 `CoroutineScope(Dispatchers.IO).launch {}` 新建一个域：
+     * 新建的域没有 Job 也没有 SupervisorJob，一次性的任务跑完就作废，
+     * 但它**不会自动取消**——进程还在的话这些域就一直挂着。
+     * 改成一个单例的 SupervisorJob 域，进程内所有上报共用它。
+     */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private const val PREF = "duo_stats_v1"
     private const val K_ID = "anon_id"
@@ -152,7 +163,7 @@ object InstallStats {
         if (!force && stamp == lastStamp && deviceModel(ctx) == lastModel && kind == "heartbeat" &&
             System.currentTimeMillis() - last < DAY
         ) return
-        CoroutineScope(Dispatchers.IO).launch {
+        scope.launch {
             send(ctx.applicationContext, url, kind)
         }
     }

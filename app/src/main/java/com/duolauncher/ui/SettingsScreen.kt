@@ -664,10 +664,12 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         }
                         // 真实窗口状态：不显示时先看这一行，能直接分清「没挂窗」还是「没内容」
                         var isleStat by remember { mutableStateOf("") }
-                        LaunchedEffect(Unit) {
+                        // 只在前台轮询：退到后台就没必要为这行诊断文字继续耗电
+                        LaunchedEffect(screenResumed) {
+                            if (!screenResumed) return@LaunchedEffect
                             while (true) {
                                 isleStat = com.duolauncher.overlay.IslandOverlay.statusText()
-                                kotlinx.coroutines.delay(1_000L)
+                                kotlinx.coroutines.delay(2_000L)
                             }
                         }
                         if (isleStat.isNotEmpty()) {
@@ -1126,19 +1128,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     }
                 }
             }
-            // 音乐胶囊自己的手势：三项各自独立开关，谁也不影响谁
-            // （原「10 秒后自动消失」开关已下线，并进「双击暂停」的 5 秒自动收起）
+            // 音乐胶囊自己的手势：两项各自独立开关，谁也不影响谁
+            // （原「双击暂停」与「10 秒后自动消失」都已下线：
+            //   暂停改在弹窗里的播放键上做，暂停后 5 秒胶囊自动收起）
             item {
                 SectionTitle(Lang.s(R.string.island_gesture_title), dark)
                 GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
-                        SettingToggle(
-                            Lang.s(R.string.island_gesture_double_tap),
-                            Lang.s(R.string.island_gesture_double_tap_desc),
-                            DuoState.islandGestureDoubleTap, dark
-                        ) {
-                            DuoState.islandGestureDoubleTap = it; DuoState.save()
-                        }
                         SettingToggle(
                             Lang.s(R.string.island_gesture_swipe),
                             Lang.s(R.string.island_gesture_swipe_desc),

@@ -543,7 +543,7 @@
     <string name="island_btn_resume">繼續</string>
     <string name="island_btn_stop">結束</string>
     <string name="island_t_music">音樂膠囊</string>
-    <string name="island_music_capsule_desc">有音樂在播時顯示膠囊</string>
+    <string name="island_music_capsule_desc">有音樂在播時顯示膠囊；暫停 5 秒後自動消失</string>
     <string name="island_rec_paused">已暫停</string>
     <string name="island_call_incoming">來電</string>
     <string name="island_call_active">通話中</string>
@@ -558,12 +558,10 @@
     <string name="island_show_title">顯示歌曲標題</string>
     <string name="island_show_title_desc">關閉時音樂膠囊只顯示封面與頻譜</string>
     <string name="island_gesture_title">音樂膠囊手勢</string>
-    <string name="island_gesture_double_tap">雙擊暫停</string>
-    <string name="island_gesture_double_tap_desc">雙擊膠囊暫停播放，暫停 5 秒後膠囊自動消失</string>
     <string name="island_gesture_swipe">滑動切歌</string>
     <string name="island_gesture_swipe_desc">左滑上一曲，右滑下一曲</string>
     <string name="island_gesture_long_press">長按關閉</string>
-    <string name="island_gesture_long_press_desc">長按膠囊，關閉當前膠囊並停止正在播放的應用程式</string>
+    <string name="island_gesture_long_press_desc">長按膠囊，關閉當前膠囊並停止播放；播放應用程式可能仍在背景執行</string>
     <string name="island_look_title">外觀</string>
     <string name="island_side_pad">彈窗左右留白</string>
     <string name="island_side_pad_desc">左右對稱；有挖孔時會自動讓開左側前攝</string>

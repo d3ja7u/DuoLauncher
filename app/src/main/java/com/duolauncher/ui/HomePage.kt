@@ -54,7 +54,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -212,8 +211,6 @@ fun HomePage(
 
     // 胶囊与侧栏共用同一条纵向通道：用实测高度判断两者是否撞上，
     // 撞上时把侧栏整体往下推（offset 只改摆放位置，不影响再次测量，不会死循环）
-    var sbBoxHPx by remember { mutableStateOf(0) }
-    var sbCardHPx by remember { mutableStateOf(0) }
     val density = LocalDensity.current
 
     // 主屏条目：按 DuoState.homeTokens() 的统一顺序（应用 / 文件夹 / 系统小组件可混排）
@@ -1082,14 +1079,12 @@ fun HomePage(
                     start = if (leftSide) sidebarGap else 0.dp,
                     end = if (leftSide) 0.dp else sidebarGap,
                     top = sbRegionTop
-                )
-                .onSizeChanged { sbBoxHPx = it.height },
+                ),
             contentAlignment = Alignment.Center
         ) {
         GlassCard(
             modifier = Modifier
                 .width(sidebarWidth)
-                .onSizeChanged { sbCardHPx = it.height }
                 .offset { IntOffset(0, sbShift.roundToInt()) },
             // 外框 R 角跟着卡片宽度走（≈0.29 × 宽），对齐 iPhone Duo 实机那条托盘的观感：
             // 图上托盘 151px 宽 / 45px 圆角 = 29.8%。原来写死 32dp，在 68dp 宽的卡片上

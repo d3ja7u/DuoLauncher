@@ -218,7 +218,7 @@ class DuoLockService : AccessibilityService() {
             // 这一页的删除是原地刷新，常常没有窗口事件，靠短轮询兜底（最多一条链）
             if (!kbPolling) {
                 kbPolling = true
-                pollKeyboardPage(18)
+                pollKeyboardPage(8)
             }
         }
     }
@@ -627,8 +627,13 @@ class DuoLockService : AccessibilityService() {
     /**
      * 读一次系统页上的字母键。
      *
-     * 部分机型上键盘图是异步铺开的，第一次读可能只拿到一半，所以补读几次
+     * 部分机型上键盘图是异步铺开的，第一次读可能只拿到一半，所以补读一次
      * （每次都会整体覆盖同一批字母，不会重复写；内容没变时不落盘）。
+     *
+     * 补读次数从 4 次减到 2 次：原来的链是 0 / 300 / 800 / 1300 / 1800 毫秒共 4 次读、
+     * 跨度 2.4 秒，而读一次要遍历整棵无障碍树——键盘页每秒能刷好几个内容变化事件，
+     * 每来一个事件就排一条 4 读的链，这些链还叠在一起，是常驻耗电的另一个大头。
+     * 2 次读（0 / 300 毫秒）已经能覆盖「异步铺开」这一种情况。
      */
     private fun captureNow(attempt: Int) {
         val roots = systemRoots()
@@ -646,7 +651,7 @@ class DuoLockService : AccessibilityService() {
             if (dbg()) android.util.Log.d("DuoSysKeys", "captured $n system letter shortcuts")
             DuoState.systemShortcutsUpdated = SystemClock.uptimeMillis()
         }
-        if (attempt < 3) {
+        if (attempt < 1) {
             captureHandler.postDelayed({ captureNow(attempt + 1) }, 300L + attempt * 500L)
         }
     }
@@ -665,7 +670,11 @@ class DuoLockService : AccessibilityService() {
      * 「键盘快捷方式」列表页的兜底轮询。
      *
      * 新增绑定会走页面跳转（有窗口事件），但**删除/清空是原地刷新**，常常一个事件都不发，
-     * 光靠事件会漏。停在那一页时每 700ms 读一次，离开就停，最多 12 秒。
+     * 光靠事件会漏。停在那一页时每 700ms 读一次，离开就停。
+     *
+     * 次数从 18 次减到 8 次：18 次 × 700ms = 12.6 秒的轮询链，
+     * 每一次都是一棵无障碍树的遍历；用户删除绑定后 5 秒内就会离开这一页，
+     * 12.6 秒的窗口根本用不满。
      */
     private fun pollKeyboardPage(left: Int) {
         val pkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()

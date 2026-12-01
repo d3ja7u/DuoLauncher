@@ -533,7 +533,7 @@
     <string name="island_btn_resume">Lanjutkan</string>
     <string name="island_btn_stop">Berhenti</string>
     <string name="island_t_music">Kapsul Musik</string>
-    <string name="island_music_capsule_desc">Tampilkan kapsul saat musik diputar</string>
+    <string name="island_music_capsule_desc">Tampilkan kapsul saat musik diputar; kapsul menghilang 5 detik setelah dijeda</string>
     <string name="island_rec_paused">Dijeda</string>
     <string name="island_call_incoming">Panggilan masuk</string>
     <string name="island_call_active">Sedang menelepon</string>
@@ -548,12 +548,10 @@
     <string name="island_show_title">Tampilkan judul lagu</string>
     <string name="island_show_title_desc">Jika nonaktif, kapsul musik hanya menampilkan sampul dan spektrum</string>
     <string name="island_gesture_title">Gestur Kapsul Musik</string>
-    <string name="island_gesture_double_tap">Ketuk dua kali untuk jeda</string>
-    <string name="island_gesture_double_tap_desc">Ketuk kapsul dua kali untuk menjeda pemutaran; kapsul menghilang sendiri 5 detik setelah dijeda</string>
     <string name="island_gesture_swipe">Geser untuk ganti lagu</string>
     <string name="island_gesture_swipe_desc">Geser ke kiri untuk lagu sebelumnya, ke kanan untuk lagu berikutnya</string>
     <string name="island_gesture_long_press">Tekan lama untuk menutup</string>
-    <string name="island_gesture_long_press_desc">Tekan lama kapsul untuk menutupnya dan menghentikan aplikasi musik</string>
+    <string name="island_gesture_long_press_desc">Tekan lama kapsul untuk menutupnya dan menghentikan pemutaran; aplikasi musik mungkin tetap di latar belakang</string>
     <string name="island_look_title">Tampilan</string>
     <string name="island_side_pad">Jarak sisi kartu</string>
     <string name="island_side_pad_desc">Simetris kiri dan kanan; perangkat berlubang kamera menggeser konten melewati kamera</string>

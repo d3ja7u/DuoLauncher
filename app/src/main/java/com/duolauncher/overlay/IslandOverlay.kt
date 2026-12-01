@@ -39,6 +39,16 @@ object IslandOverlay {
     /** 绘制层高度（dp）：按最高的那张卡留够余量，挂上后不再变 */
     private const val CANVAS_H_DP = 240f
 
+    /**
+     * 卡片展开 / 收起动画的时长（毫秒）。
+     *
+     * 原来展开 240、收起 200。展开是「点一下胶囊 → 卡片出来」这条链路上的最后一段，
+     * 前面还有一段双击判定要等，所以这里再慢就叠成「点了没反应」了。
+     * 收到 180 / 150：观感上依然是从胶囊舒展开，但明显利落。
+     */
+    private const val EXPAND_MS = 180L
+    private const val COLLAPSE_MS = 150L
+
     private var ctx: Context? = null
     private var wm: WindowManager? = null
     private var view: IslandView? = null
@@ -50,6 +60,33 @@ object IslandOverlay {
     /** 设置页「预览」用：临时显示演示内容，到点自动收回 */
     private var previewMode = false
     private var previewEndsAt = 0L
+
+    /**
+     * 屏幕亮着吗。
+     *
+     * 息屏之后覆盖层不需要再重绘——频谱、歌名滚动都是给人看的，
+     * 屏幕黑着的时候每帧重画纯属把 CPU 唤醒（常驻耗电的大头）。
+     * 状态由 ACTION_SCREEN_ON / OFF 广播维护，不在每帧去问 PowerManager
+     * （那是一次跨进程调用，更不能每帧做）。
+     */
+    @Volatile
+    var screenOn: Boolean = true
+        private set
+
+    /** 屏幕亮灭变化时调用：息屏时停掉重绘循环，亮屏时把它叫回来 */
+    fun onScreenStateChanged(on: Boolean) {
+        if (screenOn == on) return
+        screenOn = on
+        if (on) {
+            // 亮屏：把重绘循环叫回来（息屏期间它是停着的）
+            view?.invalidate()
+            touch?.invalidate()
+            if (expanded) startTicker()
+        } else {
+            // 息屏：进度条的 ticker 也没必要跑了（它要跨进程读播放位置）
+            stopTicker()
+        }
+    }
 
     // ── 暂停后自动收起 ──
     /**
@@ -66,7 +103,7 @@ object IslandOverlay {
     /** 当前显示着的内容指纹 */
     private var shownSig = ""
 
-    /** 双击暂停后延迟多少毫秒收起胶囊 */
+    /** 暂停后延迟多少毫秒收起胶囊 */
     private const val PAUSE_HIDE_MS = 5_000L
 
     /** 「5 秒后收起」的计时是不是已经在跑（避免反复重置，导致永远收不起来） */
@@ -76,15 +113,12 @@ object IslandOverlay {
         override fun run() {
             if (previewMode) { pauseHidePending = false; return }
             if (!DuoState.islandEnabled) { pauseHidePending = false; return }
-            // 卡片开着的时候不收：用户正在用，5 秒后再说
-            if (expanded) {
-                handler.postDelayed(this, PAUSE_HIDE_MS)
-                return
-            }
             if (IslandState.current == null) { pauseHidePending = false; return }
             // 这 5 秒里又恢复播放了 → 不收
             if (DuoState.nowPlaying?.playing == true) { pauseHidePending = false; return }
             pauseHidePending = false
+            // 卡片开着也一起收：暂停了就说明用户不听了，弹窗留着没意义
+            if (expanded) collapse(true, suppressPauseSync = true)
             autoHidden = true
             hiddenSig = shownSig
             view?.visibility = View.GONE
@@ -151,6 +185,8 @@ object IslandOverlay {
         t.render = false
         // 展开进度跟着绘制层走，两层不再各记一份（见 IslandView.mirrorExpand）
         t.mirrorExpand = draw
+        // 按压状态也由绘制层画（触摸层什么都不画）
+        t.mirrorPress = draw
         bind(t)
         val touchLp = touchParams(context, draw, collapsed = true)
         val added2 = runCatching { manager.addView(t, touchLp) }
@@ -222,6 +258,10 @@ object IslandOverlay {
             android.util.Log.i("IslandDbg", "onPlayPause preview=$previewMode")
             if (previewMode) view?.let { it.playing = !it.playing }
             else IslandState.current?.action?.invoke()
+            // 立刻同步播放态：
+            // 1) 卡片里的播放/暂停图标立刻翻，不等播放器的回调；
+            // 2) 暂停 → 启动「5 秒后收起」的计时（这条链路的触发点就是它）。
+            syncPlaying()
         }
         v.onPrev = {
             android.util.Log.i("IslandDbg", "onPrev preview=$previewMode")
@@ -258,17 +298,6 @@ object IslandOverlay {
             }
         }
         // ── 胶囊手势 ──
-        // 双击胶囊 = 暂停 / 继续
-        v.onDoubleTap = {
-            android.util.Log.i("IslandDbg", "onDoubleTap preview=$previewMode")
-            if (previewMode) {
-                view?.let { it.playing = !it.playing }
-                touch?.playing = view?.playing ?: false
-            } else {
-                DuoNotificationListener.togglePlayPause()
-                syncPlaying()
-            }
-        }
         // 左滑 = 上一曲，右滑 = 下一曲
         v.onSwipe = { toRight ->
             android.util.Log.i("IslandDbg", "onSwipe right=$toRight preview=$previewMode")
@@ -329,15 +358,23 @@ object IslandOverlay {
     private fun closeCapsuleAndStop() {
         val pkg = DuoState.nowPlaying?.packageName
         // 先停播放、再杀进程：顺序反了的话，播放器可能在我们杀它之前又发一次播放回调
-        DuoNotificationListener.stopPlayback()
+        DuoNotificationListener.stopPlayback(pkg)
         if (!pkg.isNullOrBlank()) {
-            DuoNotificationListener.killApp(pkg)
-            // 再补一刀：播放器大多带前台服务，stop() 之后才会把服务拆掉，
-            // 那一刻进程才真正回到后台、killBackgroundProcesses 才杀得动。
-            handler.postDelayed({
-                DuoNotificationListener.killApp(pkg)
-                android.util.Log.i("IslandDbg", "长按胶囊：补刀杀进程 $pkg")
-            }, 600L)
+            // 多补几刀。
+            //
+            // 为什么不能一刀砍完：播放器放歌时会挂一个**媒体前台服务**，
+            // 进程只要还带着前台服务，优先级就比「后台进程」高，
+            // `killBackgroundProcesses` 对它完全无效（Android 平台限制，绕不过去）。
+            // 得等播放器自己把服务拆掉、进程降回后台，这一刀才砍得动。
+            // 而「什么时候拆」各家不一样：有的几百毫秒，有的几秒，有的干脆不拆。
+            // 所以这里按 0 / 0.6 / 2 / 5 秒分四刀，覆盖各种节奏。
+            val delays = longArrayOf(0L, 600L, 2_000L, 5_000L)
+            for (i in delays.indices) {
+                handler.postDelayed({
+                    DuoNotificationListener.killApp(pkg)
+                    android.util.Log.i("IslandDbg", "长按胶囊：第 ${i + 1} 刀杀进程 $pkg")
+                }, delays[i])
+            }
         }
         // 关掉当前胶囊：内容清空 + 按住这个包名，防止会话还没回收时胶囊又冒出来
         IslandTriggers.dismissCurrent(pkg)
@@ -375,13 +412,12 @@ object IslandOverlay {
     }
 
     /**
-     * 按当前播放态重新对一次表：还在放 → 取消计时；已暂停 → 重新起 5 秒。
+     * 用户主动碰了胶囊一下：按当前播放态重新对一次表。
      *
-     * 卡片展开时计时是停着的（用户正在用），收起后要重新起一遍，
-     * 不然胶囊会永远停在屏幕上。
+     * 还在放 → 取消计时；已暂停 → **重新**起 5 秒（用户碰到了就是还想用它，
+     * 给足时间）。这里会重置倒计时，跟 [onPlayingChanged] 的「不重置」是两种语义。
      */
     private fun syncPauseHide() {
-        if (expanded) return
         val playing = if (previewMode) view?.playing == true else DuoState.nowPlaying?.playing == true
         if (playing) cancelPauseHide() else schedulePauseHide()
     }
@@ -516,17 +552,23 @@ object IslandOverlay {
         expanded = true
         // 卡片开着的时候不自动收起：用户正在用
         cancelPauseHide()
-        // 触摸层先撑到整卡（它不画东西，怎么变都看不见）
-        touchGeom(collapsed = false)
 
+        // 动画先起，触摸层的几何随后再改。
+        //
+        // 触摸层撑到整卡是一次跨进程调用（updateViewLayout），而且这颗机器
+        // 会把窗口几何变化当成一段约 300 毫秒的窗口动画。放在动画前面做，
+        // 跨进程那一拍的等待就压在「卡片冒出来」之前——点一下胶囊要等它走完
+        // 才看得到卡片。放到动画后面，卡片立刻就动起来了。
         animator = ValueAnimator.ofFloat(v.expand, 1f).apply {
-            duration = 240
-            interpolator = DecelerateInterpolator(1.6f)
+            duration = EXPAND_MS
+            interpolator = DecelerateInterpolator(1.8f)
             addUpdateListener {
                 v.expand = it.animatedValue as Float
             }
             start()
         }
+        // 触摸层先撑到整卡（它不画东西，怎么变都看不见）
+        touchGeom(collapsed = false)
         if (v.playing) startTicker()
     }
 
@@ -550,7 +592,14 @@ object IslandOverlay {
         }
     }
 
-    private fun collapse(instant: Boolean) {
+    /**
+     * 收起卡片。
+     *
+     * [suppressPauseSync]：收起后要不要重新对一次「暂停 5 秒后收起」的表。
+     * 「5 秒后收起」自己走的那条路要关掉——它已经把胶囊整个藏起来了，
+     * 再对一次表会又把计时挂上，等于凭空多一次 5 秒后的无用动作。
+     */
+    private fun collapse(instant: Boolean, suppressPauseSync: Boolean = false) {
         val v = view ?: return
         v.cardContent = null
         // 触摸层也要一起清：否则下一次展开时，它还按上一份「第二活动」的内容判点击，
@@ -568,19 +617,19 @@ object IslandOverlay {
             // 绘制层就永远停在 GONE，胶囊再也不出现。
             v.visibility = View.VISIBLE
             // 收起后重新对一次表：还在放就取消计时，已暂停就重新起 5 秒
-            syncPauseHide()
+            if (!suppressPauseSync) syncPauseHide()
             return
         }
         animator = ValueAnimator.ofFloat(v.expand, 0f).apply {
-            duration = 200
-            interpolator = DecelerateInterpolator(1.4f)
+            duration = COLLAPSE_MS
+            interpolator = DecelerateInterpolator(1.5f)
             addUpdateListener {
                 v.expand = it.animatedValue as Float
             }
             doOnEndCompat {
                 touchGeom(collapsed = true)
                 // 回到胶囊形态了，重新对一次表
-                syncPauseHide()
+                if (!suppressPauseSync) syncPauseHide()
             }
             start()
         }
@@ -803,6 +852,10 @@ object IslandOverlay {
         if (bitmap == null || bitmap.width == 0 || bitmap.height == 0) return null
         return runCatching {
             val side = 12
+            // 采样图用完就丢掉引用，交给 GC 回收。
+            // 不手动 recycle()：createScaledBitmap 在尺寸本来就一样时会直接返回原图，
+            // 回收它就是把别人还在用的封面给毁了。
+            // （API 26 以后位图像素在 native heap，GC 会管内存。）
             val small = Bitmap.createScaledBitmap(bitmap, side, side, true)
             var wr = 0f; var wg = 0f; var wb = 0f; var ws = 0f
             var ar = 0f; var ag = 0f; var ab = 0f

@@ -99,6 +99,22 @@ object IslandTriggers {
         }
     }
 
+    /**
+     * 调试 / 内部用的广播接收器。
+     *
+     * 之前这些 receiver 是在 [start] 里用局部变量注册的——局部变量出了函数就没了，
+     * **没法反注册**。无障碍服务每重连一次就再注册一遍，旧的那几个还挂着，
+     * 于是同一个广播会被处理多次（还都是主线程回调）。
+     *
+     * 提到字段上来，[stop] 里就能反注册干净。
+     */
+    private val debugReceivers = mutableListOf<Pair<BroadcastReceiver, IntentFilter>>()
+
+    /**
+     * 屏幕开关接收器：息屏后覆盖层不用再重绘（省电），亮屏时叫醒它。
+     */
+    private var screenReceiver: BroadcastReceiver? = null
+
     /** 无障碍服务连上后调用一次 */
     @SuppressLint("MissingPermission", "UnspecifiedRegisterReceiverFlag")
     fun start(c: Context) {
@@ -114,12 +130,7 @@ object IslandTriggers {
                     ctx2?.let { IslandOverlay.preview(it) }
                 }
             }
-            if (Build.VERSION.SDK_INT >= 33) {
-                context.registerReceiver(r, dbg, Context.RECEIVER_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                context.registerReceiver(r, dbg)
-            }
+            registerDebug(context, r, dbg)
             // adb shell am broadcast -a com.duolauncher.action.ISLAND_PREVIEW_MULTI
             // 演示「音乐 + 通话」并存的两段胶囊
             val dbgMulti = IntentFilter("com.duolauncher.action.ISLAND_PREVIEW_MULTI")
@@ -128,12 +139,7 @@ object IslandTriggers {
                     ctx2?.let { IslandOverlay.preview(it, IslandOverlay.sampleMultiContent(), expand = false) }
                 }
             }
-            if (Build.VERSION.SDK_INT >= 33) {
-                context.registerReceiver(r2, dbgMulti, Context.RECEIVER_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                context.registerReceiver(r2, dbgMulti)
-            }
+            registerDebug(context, r2, dbgMulti)
             // adb shell am broadcast -a com.duolauncher.action.ISLAND_DUMP
             // 把覆盖层的当前状态打一行日志出来：开没开、常驻不常驻、触发了什么内容。
             // 「灵动胶囊不显示」时先看这行，比截图快。
@@ -149,18 +155,13 @@ object IslandTriggers {
                     )
                 }
             }
-            if (Build.VERSION.SDK_INT >= 33) {
-                context.registerReceiver(r3, dbgDump, Context.RECEIVER_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                context.registerReceiver(r3, dbgDump)
-            }
+            registerDebug(context, r3, dbgDump)
             // adb shell am broadcast -a com.duolauncher.action.ISLAND_FAKE_MEDIA
             // 造一段假的「正在播放」，用来到没有播放器的机器上核对胶囊外观。
             // adb shell am broadcast -a com.duolauncher.action.ISLAND_FAKE_MEDIA --ez stop true
             // 传 stop=true 就把假播放撤掉（相当于「暂停」）。
             // --ez playing false：假播放一开始就是「暂停」状态（用来验「暂停 5 秒后收起」）。
-            // --ez toggle true：把假播放的播放态翻一下（用来验双击暂停 / 恢复播放）。
+            // --ez toggle true：把假播放的播放态翻一下（用来验「暂停 / 恢复播放」）。
             val dbgFake = IntentFilter("com.duolauncher.action.ISLAND_FAKE_MEDIA")
             val r4 = object : BroadcastReceiver() {
                 override fun onReceive(ctx2: Context?, intent: Intent?) {
@@ -168,7 +169,7 @@ object IslandTriggers {
                     if (it2?.getBooleanExtra("stop", false) == true) {
                         DuoState.nowPlaying = null
                     } else if (it2?.getBooleanExtra("toggle", false) == true) {
-                        // 翻一下播放态：走的是双击暂停 / 恢复播放同一条路（syncPlaying）
+                        // 翻一下播放态：走的是「暂停 / 恢复播放」同一条路（syncPlaying）
                         DuoState.nowPlaying?.let { DuoState.nowPlaying = it.copy(playing = !it.playing) }
                     } else {
                         DuoState.nowPlaying = com.duolauncher.data.NowPlaying(
@@ -183,12 +184,7 @@ object IslandTriggers {
                     IslandOverlay.wakeUp()
                 }
             }
-            if (Build.VERSION.SDK_INT >= 33) {
-                context.registerReceiver(r4, dbgFake, Context.RECEIVER_EXPORTED)
-            } else {
-                @Suppress("DEPRECATION")
-                context.registerReceiver(r4, dbgFake)
-            }
+            registerDebug(context, r4, dbgFake)
             // adb shell am broadcast -a com.duolauncher.action.ISLAND_FAKE_FULLSCREEN --ez on true
             // 强制进入/退出「全屏」状态，用来在没有视频应用的机器上核对
             // 「全屏时收起胶囊、退出全屏后自动恢复」这条链路。
@@ -202,12 +198,28 @@ object IslandTriggers {
                     fullscreenRunnable.run()
                 }
             }
+            registerDebug(context, r5, dbgFs)
+        }
+
+        // 屏幕开关：息屏后覆盖层不重绘（省电），亮屏时把频谱 / 滚动叫醒。
+        runCatching {
+            val r = object : BroadcastReceiver() {
+                override fun onReceive(ctx2: Context?, intent: Intent?) {
+                    val on = intent?.action == Intent.ACTION_SCREEN_ON
+                    IslandOverlay.onScreenStateChanged(on)
+                }
+            }
+            val f = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
             if (Build.VERSION.SDK_INT >= 33) {
-                context.registerReceiver(r5, dbgFs, Context.RECEIVER_EXPORTED)
+                context.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED)
             } else {
                 @Suppress("DEPRECATION")
-                context.registerReceiver(r5, dbgFs)
+                context.registerReceiver(r, f)
             }
+            screenReceiver = r
         }
 
         registered = true
@@ -216,10 +228,37 @@ object IslandTriggers {
         recompute()
     }
 
+    /**
+     * 注册一个调试用广播接收器。
+     *
+     * 这些广播是给 `adb shell am broadcast` 用的，所以必须 EXPORTED——
+     * 否则 adb（另一个 uid）发过来的广播收不到。
+     * 记进 [debugReceivers]，方便 [stop] 反注册。
+     */
+    private fun registerDebug(context: Context, r: BroadcastReceiver, f: IntentFilter) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(r, f, Context.RECEIVER_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(r, f)
+        }
+        debugReceivers.add(r to f)
+    }
+
     fun stop() {
         registered = false
         audioHandler.removeCallbacks(idleRunnable)
         audioHandler.removeCallbacks(fullscreenRunnable)
+        // 反注册：服务重连时不留一堆孤儿 receiver（每个都会在主线程跑一遍回调）
+        val context = ctx
+        if (context != null) {
+            debugReceivers.forEach { (r, f) ->
+                runCatching { context.unregisterReceiver(r) }
+            }
+            screenReceiver?.let { r -> runCatching { context.unregisterReceiver(r) } }
+        }
+        debugReceivers.clear()
+        screenReceiver = null
         IslandState.publish(null)
     }
 

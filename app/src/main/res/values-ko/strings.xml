@@ -533,7 +533,7 @@
     <string name="island_btn_resume">재개</string>
     <string name="island_btn_stop">중지</string>
     <string name="island_t_music">음악 캡슐</string>
-    <string name="island_music_capsule_desc">음악을 재생할 때만 캡슐을 표시합니다</string>
+    <string name="island_music_capsule_desc">음악을 재생할 때만 캡슐을 표시합니다. 일시정지 5초 후 자동으로 사라집니다</string>
     <string name="island_rec_paused">일시정지됨</string>
     <string name="island_call_incoming">수신 중</string>
     <string name="island_call_active">통화 중</string>
@@ -548,12 +548,10 @@
     <string name="island_show_title">곡 제목 표시</string>
     <string name="island_show_title_desc">끄면 음악 캡슐은 앨범 아트와 스펙트럼만 표시합니다</string>
     <string name="island_gesture_title">음악 캡슐 제스처</string>
-    <string name="island_gesture_double_tap">두 번 눌러 일시정지</string>
-    <string name="island_gesture_double_tap_desc">캡슐을 두 번 누르면 재생을 일시정지합니다. 일시정지 5초 후 캡슐이 자동으로 사라집니다</string>
     <string name="island_gesture_swipe">밀어서 곡 전환</string>
     <string name="island_gesture_swipe_desc">왼쪽으로 밀면 이전 곡, 오른쪽으로 밀면 다음 곡</string>
     <string name="island_gesture_long_press">길게 눌러 닫기</string>
-    <string name="island_gesture_long_press_desc">캡슐을 길게 누르면 현재 캡슐을 닫고 음악 앱을 종료합니다</string>
+    <string name="island_gesture_long_press_desc">캡슐을 길게 누르면 현재 캡슐을 닫고 재생을 중지합니다. 음악 앱은 백그라운드에 남을 수 있습니다</string>
     <string name="island_look_title">모양</string>
     <string name="island_side_pad">카드 좌우 여백</string>
     <string name="island_side_pad_desc">좌우 대칭입니다. 구멍이 있는 기기에서는 카메라를 피해 내용이 이동합니다</string>

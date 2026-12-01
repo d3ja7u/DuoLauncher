@@ -543,7 +543,7 @@
     <string name="island_btn_resume">再開</string>
     <string name="island_btn_stop">停止</string>
     <string name="island_t_music">ミュージックカプセル</string>
-    <string name="island_music_capsule_desc">音楽を再生している間だけカプセルを表示します</string>
+    <string name="island_music_capsule_desc">音楽を再生している間だけカプセルを表示します。一時停止から 5 秒後に自動的に消えます</string>
     <string name="island_rec_paused">一時停止中</string>
     <string name="island_call_incoming">着信</string>
     <string name="island_call_active">通話中</string>
@@ -558,12 +558,10 @@
     <string name="island_show_title">曲名を表示</string>
     <string name="island_show_title_desc">オフの場合、音楽カプセルはカバーアートとスペクトラムのみ表示</string>
     <string name="island_gesture_title">音楽カプセルの手势</string>
-    <string name="island_gesture_double_tap">ダブルタップで一時停止</string>
-    <string name="island_gesture_double_tap_desc">カプセルをダブルタップすると再生を一時停止します。一時停止から 5 秒後にカプセルが自動的に消えます</string>
     <string name="island_gesture_swipe">スワイプで曲を変更</string>
     <string name="island_gesture_swipe_desc">左スワイプで前の曲、右スワイプで次の曲</string>
     <string name="island_gesture_long_press">長押しで閉じる</string>
-    <string name="island_gesture_long_press_desc">カプセルを長押しすると現在のカプセルを閉じ、音楽アプリを停止します</string>
+    <string name="island_gesture_long_press_desc">カプセルを長押しすると現在のカプセルを閉じ再生を停止します。音楽アプリはバックグラウンドに残る場合があります</string>
     <string name="island_look_title">外観</string>
     <string name="island_side_pad">カード左右余白</string>
     <string name="island_side_pad_desc">左右対称。パンチホール機では左側のカメラを避けます</string>

@@ -359,13 +359,6 @@ object DuoState {
 
     // ── 音乐胶囊手势：每一项都是独立开关，互不影响 ──
     /**
-     * 双击胶囊 = 暂停 / 继续。
-     *
-     * 开着它以后，单击要延后 DOUBLE_TAP_MS（约 0.28 秒）才展开——
-     * 双击识别必须等一等第二下，这是代价，展开本身不受影响。
-     */
-    var islandGestureDoubleTap by mutableStateOf(true)
-    /**
      * 在胶囊上左右滑动 = 上一曲 / 下一曲（左滑上一曲，右滑下一曲）
      */
     var islandGestureSwipe by mutableStateOf(true)
@@ -614,8 +607,7 @@ object DuoState {
             islandTheme = o.optInt("isleTheme", 0).coerceIn(0, 2)
             islandAlpha = o.optDouble("isleAlpha", 1.0).toFloat().coerceIn(0.15f, 1f)
             islandShowTitle = o.optBoolean("isleTitle", false)
-            // 胶囊手势：三项各自独立开关。老存档没这些键 → 用默认值。
-            islandGestureDoubleTap = o.optBoolean("isleGtDbl", true)
+            // 胶囊手势：两项各自独立开关。老存档没这些键 → 用默认值。
             islandGestureSwipe = o.optBoolean("isleGtSwipe", true)
             islandGestureLongPress = o.optBoolean("isleGtLong", false)
             playerPanelPosition = o.optString("npPos", "center").let {
@@ -847,7 +839,6 @@ object DuoState {
             o.put("isleTheme", islandTheme)
             o.put("isleAlpha", islandAlpha.toDouble())
             o.put("isleTitle", islandShowTitle)
-            o.put("isleGtDbl", islandGestureDoubleTap)
             o.put("isleGtSwipe", islandGestureSwipe)
             o.put("isleGtLong", islandGestureLongPress)
             o.put("npPos", playerPanelPosition)
@@ -939,9 +930,11 @@ object DuoState {
         "isleTrig",
         "isleSide", "isleTheme", "isleAlpha", "isleTitle",
         // 音乐胶囊的手势开关
-        "isleGtDbl", "isleGtSwipe", "isleGtLong",
-        // "isleGtHide" 是老的「10 秒后自动消失」开关，已并进双击暂停的 5 秒自动收起
+        "isleGtSwipe", "isleGtLong",
+        // "isleGtHide" 是老的「10 秒后自动消失」开关，已并进暂停后的 5 秒自动收起
         "isleGtHide",
+        // "isleGtDbl" 是老的「双击暂停」开关，双击手势已下线，留着是为了让「重置所有设置」能清干净
+        "isleGtDbl",
         "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
         "battNum", "stTime", "stBadge",
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉
@@ -1010,8 +1003,32 @@ object DuoState {
         return items
     }
 
-    fun visibleApps(): List<AppInfo> =
-        apps.filter { it.packageName != selfPackage && !hidden.contains(it.id) }
+    /**
+     * 可见应用列表（排除自己与被隐藏的）。
+     *
+     * 外面包了一层「内容没变就返回同一个实例」的缓存：
+     * `filter` 每次都新建 List，而资源库 / 设置页把这个列表当 Compose 的
+     * remember 键用——实例每次都换，下游那些以它为键的分组、分类统计
+     * 就全都失效重算一遍（上百个应用 × 每个分类判定）。
+     *
+     * 缓存只在真变了的时候换实例，列表内容不变时下游的缓存才留得住。
+     */
+    fun visibleApps(): List<AppInfo> {
+        val fresh = apps.filter { it.packageName != selfPackage && !hidden.contains(it.id) }
+        val cached = visibleAppsCache
+        if (cached != null && cached.size == fresh.size) {
+            var same = true
+            for (i in fresh.indices) {
+                if (cached[i] !== fresh[i]) { same = false; break }
+            }
+            if (same) return cached
+        }
+        visibleAppsCache = fresh
+        return fresh
+    }
+
+    /** visibleApps 的结果缓存：内容没变就复用同一个 List 实例 */
+    private var visibleAppsCache: List<AppInfo>? = null
 
     // guessCategory 每个应用要做上百次字符串 contains + 一次 lowercase 分配，
     // 而资源库 / 设置里的分类统计每帧都会对全部应用各算一两遍（上百个应用 = 几万次扫描）。

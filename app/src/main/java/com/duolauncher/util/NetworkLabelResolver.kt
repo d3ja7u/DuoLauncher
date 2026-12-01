@@ -33,23 +33,29 @@ object NetworkLabelResolver {
     @Volatile private var overrideType: Int = 0
     private var registered: Any? = null
 
-    /** 幂等；权限是运行时授予的，所以每次回到桌面都试一次，授权后即生效 */
+    /**
+     * 幂等；权限是运行时授予的，所以每次回到桌面都试一次，授权后即生效。
+     *
+     * 传进来的 Context 一律换成 applicationContext：这里注册的回调是**常驻**的
+     * （跟启动器进程同生共死），拿着 Activity 会让整个 Activity 一直不能回收。
+     */
     fun attach(ctx: Context) {
         if (Build.VERSION.SDK_INT < 30 || registered != null) return
-        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_PHONE_STATE)
+        val app = ctx.applicationContext ?: return
+        if (ContextCompat.checkSelfPermission(app, Manifest.permission.READ_PHONE_STATE)
             != PackageManager.PERMISSION_GRANTED) return
         runCatching {
-            val tm = ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            val tm = app.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
             if (Build.VERSION.SDK_INT >= 31) {
                 val cb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
                     override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
                         overrideType = info.overrideNetworkType
                     }
                 }
-                tm.registerTelephonyCallback(ctx.mainExecutor, cb)
+                tm.registerTelephonyCallback(app.mainExecutor, cb)
                 registered = cb
             } else {
-                val listener = object : PhoneStateListener(ctx.mainExecutor) {
+                val listener = object : PhoneStateListener(app.mainExecutor) {
                     override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
                         overrideType = info.overrideNetworkType
                     }

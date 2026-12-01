@@ -16,6 +16,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -102,10 +106,14 @@ fun LibraryPage(nav: Nav, dark: Boolean, wallpaper: Bitmap?, isActive: Boolean =
     var listMode by remember { mutableStateOf(false) }
     // 这几个列表每次都参与 buildLetterSections / groupBy（上百个应用 × 每个分类判定），
     // 以前每次组合都新建一份实例，remember(all) 之类的键永远不相等 →
-    // 滑一下、状态栏跳一下就把全量分组重算一遍。这里用「内容相等」的键缓存住。
-    val all = remember(DuoState.apps.toList(), DuoState.hidden.toList()) {
-        DuoState.visibleApps()
-    }
+    // 滑一下、状态栏跳一下就把全量分组重算一遍。
+    //
+    // 用 derivedStateOf：只有 apps / hidden 真的变了才重新算，
+    // 而且结果没变时**返回的是同一个 List 实例**——下游那些以 all 为键的
+    // remember 也就不会因为「实例换了」而全部失效重算。
+    // （原来写 remember(DuoState.apps.toList(), …) 每次重组都分配两个新 List，
+    //   虽然 equals 相等能命中缓存，但分配本身也是白花。）
+    val all by remember { derivedStateOf { DuoState.visibleApps() } }
     val textColor = glassTextColor(dark)
     val subColor = glassSubTextColor(dark)
 
@@ -296,23 +304,45 @@ fun LibraryPage(nav: Nav, dark: Boolean, wallpaper: Bitmap?, isActive: Boolean =
                 val result = all.filter {
                     it.label.contains(query, true) || it.packageName.contains(query, true)
                 }
-                Column(
-                    Modifier.fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp)
+                val size = (48 * DuoState.iconScale).dp
+                // 搜索结果用**惰性**网格：搜「a」之类能匹配到几百个应用，
+                // 非惰性的 Column + verticalScroll 会一次性把所有图标组合出来，
+                // 每个都要解码一张位图——搜索框刚打完字就卡住一帧。
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(columns),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        Lang.s(R.string.search_results, result.size), fontSize = 12.sp, color = subColor,
-                        modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)
-                    )
-                    AppGrid(result, nav, dark, columns)
-                    if (result.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         Text(
-                            Lang.s(R.string.no_match_apps), fontSize = 14.sp, color = subColor,
-                            modifier = Modifier.padding(top = 30.dp, start = 6.dp)
+                            Lang.s(R.string.search_results, result.size), fontSize = 12.sp, color = subColor,
+                            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)
                         )
                     }
-                    Spacer(Modifier.height(96.dp))
+                    gridItems(result, key = { it.id }) { app ->
+                        AppIconCell(
+                            app = app,
+                            size = size,
+                            dark = dark,
+                            showLabel = true,
+                            onClick = { AppRepository.launch(ctx, app.id) },
+                            onLongClick = { nav.showAppMenu(app, "library") }
+                        )
+                    }
+                    if (result.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Text(
+                                Lang.s(R.string.no_match_apps), fontSize = 14.sp, color = subColor,
+                                modifier = Modifier.padding(top = 30.dp, start = 6.dp)
+                            )
+                        }
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Spacer(Modifier.height(96.dp))
+                    }
                 }
             } else {
                 // ── 两套互斥布局：文件夹视图 / 字母列表视图 ──
@@ -542,29 +572,6 @@ private fun RowScope.FolderClusterCell(
                         repeat(2 - row.size) { Spacer(Modifier.weight(1f).fillMaxHeight()) }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AppGrid(list: List<AppInfo>, nav: Nav, dark: Boolean, columns: Int = 4) {
-    val ctx = LocalContext.current
-    val size = (48 * DuoState.iconScale).dp
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        list.chunked(columns).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                row.forEach { app ->
-                    AppIconCell(
-                        app = app,
-                        size = size,
-                        dark = dark,
-                        showLabel = true,
-                        onClick = { AppRepository.launch(ctx, app.id) },
-                        onLongClick = { nav.showAppMenu(app, "library") }
-                    )
-                }
-                repeat(columns - row.size) { Spacer(Modifier.width(size + 14.dp)) }
             }
         }
     }
