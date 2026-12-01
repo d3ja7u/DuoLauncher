@@ -11,6 +11,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.animation.ValueAnimator
+import com.duolauncher.R
 import com.duolauncher.data.DuoState
 import com.duolauncher.service.DuoNotificationListener
 import kotlin.math.max
@@ -360,6 +361,11 @@ object IslandOverlay {
         // 先停播放、再杀进程：顺序反了的话，播放器可能在我们杀它之前又发一次播放回调
         DuoNotificationListener.stopPlayback(pkg)
         if (!pkg.isNullOrBlank()) {
+            // 顺手请求撤掉它的媒体通知：通知中心那条「正在播放」杵在那儿，
+            // 看着就像这个 App 还在干活。有些播放器会配合撤掉（撤了它多半也会
+            // 顺手拆掉前台服务），不配合也不影响后面的流程。
+            DuoNotificationListener.dismissMediaNotification(pkg)
+
             // 多补几刀。
             //
             // 为什么不能一刀砍完：播放器放歌时会挂一个**媒体前台服务**，
@@ -375,6 +381,26 @@ object IslandOverlay {
                     android.util.Log.i("IslandDbg", "长按胶囊：第 ${i + 1} 刀杀进程 $pkg")
                 }, delays[i])
             }
+
+            // 一秒半之后再回头看一眼：它还在后台吗？
+            //
+            // 还在的话，说明它挂着媒体前台服务活着 —— 这种情况第三方 App 杀不掉
+            // （Android 平台限制）。但用户要的「彻底关闭」是能做的：
+            // 系统「应用信息」页底部的「强行停止」走的是系统权限，
+            // 连前台服务一起拆，进程立刻就没了。
+            // 所以这时把他直接送到那个页面，别让他自己猜「怎么还没关掉」。
+            handler.postDelayed({
+                if (!DuoNotificationListener.hasMediaNotification(pkg)) return@postDelayed
+                android.util.Log.i("IslandDbg", "长按胶囊：$pkg 仍在后台，打开应用信息页供强行停止")
+                ctx?.let { c ->
+                    runCatching {
+                        android.widget.Toast.makeText(
+                            c, c.getString(R.string.island_app_still_running), android.widget.Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+                DuoNotificationListener.openAppDetails(pkg)
+            }, 1_500L)
         }
         // 关掉当前胶囊：内容清空 + 按住这个包名，防止会话还没回收时胶囊又冒出来
         IslandTriggers.dismissCurrent(pkg)

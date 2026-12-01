@@ -562,6 +562,7 @@
     <string name="island_gesture_swipe_desc">Swipe left for the previous track, right for the next</string>
     <string name="island_gesture_long_press">Long-press to dismiss</string>
     <string name="island_gesture_long_press_desc">Long-press the capsule to dismiss it and stop playback; the music app may stay in the background</string>
+    <string name="island_app_still_running">Music app is still running. Tap Force stop to close it for good.</string>
     <string name="island_look_title">Appearance</string>
     <string name="island_side_pad">Card side padding</string>
     <string name="island_side_pad_desc">Symmetric left and right; punch-hole devices shift content past the camera</string>

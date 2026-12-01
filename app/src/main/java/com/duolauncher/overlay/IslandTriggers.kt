@@ -199,6 +199,20 @@ object IslandTriggers {
                 }
             }
             registerDebug(context, r5, dbgFs)
+            // adb shell am broadcast -a com.duolauncher.action.ISLAND_NOTIF_TEST --es pkg com.xxx
+            // 单独试「撤掉某 App 的媒体通知」这一步的效果，以及它还在不在：
+            // 撤不掉说明它带媒体前台服务活着（Android 不让第三方强杀这种进程）。
+            val dbgNotif = IntentFilter("com.duolauncher.action.ISLAND_NOTIF_TEST")
+            val r6 = object : BroadcastReceiver() {
+                override fun onReceive(ctx2: Context?, intent: Intent?) {
+                    val pkg = intent?.getStringExtra("pkg").orEmpty()
+                    if (pkg.isBlank()) return
+                    val n = com.duolauncher.service.DuoNotificationListener.dismissMediaNotification(pkg)
+                    val alive = com.duolauncher.service.DuoNotificationListener.hasMediaNotification(pkg)
+                    android.util.Log.i("IslandDbg", "撤媒体通知 $pkg 请求 $n 条，仍在=$alive")
+                }
+            }
+            registerDebug(context, r6, dbgNotif)
         }
 
         // 屏幕开关：息屏后覆盖层不重绘（省电），亮屏时把频谱 / 滚动叫醒。

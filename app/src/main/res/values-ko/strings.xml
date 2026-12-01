@@ -552,6 +552,7 @@
     <string name="island_gesture_swipe_desc">왼쪽으로 밀면 이전 곡, 오른쪽으로 밀면 다음 곡</string>
     <string name="island_gesture_long_press">길게 눌러 닫기</string>
     <string name="island_gesture_long_press_desc">캡슐을 길게 누르면 현재 캡슐을 닫고 재생을 중지합니다. 음악 앱은 백그라운드에 남을 수 있습니다</string>
+    <string name="island_app_still_running">음악 앱이 아직 실행 중입니다. 강제 종료로 완전히 닫으세요.</string>
     <string name="island_look_title">모양</string>
     <string name="island_side_pad">카드 좌우 여백</string>
     <string name="island_side_pad_desc">좌우 대칭입니다. 구멍이 있는 기기에서는 카메라를 피해 내용이 이동합니다</string>

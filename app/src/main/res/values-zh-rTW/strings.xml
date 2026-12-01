@@ -562,6 +562,7 @@
     <string name="island_gesture_swipe_desc">左滑上一曲，右滑下一曲</string>
     <string name="island_gesture_long_press">長按關閉</string>
     <string name="island_gesture_long_press_desc">長按膠囊，關閉當前膠囊並停止播放；播放應用程式可能仍在背景執行</string>
+    <string name="island_app_still_running">音樂應用程式仍在背景執行，點「強迫停止」可徹底關閉</string>
     <string name="island_look_title">外觀</string>
     <string name="island_side_pad">彈窗左右留白</string>
     <string name="island_side_pad_desc">左右對稱；有挖孔時會自動讓開左側前攝</string>

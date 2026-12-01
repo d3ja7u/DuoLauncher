@@ -927,6 +927,70 @@ class DuoNotificationListener : NotificationListenerService() {
         }
 
         /**
+         * 请求把某个 App 的媒体通知从通知中心收走（长按胶囊时用）。
+         *
+         * 为什么必须收：进程停不掉的时候，通知中心那条「正在播放」最显眼——
+         * 杵在那儿看着就像这个 App 还在干活，用户会觉得「根本没关掉」。
+         *
+         * ⚠️ 这条路只能「**请求**」目标 App 自己取消（`cancelNotification` 发的是
+         * `ACTION_NOTIFICATION_CANCELED`，App 理不理随它）。实测网易云压根不理，
+         * 通知纹丝不动；`cancelNotifications(pkg[])` 走的是同一条路，同样无效；
+         * `snooze` 要 App 自己设了 `setTimeoutAfter` 才用得上。
+         * → 所以**不能指望靠它关掉进程**，它只是个「有的播放器会配合」的加分项。
+         *
+         * @return 发出请求的条数（不是实际撤掉的条数）
+         */
+        fun dismissMediaNotification(pkg: String): Int {
+            val svc = instance ?: return 0
+            val list = runCatching { svc.activeNotifications }.getOrNull().orEmpty()
+            var n = 0
+            for (sbn in list) {
+                if (sbn.packageName != pkg) continue
+                val notif = sbn.notification ?: continue
+                if (notif.category != android.app.Notification.CATEGORY_TRANSPORT) continue
+                val ok = runCatching { svc.cancelNotification(pkg, sbn.tag, sbn.id) }.isSuccess
+                if (ok) n++
+            }
+            return n
+        }
+
+        /**
+         * 某个 App 的媒体通知还在不在。
+         *
+         * 拿它当「这个 App 是不是还在后台活着」的判据：通知在，说明它还活着
+         * （播放器在播放时一定会挂一条媒体通知，停了播放也不一定撤）。
+         */
+        fun hasMediaNotification(pkg: String): Boolean {
+            val svc = instance ?: return false
+            val list = runCatching { svc.activeNotifications }.getOrNull().orEmpty()
+            return list.any { sbn ->
+                sbn.packageName == pkg &&
+                    sbn.notification?.category == android.app.Notification.CATEGORY_TRANSPORT
+            }
+        }
+
+        /**
+         * 打开系统里这个 App 的「应用信息」页。
+         *
+         * 这是**唯一**能真正把「带前台服务的音乐 App」彻底关掉的地方：
+         * 那个页面底部的「强行停止」走的是系统权限（`FORCE_STOP_PACKAGES`），
+         * 连它挂着的前台服务一起拆掉，进程立刻就没了。
+         *
+         * 第三方 App 自己做不到这件事 —— `killBackgroundProcesses` 对带前台服务的
+         * 进程无效，`forceStopPackage` 也要系统签名权限。
+         */
+        fun openAppDetails(pkg: String): Boolean {
+            val svc = instance ?: return false
+            return runCatching {
+                val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(Uri.fromParts("package", pkg, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                svc.startActivity(i)
+                true
+            }.getOrDefault(false)
+        }
+
+        /**
          * 取通知里的第 n 个操作按钮。
          *
          * 录音通知的按钮是纯图标、没有文字（只有 ⏸ 和 ■ 两个图形），
