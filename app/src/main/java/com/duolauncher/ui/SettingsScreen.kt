@@ -305,7 +305,8 @@ private fun SettingsGroupCard(groups: List<SettingsGroup>, dark: Boolean, onPick
                             Lang.s(g.descRes),
                             fontSize = 11.sp,
                             color = glassSubTextColor(dark),
-                            maxLines = 1,
+                            // 说明允许折到两行：栏目说明越来越长，限死一行会被截成「……」
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 2.dp)
                         )
