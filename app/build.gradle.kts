@@ -21,7 +21,7 @@ android {
         //   原因一：统计上报的 app 字段取 versionName，用未发布的号会把看板版本分布弄乱；
         //   原因二：更新检查只比版本名，测试包顶着待发布的号，线上真发布时反而收不到更新提示。
         //   正式发布那天才把 versionName 改成新版本号，并让 versionCode 继续高于所有测试包。
-        versionCode = 277
+        versionCode = 278
         versionName = "1.7.2"
     }
 

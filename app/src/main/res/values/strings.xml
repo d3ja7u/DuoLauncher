@@ -581,8 +581,8 @@
     <string name="island_gesture_auto_hide_desc">The capsule disappears on its own when it is left alone</string>
     <string name="island_gesture_swipe">Swipe to switch tracks</string>
     <string name="island_gesture_swipe_desc">Swipe left for the previous track, right for the next</string>
-    <string name="island_gesture_long_press">Long-press to close</string>
-    <string name="island_gesture_long_press_desc">Long-press the capsule to turn it off and stop the music app</string>
+    <string name="island_gesture_long_press">Long-press to dismiss</string>
+    <string name="island_gesture_long_press_desc">Long-press the capsule to dismiss it and stop the music app</string>
     <string name="island_look_title">Appearance</string>
     <string name="island_side_pad">Card side padding</string>
     <string name="island_side_pad_desc">Symmetric left and right; punch-hole devices shift content past the camera</string>

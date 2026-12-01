@@ -577,7 +577,7 @@
     <string name="island_gesture_swipe">スワイプで曲を変更</string>
     <string name="island_gesture_swipe_desc">左スワイプで前の曲、右スワイプで次の曲</string>
     <string name="island_gesture_long_press">長押しで閉じる</string>
-    <string name="island_gesture_long_press_desc">カプセルを長押しすると音楽カプセルを閉じ、音楽アプリを停止します</string>
+    <string name="island_gesture_long_press_desc">カプセルを長押しすると現在のカプセルを閉じ、音楽アプリを停止します</string>
     <string name="island_look_title">外観</string>
     <string name="island_side_pad">カード左右余白</string>
     <string name="island_side_pad_desc">左右対称。パンチホール機では左側のカメラを避けます</string>

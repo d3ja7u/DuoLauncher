@@ -273,6 +273,37 @@ object IslandTriggers {
      */
     private var lastMediaSig: String? = null
 
+    /**
+     * 被长按「关闭」掉的那次播放：包名。
+     *
+     * 长按只关**这一次**胶囊，功能总开关不动（下次再放歌胶囊照常出来）。
+     * 但放歌 App 被杀之后，系统的媒体会话不会立刻消失（要等系统回收，
+     * 中间监听服务还会回调几次「还在播」），这段时间胶囊会立刻又冒出来。
+     * 所以这里把那个包名按住，等会话真的没了或者换成别的 App 再解除。
+     */
+    private var dismissedPkg: String? = null
+
+    /** 按住到什么时候（uptimeMillis）。会话先没了会提前解除。 */
+    private var dismissedUntil = 0L
+
+    /** 长按后最多按住多久（毫秒）。App 没被杀掉的话，到点后胶囊照旧回来。 */
+    private const val DISMISS_HOLD_MS = 15_000L
+
+    /**
+     * 长按胶囊：关掉**当前这个**胶囊，并停掉正在放歌的那个 App。
+     *
+     * 注意这里**不动** [DuoState.islandEnabled]——那是功能总开关，
+     * 长按只管这一次；下次再放歌，胶囊还会出来。
+     */
+    fun dismissCurrent(pkg: String?) {
+        dismissedPkg = pkg
+        dismissedUntil = android.os.SystemClock.uptimeMillis() + DISMISS_HOLD_MS
+        android.util.Log.i("IslandTriggers", "长按关闭当前胶囊：按住 $pkg")
+        // 内容先清掉：胶囊立刻消失，不用等会话回收
+        IslandState.publish(null)
+        recompute()
+    }
+
     /** 任何状态变化都汇到这里，按优先级挑一条 */
     fun recompute() {
         if (!DuoState.islandEnabled) {
@@ -287,7 +318,24 @@ object IslandTriggers {
 
         // 唯一的内容：音乐真的在播才上岛，其余情况胶囊整体消失
         val np = DuoState.nowPlaying
-        val content: IslandState.Content? = if (np != null) {
+
+        // 被长按关掉的那次播放：放歌 App 被杀之后，系统媒体会话不会立刻消失
+        // （要等系统回收，中间还会回调几次「还在播」），这段时间胶囊会立刻又冒出来。
+        // 这里按住那个包名：同一个 App 的内容一律不显示，
+        // 直到会话真的没了（可以立刻恢复）、换成别的 App 在播，或者按住时限到了。
+        var suppressed = false
+        if (dismissedPkg != null) {
+            val expired = android.os.SystemClock.uptimeMillis() >= dismissedUntil
+            val gone = np == null
+            val otherApp = np != null && np.packageName != dismissedPkg
+            if (expired || gone || otherApp) {
+                dismissedPkg = null
+            } else {
+                suppressed = true
+            }
+        }
+
+        val content: IslandState.Content? = if (np != null && !suppressed) {
             IslandState.Content(
                 "music", np.title, np.artist,
                 { DuoNotificationListener.togglePlayPause() }, np.packageName, np.sessionActivity,
@@ -304,7 +352,8 @@ object IslandTriggers {
             lastMediaSig = sig
             // 只有「还在放」才把胶囊叫回来：
             // 只是暂停的话就别叫了——刚被自动消失收掉，又冒出来一个暂停的胶囊很别扭。
-            if (np != null && np.playing) IslandOverlay.wakeUp() else IslandOverlay.syncPlaying()
+            // 被长按按住的那次播放同样不叫。
+            if (np != null && np.playing && !suppressed) IslandOverlay.wakeUp() else IslandOverlay.syncPlaying()
         }
     }
 }

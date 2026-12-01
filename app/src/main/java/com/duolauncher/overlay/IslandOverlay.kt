@@ -309,22 +309,28 @@ object IslandOverlay {
     }
 
     /**
-     * 长按胶囊：彻底关掉音乐胶囊，并停止正在放歌的那个 App。
+     * 长按胶囊：关掉**当前这一个**胶囊，并把正在放歌的那个 App 停掉。
      *
-     * 「彻底关闭」是把总开关本身关掉（不是只收起这一次），
-     * 想再用得去设置里把「音乐胶囊」重新打开。
+     * 注意：**不动功能总开关**（`DuoState.islandEnabled`）。
+     * 总开关是「音乐胶囊这个功能要不要用」，长按只是「这次别再冒出来了」——
+     * 下次再放歌，胶囊还会照常出现。
      */
     private fun closeCapsuleAndStop() {
         val pkg = DuoState.nowPlaying?.packageName
+        // 先停播放、再杀进程：顺序反了的话，播放器可能在我们杀它之前又发一次播放回调
         DuoNotificationListener.stopPlayback()
-        if (!pkg.isNullOrBlank()) DuoNotificationListener.killApp(pkg)
-        DuoState.islandEnabled = false
-        DuoState.save()
-        autoHidden = false
-        hiddenSig = ""
-        remove()
-        IslandTriggers.recompute()
-        android.util.Log.i("IslandDbg", "长按胶囊：已关闭音乐胶囊并停止 $pkg")
+        if (!pkg.isNullOrBlank()) {
+            DuoNotificationListener.killApp(pkg)
+            // 再补一刀：播放器大多带前台服务，stop() 之后才会把服务拆掉，
+            // 那一刻进程才真正回到后台、killBackgroundProcesses 才杀得动。
+            handler.postDelayed({
+                DuoNotificationListener.killApp(pkg)
+                android.util.Log.i("IslandDbg", "长按胶囊：补刀杀进程 $pkg")
+            }, 600L)
+        }
+        // 关掉当前胶囊：内容清空 + 按住这个包名，防止会话还没回收时胶囊又冒出来
+        IslandTriggers.dismissCurrent(pkg)
+        android.util.Log.i("IslandDbg", "长按胶囊：已关闭当前胶囊并停止 $pkg")
     }
 
     /** 重置「10 秒自动消失」的计时（用户碰了胶囊、或内容刚更新） */

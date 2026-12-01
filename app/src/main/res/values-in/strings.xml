@@ -566,7 +566,7 @@
     <string name="island_gesture_swipe">Geser untuk ganti lagu</string>
     <string name="island_gesture_swipe_desc">Geser ke kiri untuk lagu sebelumnya, ke kanan untuk lagu berikutnya</string>
     <string name="island_gesture_long_press">Tekan lama untuk menutup</string>
-    <string name="island_gesture_long_press_desc">Tekan lama kapsul untuk mematikannya dan menghentikan aplikasi musik</string>
+    <string name="island_gesture_long_press_desc">Tekan lama kapsul untuk menutupnya dan menghentikan aplikasi musik</string>
     <string name="island_look_title">Tampilan</string>
     <string name="island_side_pad">Jarak sisi kartu</string>
     <string name="island_side_pad_desc">Simetris kiri dan kanan; perangkat berlubang kamera menggeser konten melewati kamera</string>
