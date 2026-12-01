@@ -656,7 +656,10 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier) {
             )
         }
         if (DuoState.showStatusTime && DuoState.showStatusBadge) {
-            Spacer(Modifier.height((6 * scale).dp))
+            // 时间与三合一徽标的间距：2dp（原来是 6dp）。
+            // 徽标整个圆形是画在 50×50 的方框里的，方框上半部分本身就有留白，
+            // 6dp 间距叠上去，看起来时间下面空一截、徽标整个挂在下面。
+            Spacer(Modifier.height((2 * scale).dp))
         }
         if (DuoState.showStatusBadge) {
         Canvas(Modifier.size(iconSize)) {

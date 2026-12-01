@@ -433,7 +433,7 @@ object DuoState {
         val scale = statusScale.coerceIn(0.55f, 1.8f)
         val timeH = 18f * 1.35f * scale
         val badgeH = 50f * scale
-        val gap = if (showStatusTime && showStatusBadge) 6f * scale else 0f
+        val gap = if (showStatusTime && showStatusBadge) 2f * scale else 0f
         val h = (if (showStatusTime) timeH else 0f) + gap + (if (showStatusBadge) badgeH else 0f)
         return h
     }
