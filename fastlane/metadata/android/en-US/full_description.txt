@@ -1,4 +1,4 @@
-DuoLauncher is a complete home screen launcher (android.intent.category.HOME) written in Kotlin with Jetpack Compose. It was hand-tuned for the Unihertz Titan 2 Elite - a near-square 1080x1200 display with a physical keyboard - and runs on Android 9+ devices.
+DuoLauncher is a complete home screen launcher (android.intent.category.HOME) written in Kotlin with Jetpack Compose. It was hand-tuned for Unihertz Titan 2 / Elite and other full-keyboard phones - a near-square display with a physical keyboard - and runs on Android 9+ devices.
 
 This is not a theme or an icon pack: you can set it as your default home app.
 
@@ -17,7 +17,7 @@ FEATURES
 * Gestures: split-area down-swipe for notifications / quick settings, double-tap to sleep
 * Third-party icon packs, per-app icon overrides, hidden apps, manual categories
 * Home screen widgets
-* UI in Simplified Chinese, English and Japanese; follows the device language by default, with a manual override in Settings
+* UI in Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish and Bahasa Indonesia; follows the device language by default, with a manual override in Settings
 * In-place updates: when a new release is found, download and install it directly, with progress, cancel and a user-confirmed install
 * Opt-out anonymous usage statistics: asked once on first launch, can be disabled at any time (deleting the local ID), endpoint can point at your own server
 

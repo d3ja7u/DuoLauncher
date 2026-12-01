@@ -1,1 +1,1 @@
-iOS-style glass launcher made for square-screen Android phones
+iOS-style glass launcher for Titan 2 / Elite and other full-keyboard phones
