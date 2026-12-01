@@ -557,4 +557,9 @@
     <string name="island_side_pad_desc">Simétrico a izquierda y derecha; en los dispositivos con hueco el contenido se desplaza para dejar paso a la cámara</string>
     <string name="island_card_radius">Radio de las esquinas de la tarjeta</string>
     <string name="island_card_radius_auto">Igual que la pantalla</string>
+    <string name="island_perm_title">Activar la cápsula de música</string>
+    <string name="island_perm_desc">La cápsula de música necesita estos dos permisos para aparecer automáticamente. Toca una opción para activarla y vuelve a esta página.</string>
+    <string name="island_perm_acc">Servicio de accesibilidad · Muestra la cápsula en pantalla</string>
+    <string name="island_perm_notif">Acceso a notificaciones · Lee la canción y controla la reproducción</string>
+    <string name="island_perm_done">Permisos activados. La cápsula aparecerá cuando suene música.</string>
 </resources>

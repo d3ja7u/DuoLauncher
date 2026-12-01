@@ -557,4 +557,9 @@
     <string name="island_side_pad_desc">Simetris kiri dan kanan; perangkat berlubang kamera menggeser konten melewati kamera</string>
     <string name="island_card_radius">Radius sudut kartu</string>
     <string name="island_card_radius_auto">Ikuti layar</string>
+    <string name="island_perm_title">Aktifkan kapsul musik</string>
+    <string name="island_perm_desc">Kapsul musik memerlukan dua izin ini agar muncul otomatis. Ketuk salah satu untuk mengaktifkannya, lalu kembali ke halaman ini.</string>
+    <string name="island_perm_acc">Layanan aksesibilitas · Menampilkan kapsul di layar</string>
+    <string name="island_perm_notif">Akses notifikasi · Membaca lagu dan mengontrol pemutaran</string>
+    <string name="island_perm_done">Semua izin aktif. Kapsul akan muncul saat musik diputar.</string>
 </resources>

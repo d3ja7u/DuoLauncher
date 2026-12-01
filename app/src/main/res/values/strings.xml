@@ -567,4 +567,9 @@
     <string name="island_side_pad_desc">Symmetric left and right; punch-hole devices shift content past the camera</string>
     <string name="island_card_radius">Card corner radius</string>
     <string name="island_card_radius_auto">Match screen</string>
+    <string name="island_perm_title">Enable music capsule</string>
+    <string name="island_perm_desc">The music capsule needs two permissions to show automatically. Tap an item below to turn it on, then come back here.</string>
+    <string name="island_perm_acc">Accessibility service - draws the capsule on screen</string>
+    <string name="island_perm_notif">Notification access - reads the song and controls playback</string>
+    <string name="island_perm_done">All set. The capsule will show when music plays.</string>
 </resources>

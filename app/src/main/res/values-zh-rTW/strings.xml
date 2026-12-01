@@ -567,4 +567,9 @@
     <string name="island_side_pad_desc">左右對稱；有挖孔時會自動讓開左側前攝</string>
     <string name="island_card_radius">彈窗圓角</string>
     <string name="island_card_radius_auto">跟隨螢幕</string>
+    <string name="island_perm_title">開啟音樂膠囊</string>
+    <string name="island_perm_desc">音樂膠囊需要下面兩項權限才能自動顯示。點按任一項目去開啟，開啟後返回本頁即可。</string>
+    <string name="island_perm_acc">無障礙服務 · 在畫面上顯示膠囊</string>
+    <string name="island_perm_notif">通知使用權 · 讀取歌名與控制播放</string>
+    <string name="island_perm_done">權限都開好了，有音樂播放時膠囊會自動顯示。</string>
 </resources>

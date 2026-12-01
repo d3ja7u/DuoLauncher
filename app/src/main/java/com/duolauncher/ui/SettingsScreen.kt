@@ -353,6 +353,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     BackHandler(enabled = group != null) { group = null }
     /** 「重置所有设置」的二次确认弹窗 */
     var askReset by remember { mutableStateOf(false) }
+    // 打开音乐胶囊开关时若缺无障碍 / 通知使用权，弹窗引导逐项去系统授权页
+    var islandPermMissing by remember { mutableStateOf(emptyList<String>()) }
 
     // 电话权限状态：从系统权限页返回时的刷新挂在下面已有的 onResume 观察者上
     var phoneGranted by remember { mutableStateOf(phonePermissionGranted(ctx)) }
@@ -661,6 +663,15 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             DuoState.save()
                             com.duolauncher.overlay.IslandOverlay.refresh()
                             com.duolauncher.overlay.IslandTriggers.recompute()
+                            // 开着却没授权：胶囊挂不上 / 拿不到歌名，直接把缺的权限列出来引导去开。
+                            // 关掉开关时不用提示；权限状态在 ON_RESUME 里会从系统读回。
+                            if (it) {
+                                val missing = mutableListOf<String>().apply {
+                                    if (!ScreenOff.isEnabled(ctx)) add("accessibility")
+                                    if (!DuoNotificationListener.hasAccess(ctx)) add("notification")
+                                }
+                                islandPermMissing = missing
+                            }
                         }
                         // 真实窗口状态：不显示时先看这一行，能直接分清「没挂窗」还是「没内容」
                         var isleStat by remember { mutableStateOf("") }
@@ -1517,6 +1528,41 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         ) { askReset = true }
                     }
                 }
+            }
+        }
+    }
+
+    // 缺权限时逐项引导：列表按实时授权状态过滤，从系统页返回后已授权项会自己消失
+    if (islandPermMissing.isNotEmpty()) {
+        val accStillMissing = "accessibility" in islandPermMissing && !accEnabled
+        val notifStillMissing = "notification" in islandPermMissing && !badgeAccess
+        DuoDialog(Lang.s(R.string.island_perm_title), dark, opaque = true,
+            onDismiss = { islandPermMissing = emptyList() }) {
+            Text(
+                Lang.s(R.string.island_perm_desc),
+                fontSize = 13.sp, color = glassSubTextColor(dark)
+            )
+            Spacer(Modifier.height(12.dp))
+            if (accStillMissing) {
+                MenuRow(Icons.Filled.Settings, Lang.s(R.string.island_perm_acc), dark = dark) {
+                    ScreenOff.openServiceSettings(ctx)
+                }
+            }
+            if (notifStillMissing) {
+                MenuRow(Icons.Filled.Notifications, Lang.s(R.string.island_perm_notif), dark = dark) {
+                    DuoNotificationListener.openSettings(ctx)
+                }
+            }
+            if (!accStillMissing && !notifStillMissing) {
+                Text(
+                    Lang.s(R.string.island_perm_done),
+                    fontSize = 13.sp, color = glassSubTextColor(dark),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            MenuRow(Icons.Filled.Check, Lang.s(R.string.done), dark = dark) {
+                islandPermMissing = emptyList()
             }
         }
     }

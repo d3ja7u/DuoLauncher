@@ -557,4 +557,9 @@
     <string name="island_side_pad_desc">좌우 대칭입니다. 구멍이 있는 기기에서는 카메라를 피해 내용이 이동합니다</string>
     <string name="island_card_radius">카드 모서리 둥글기</string>
     <string name="island_card_radius_auto">화면과 동일</string>
+    <string name="island_perm_title">음악 캡슐 켜기</string>
+    <string name="island_perm_desc">음악 캡슐이 자동으로 표시되려면 아래 두 가지 권한이 필요합니다. 항목을 눌러 켠 후 이 화면으로 돌아오세요.</string>
+    <string name="island_perm_acc">접근성 서비스 · 화면에 캡슐 표시</string>
+    <string name="island_perm_notif">알림 접근 권한 · 곡 정보 읽기 및 재생 제어</string>
+    <string name="island_perm_done">권한이 모두 켜졌습니다. 음악이 재생되면 캡슐이 표시됩니다.</string>
 </resources>

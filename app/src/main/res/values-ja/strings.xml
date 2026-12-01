@@ -567,4 +567,9 @@
     <string name="island_side_pad_desc">左右対称。パンチホール機では左側のカメラを避けます</string>
     <string name="island_card_radius">カードの角丸</string>
     <string name="island_card_radius_auto">画面に合わせる</string>
+    <string name="island_perm_title">音楽カプセルを有効にする</string>
+    <string name="island_perm_desc">音楽カプセルを自動表示するには、次の2つの権限が必要です。項目をタップして有効にし、この画面に戻ってください。</string>
+    <string name="island_perm_acc">ユーザー補助サービス · 画面にカプセルを表示</string>
+    <string name="island_perm_notif">通知へのアクセス · 曲名の読み取りと再生制御</string>
+    <string name="island_perm_done">権限がすべて有効です。音楽を再生するとカプセルが表示されます。</string>
 </resources>
