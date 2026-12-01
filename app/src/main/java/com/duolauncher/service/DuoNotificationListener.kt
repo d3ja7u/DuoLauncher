@@ -281,6 +281,41 @@ class DuoNotificationListener : NotificationListenerService() {
     private fun refreshCurrent() = handleMedia(lastControllers)
 
     /**
+     * 只读查询：当前这个会话是不是又开始播了。
+     *
+     * **只读**，不碰 [DuoState.nowPlaying]，也不走 [handleMedia]。
+     * 长按收起胶囊之后的快探测靠它判断「用户是不是恢复播放了」——
+     * 走完整重算有副作用：暂停状态下 [handleMedia] 会按「暂停 8 秒收起」那条路
+     * 把 nowPlaying 清空，压制就永远解不开了。
+     *
+     * 判据跟 [handleMedia] 里一致：能报 playbackState 的看 state，
+     * 报不出来的（网易云这类）看系统里有没有音频真的在输出。
+     */
+    fun isResumedPlaying(): Boolean {
+        val cur = activeController ?: return false
+        val st = runCatching { cur.playbackState?.state }.getOrNull()
+        return when (st) {
+            PlaybackState.STATE_PAUSED,
+            PlaybackState.STATE_STOPPED,
+            PlaybackState.STATE_NONE,
+            PlaybackState.STATE_ERROR -> false
+            null -> isMusicAudiblyPlaying()
+            else -> true
+        }
+    }
+
+    /**
+     * 立刻重算一次媒体状态（外部调用）。
+     *
+     * 长按胶囊收起之后，网易云这类 App 恢复播放时**不发任何回调**，
+     * 只能靠主动重算才发现「又开始播了」。这个入口就是给那用的。
+     */
+    fun refreshMediaNow() {
+        val cur = activeController ?: return
+        runCatching { handleMedia(listOf(cur)) }
+    }
+
+    /**
      * 这首还需不需要再取一次封面。
      *
      * - 还没有封面 / 缓存里放的是上一首：每首最多补 [ART_RETRY_LIMIT] 次；
@@ -689,6 +724,25 @@ class DuoNotificationListener : NotificationListenerService() {
         var instance: DuoNotificationListener? = null
             private set
 
+        /**
+         * 立刻重算一次媒体状态（静态入口）。
+         *
+         * 长按胶囊收起之后，网易云这类 App 恢复播放时**不发任何回调**，
+         * 只能靠主动重算才发现「又开始播了」。这个入口就是给那用的。
+         */
+        fun refreshNow() {
+            instance?.refreshMediaNow()
+        }
+
+        /**
+         * 只读查询：当前这个会话是不是又开始播了（静态入口）。
+         *
+         * **只读**，不碰 `DuoState.nowPlaying`，也不走完整的媒体重算。
+         * 长按收起胶囊之后的快探测靠它判断「用户是不是恢复播放了」——
+         * 走完整重算有副作用：暂停状态下会把 nowPlaying 清空，压制就永远解不开了。
+         */
+        fun isResumedPlaying(): Boolean = instance?.isResumedPlaying() == true
+
         /** 服务没连上时用户点开过的应用，等绑定后补清角标 */
         private val pendingDismiss = Collections.synchronizedSet(LinkedHashSet<String>())
 
@@ -802,63 +856,28 @@ class DuoNotificationListener : NotificationListenerService() {
         }
 
         /**
-         * 彻底停止当前播放（长按胶囊时用）。
+         * 暂停当前播放（长按胶囊时用）。
          *
-         * 顺序讲究：
-         * 1. 先找这个播放器自己挂在媒体通知上的「停止 / 退出」按钮，**优先点它**。
-         *    不少播放器只有收到自己那个按钮，才会拆掉媒体前台服务（`stopForeground`）——
-         *    服务不拆，进程就一直挂在「前台服务」这一档，系统根本不让杀（见 [killApp]）。
-         *    走标准的 `transportControls.stop()` 的话，很多播放器只把它当成暂停，服务照旧留着。
-         * 2. 没有那个按钮（或者点了没反应），再走标准路线：先 `stop()` 再 `pause()`。
-         *    不少播放器只认 pause，stop 才是「这一段放完了、别再接着放」的语义。
+         * **只暂停**，什么都不多做：不停播、不撤通知、不杀进程。
          *
-         * @param pkg 正在播歌的 App 包名：用来在它的通知里找「停止」按钮；null 表示不找。
+         * 之前长按走的是「彻底关闭那个 App」，但平台根本不给第三方这个能力——
+         * 放歌 App 挂着媒体前台服务，`killBackgroundProcesses` 对它无效，
+         * 撤通知也只是「请求」App 自己撤，网易云压根不理。
+         * 折腾一圈下来 App 还活着，倒把胶囊弄没了。现在长按只做能做成的事：
+         * 暂停 + 收起胶囊；用户想彻底关掉那个 App，自己从通知中心或多任务里关。
+         *
+         * @param pkg 正在播歌的 App 包名（只用于日志）
          */
-        fun stopPlayback(pkg: String? = null) {
-            var stoppedByButton = false
-            if (!pkg.isNullOrBlank()) {
-                val btn = mediaStopAction(pkg)
-                if (btn != null) {
-                    runCatching { btn.second() }
-                    stoppedByButton = true
-                    android.util.Log.i("IslandDbg", "已点播放器自己的「${btn.first}」按钮")
-                }
-            }
+        fun pausePlayback(pkg: String? = null) {
             val c = instance?.activeController
             if (c != null) {
-                runCatching {
-                    try {
-                        c.transportControls.stop()
-                    } catch (_: Throwable) {
-                        // 老系统 / 播放器不支持 stop，退回暂停
-                    }
-                    c.transportControls.pause()
-                }
+                runCatching { c.transportControls.pause() }
+            } else {
+                android.util.Log.i("IslandDbg", "没有可用的播放控制，暂停未能生效 $pkg")
+                return
             }
             // 本地状态先翻过来，胶囊不必等系统回调
             DuoState.nowPlaying?.let { DuoState.nowPlaying = it.copy(playing = false) }
-            if (!stoppedByButton && c == null) {
-                android.util.Log.i("IslandDbg", "没有可用的播放控制，播放未能停止")
-            }
-        }
-
-        /**
-         * 结束某个 App 的进程（长按胶囊时用）。
-         *
-         * 只杀后台进程：前台应用系统不让杀，而放音乐的应用多半已经在后台了。
-         * 需要 `KILL_BACKGROUND_PROCESSES`（普通权限，装上就有）。
-         *
-         * ⚠️ 有个平台限制要知道：进程里只要还挂着**前台服务**（播放器放歌时都会挂一个
-         * 媒体前台服务），它的优先级就比「后台进程」高，`killBackgroundProcesses` 对它无效。
-         * 所以能做的只有：先把播放停掉 → 等播放器自己拆掉服务 → 再杀。
-         * 拆不掉的话（有些播放器就是一直挂着），进程会留在后台，但**音乐确实停了**。
-         */
-        fun killApp(pkg: String) {
-            if (pkg.isBlank()) return
-            runCatching {
-                val am = instance?.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
-                am?.killBackgroundProcesses(pkg)
-            }
         }
 
         fun seekTo(ms: Long) {
@@ -894,43 +913,7 @@ class DuoNotificationListener : NotificationListenerService() {
         }
 
         /**
-         * 在**媒体通知**（category=transport）里找「停止播放」按钮。
-         *
-         * 为什么限定媒体通知：这个 App 可能还挂着别的通知（下载、登录提示……），
-         * 那些通知里也有带「停止」「结束」字样的按钮（比如「停止下载」），
-         * 一不留神就点错。媒体通知才是放歌那条，按钮语义才对得上。
-         *
-         * 找到就点它——不少播放器只有收到自己那个按钮，才会拆掉媒体前台服务，
-         * 服务不拆，进程就一直挂在「前台服务」那一档，系统不让杀（见 [killApp]）。
-         */
-        fun mediaStopAction(pkg: String): Pair<String, () -> Unit>? {
-            val svc = instance ?: return null
-            val list = runCatching { svc.activeNotifications }.getOrNull().orEmpty()
-            for (sbn in list) {
-                if (sbn.packageName != pkg) continue
-                val n = sbn.notification ?: continue
-                if (n.category != android.app.Notification.CATEGORY_TRANSPORT) continue
-                val acts = runCatching { n.actions }.getOrNull() ?: continue
-                for (a in acts) {
-                    val title = runCatching { a.title?.toString()?.trim() }.getOrNull().orEmpty()
-                    if (title.isEmpty()) continue
-                    val isStop = title.contains("停止") ||
-                        title.contains("退出播放") ||
-                        title.equals("stop", ignoreCase = true) ||
-                        title.contains("stop playback", ignoreCase = true)
-                    if (!isStop) continue
-                    val pi = runCatching { a.actionIntent }.getOrNull() ?: continue
-                    return title to { runCatching { pi.send() } }
-                }
-            }
-            return null
-        }
-
-        /**
-         * 请求把某个 App 的媒体通知从通知中心收走（长按胶囊时用）。
-         *
-         * 为什么必须收：进程停不掉的时候，通知中心那条「正在播放」最显眼——
-         * 杵在那儿看着就像这个 App 还在干活，用户会觉得「根本没关掉」。
+         * 请求把某个 App 的媒体通知从通知中心收走（调试用）。
          *
          * ⚠️ 这条路只能「**请求**」目标 App 自己取消（`cancelNotification` 发的是
          * `ACTION_NOTIFICATION_CANCELED`，App 理不理随它）。实测网易云压根不理，
@@ -967,27 +950,6 @@ class DuoNotificationListener : NotificationListenerService() {
                 sbn.packageName == pkg &&
                     sbn.notification?.category == android.app.Notification.CATEGORY_TRANSPORT
             }
-        }
-
-        /**
-         * 打开系统里这个 App 的「应用信息」页。
-         *
-         * 这是**唯一**能真正把「带前台服务的音乐 App」彻底关掉的地方：
-         * 那个页面底部的「强行停止」走的是系统权限（`FORCE_STOP_PACKAGES`），
-         * 连它挂着的前台服务一起拆掉，进程立刻就没了。
-         *
-         * 第三方 App 自己做不到这件事 —— `killBackgroundProcesses` 对带前台服务的
-         * 进程无效，`forceStopPackage` 也要系统签名权限。
-         */
-        fun openAppDetails(pkg: String): Boolean {
-            val svc = instance ?: return false
-            return runCatching {
-                val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                    .setData(Uri.fromParts("package", pkg, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                svc.startActivity(i)
-                true
-            }.getOrDefault(false)
         }
 
         /**

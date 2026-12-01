@@ -11,7 +11,7 @@
 **新增**
 - 灵动胶囊支持低电量提醒、充电与耳机状态提示。
 - 音乐播放时显示歌名、封面与声波频谱，展开卡片可直接控制播放。
-- 音乐胶囊支持左右滑动切歌、长按关闭。
+- 音乐胶囊支持左右滑动切歌、长按暂停收起。
 - 暂停播放 5 秒后胶囊自动消失。
 - 新增繁体中文、韩语、西班牙语、印尼语界面。
 
@@ -27,7 +27,7 @@
 **New**
 - The Dynamic Capsule can now report low battery, charging and headphone status.
 - While music is playing it shows the title, artwork and a sound spectrum, and the expanded card controls playback directly.
-- Swipe the music capsule to change tracks, or long-press to dismiss it.
+- Swipe the music capsule to change tracks, or long-press to pause playback and hide it.
 - The capsule hides itself 5 seconds after playback pauses.
 - Traditional Chinese, Korean, Spanish and Indonesian are now supported.
 

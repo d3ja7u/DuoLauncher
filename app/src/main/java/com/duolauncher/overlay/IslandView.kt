@@ -152,7 +152,7 @@ class IslandView(c: Context) : View(c) {
     var onSeek: ((Float) -> Unit)? = null
     /** 在胶囊上左右滑动：true = 右滑（下一曲），false = 左滑（上一曲） */
     var onSwipe: ((Boolean) -> Unit)? = null
-    /** 长按胶囊：彻底关闭音乐胶囊并停止播放 */
+    /** 长按胶囊：暂停播放并收起胶囊（恢复播放后胶囊会再次显示） */
     var onLongPress: (() -> Unit)? = null
     /** 用户碰了胶囊一下（用来按当前播放态重新对表「暂停 5 秒后收起」的计时） */
     var onInteract: (() -> Unit)? = null
@@ -1546,7 +1546,7 @@ class IslandView(c: Context) : View(c) {
             gestureConsumed = false
         }
         if (!gestureInCard) {
-            // 收起态：胶囊上的一套手势（点开、双击暂停、左右滑动切歌、长按关闭）
+            // 收起态：胶囊上的一套手势（点开、左右滑动切歌、长按暂停收起）
             when (action) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.x

@@ -263,6 +263,7 @@ object IslandTriggers {
         registered = false
         audioHandler.removeCallbacks(idleRunnable)
         audioHandler.removeCallbacks(fullscreenRunnable)
+        audioHandler.removeCallbacks(dismissWatch)
         // 反注册：服务重连时不留一堆孤儿 receiver（每个都会在主线程跑一遍回调）
         val context = ctx
         if (context != null) {
@@ -334,34 +335,103 @@ object IslandTriggers {
     private var lastMediaSig: String? = null
 
     /**
-     * 被长按「关闭」掉的那次播放：包名。
+     * 被长按「暂停收起」的那次播放：包名。
      *
      * 长按只关**这一次**胶囊，功能总开关不动（下次再放歌胶囊照常出来）。
-     * 但放歌 App 被杀之后，系统的媒体会话不会立刻消失（要等系统回收，
-     * 中间监听服务还会回调几次「还在播」），这段时间胶囊会立刻又冒出来。
-     * 所以这里把那个包名按住，等会话真的没了或者换成别的 App 再解除。
+     *
+     * 按住之后胶囊就消失，直到这个 App **又开始播**才回来——所以这里记的是包名，
+     * 不是时间：「暂停 → 恢复播放 → 胶囊再出来」是这一版长按的全部语义，
+     * 按时间解锁的话，恢复播放后还得等半天胶囊才冒出来，那就跑偏了。
      */
     private var dismissedPkg: String? = null
 
-    /** 按住到什么时候（uptimeMillis）。会话先没了会提前解除。 */
-    private var dismissedUntil = 0L
-
-    /** 长按后最多按住多久（毫秒）。App 没被杀掉的话，到点后胶囊照旧回来。 */
-    private const val DISMISS_HOLD_MS = 15_000L
+    /** 长按的那一刻（uptimeMillis）。用来保证压制至少维持这么久。 */
+    private var dismissedAt = 0L
 
     /**
-     * 长按胶囊：关掉**当前这个**胶囊，并停掉正在放歌的那个 App。
+     * 压制的最短持续时间（毫秒）。
+     *
+     * 为什么要有这个下限：长按只是**请求**播放器暂停，指令下发到真正停下来有个
+     * 延迟（几十到几百毫秒）。这段窗口里播放器可能还报着 playing=true，
+     * 那会儿要是就认定「用户恢复播放了」，胶囊会在长按后立刻自己冒出来。
+     *
+     * 过了这个窗口还报 playing=true，才是真的恢复播放了。
+     *
+     * 顺带覆盖另一种情况：播放器压根不接受 pause（还在一直播）——
+     * 那时候胶囊会回来，这是对的：「有播放的话就该显示」。
+     */
+    private const val DISMISS_MIN_HOLD_MS = 2_000L
+
+    /**
+     * 长按收起胶囊后的「恢复播放」快探测。
+     *
+     * 为什么要专门加这个：网易云这类 App **不报 playbackState**，恢复播放时也不会
+     * 触发任何媒体回调（播放态是从系统音频输出反推的），只有 10 秒一次的看门狗
+     * 才发现得了。那用户��音乐 App 里点了播放，胶囊得过好几秒才冒出来，
+     * 看着就像「没反应」。
+     *
+     * 所以在「被长按收起」这个状态存在期间，单独跑一个 2 秒的快探测：
+     * 让监听器重算一次媒体状态，检测到又开始播就解除压制。
+     *
+     * 电量开销可控：这个快探测**只在压制期间存在**，压制一解除立刻停；
+     * 而且最多跑 [DISMISS_WATCH_LIMIT_MS]，之后就交给 10 秒的看门狗兜底
+     * （用户长按完就再也没恢复播放的情况，不该一直快探测下去）。
+     */
+    private val dismissWatch = object : Runnable {
+        override fun run() {
+            if (dismissedPkg == null) return
+            if (android.os.SystemClock.uptimeMillis() - dismissWatchStart >= DISMISS_WATCH_LIMIT_MS) {
+                android.util.Log.i("IslandTriggers", "快探测超时，转交看门狗")
+                return
+            }
+            // 先做**只读**探测：它又不碰 nowPlaying，暂停状态下也不会把内容清掉
+            if (DuoNotificationListener.isResumedPlaying()) {
+                android.util.Log.i("IslandTriggers", "快探测：检测到恢复播放")
+                // 确认恢复播放了，再走一次完整重算把内容重新发布出来
+                // （只读探测只能回答「在不在播」，重建内容还得靠完整重算）
+                DuoNotificationListener.refreshNow()
+                recompute()
+                return
+            }
+            recompute()
+            audioHandler.postDelayed(this, DISMISS_WATCH_MS)
+        }
+    }
+
+    /** 快探测最多跑多久（毫秒） */
+    private const val DISMISS_WATCH_LIMIT_MS = 90_000L
+
+    /** 快探测间隔（毫秒） */
+    private const val DISMISS_WATCH_MS = 2_000L
+
+    /** 快探测开始的时间点 */
+    private var dismissWatchStart = 0L
+
+    /**
+     * 长按胶囊：暂停播放，并把胶囊收起来。
+     *
+     * 之后这个 App 恢复播放了胶囊会再出来（解除压制在 [recompute] 里做）。
      *
      * 注意这里**不动** [DuoState.islandEnabled]——那是功能总开关，
-     * 长按只管这一次；下次再放歌，胶囊还会出来。
+     * 长按只管这一次。
      */
-    fun dismissCurrent(pkg: String?) {
-        dismissedPkg = pkg
-        dismissedUntil = android.os.SystemClock.uptimeMillis() + DISMISS_HOLD_MS
-        android.util.Log.i("IslandTriggers", "长按关闭当前胶囊：按住 $pkg")
-        // 内容先清掉：胶囊立刻消失，不用等会话回收
+    fun dismissUntilPlaying(pkg: String?) {
+        // 内容先清掉：胶囊立刻消失，不用等媒体会话回调
+        // （哪怕包名取不到也要收起——用户按了就得有反应）
         IslandState.publish(null)
+        if (pkg.isNullOrBlank()) {
+            android.util.Log.i("IslandTriggers", "长按收起胶囊：取不到包名，只收起不压制")
+            recompute()
+            return
+        }
+        dismissedPkg = pkg
+        dismissedAt = android.os.SystemClock.uptimeMillis()
+        android.util.Log.i("IslandTriggers", "长按收起胶囊：记住 $pkg，等它恢复播放再显示")
         recompute()
+        // 快探测：网易云这类不报状态的 App，恢复播放只能靠它及时发现
+        dismissWatchStart = android.os.SystemClock.uptimeMillis()
+        audioHandler.removeCallbacks(dismissWatch)
+        audioHandler.postDelayed(dismissWatch, DISMISS_WATCH_MS)
     }
 
     /** 任何状态变化都汇到这里，按优先级挑一条 */
@@ -379,21 +449,40 @@ object IslandTriggers {
         // 唯一的内容：音乐真的在播才上岛，其余情况胶囊整体消失
         val np = DuoState.nowPlaying
 
-        // 被长按关掉的那次播放：放歌 App 被杀之后，系统媒体会话不会立刻消失
-        // （要等系统回收，中间还会回调几次「还在播」），这段时间胶囊会立刻又冒出来。
-        // 这里按住那个包名：同一个 App 的内容一律不显示，
-        // 直到会话真的没了（可以立刻恢复）、换成别的 App 在播，或者按住时限到了。
+        // 被长按收起的那次播放：这个 App 恢复播放之前，胶囊不回来。
+        //
+        // 解除条件：**它又开始播了**（用户自己又按了播放）。
+        // 换成别的 App 在播不算——那时候新胶囊该正常出来。
+        // 会话整个没了也不解除：等它下次再播，一样会回来。
         var suppressed = false
-        if (dismissedPkg != null) {
-            val expired = android.os.SystemClock.uptimeMillis() >= dismissedUntil
-            val gone = np == null
-            val otherApp = np != null && np.packageName != dismissedPkg
-            if (expired || gone || otherApp) {
+        dismissedPkg?.let { dp ->
+            val npPkg = np?.packageName
+            val otherApp = npPkg != null && npPkg != dp
+            // 压制还没到最短时长：这段时间里「还在播」只是暂停指令还没落地，
+            // 不能当成「用户恢复了播放」
+            val holdExpired = android.os.SystemClock.uptimeMillis() - dismissedAt >= DISMISS_MIN_HOLD_MS
+            if (otherApp) {
+                // 换成别的 App 在播 → 解除压制，新胶囊正常出来
                 dismissedPkg = null
+                android.util.Log.i("IslandTriggers", "换 App 在播 → 解除压制")
+            } else if (holdExpired && npPkg == dp && np.playing == true) {
+                // 它自己又开始播了 → 解除压制，胶囊回来
+                dismissedPkg = null
+                android.util.Log.i("IslandTriggers", "恢复播放 → 解除压制，胶囊回来")
+            } else if (npPkg == dp && np.playing != true) {
+                // 同一个 App，暂停中 → 继续压着
+                suppressed = true
+            } else if (holdExpired && DuoNotificationListener.isResumedPlaying()) {
+                // nowPlaying 已经没了（会话被回收 / 内容被清空），但只读探测发现它又开始播了
+                dismissedPkg = null
+                android.util.Log.i("IslandTriggers", "只读探测：恢复播放 → 解除压制")
             } else {
+                // 还没恢复播放（暂停中，或者会话暂时没了）→ 继续压着
                 suppressed = true
             }
         }
+        // 压制解除了，快探测就没用了 → 停掉，别白跑
+        if (dismissedPkg == null) audioHandler.removeCallbacks(dismissWatch)
 
         val content: IslandState.Content? = if (np != null && !suppressed) {
             IslandState.Content(

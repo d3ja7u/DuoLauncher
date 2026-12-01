@@ -560,9 +560,8 @@
     <string name="island_gesture_title">音乐胶囊手势</string>
     <string name="island_gesture_swipe">滑动切歌</string>
     <string name="island_gesture_swipe_desc">左滑上一曲，右滑下一曲</string>
-    <string name="island_gesture_long_press">长按关闭</string>
-    <string name="island_gesture_long_press_desc">长按胶囊，关闭当前胶囊并停止播放；播放应用可能仍在后台运行</string>
-    <string name="island_app_still_running">音乐应用仍在后台运行，点「强行停止」可彻底关闭</string>
+    <string name="island_gesture_long_press">长按暂停</string>
+    <string name="island_gesture_long_press_desc">长按胶囊，暂停播放并收起胶囊；恢复播放后胶囊会再次显示</string>
     <string name="island_look_title">外观</string>
     <string name="island_side_pad">弹窗左右留白</string>
     <string name="island_side_pad_desc">左右对称；有挖孔时会自动让开左侧前摄</string>

@@ -560,9 +560,8 @@
     <string name="island_gesture_title">音楽カプセルの手势</string>
     <string name="island_gesture_swipe">スワイプで曲を変更</string>
     <string name="island_gesture_swipe_desc">左スワイプで前の曲、右スワイプで次の曲</string>
-    <string name="island_gesture_long_press">長押しで閉じる</string>
-    <string name="island_gesture_long_press_desc">カプセルを長押しすると現在のカプセルを閉じ再生を停止します。音楽アプリはバックグラウンドに残る場合があります</string>
-    <string name="island_app_still_running">音楽アプリが実行中です。「強制停止」で完全に終了してください。</string>
+    <string name="island_gesture_long_press">長押しで一時停止</string>
+    <string name="island_gesture_long_press_desc">カプセルを長押しすると再生を一時停止して非表示にします。再生を再開するとカプセルが戻ります</string>
     <string name="island_look_title">外観</string>
     <string name="island_side_pad">カード左右余白</string>
     <string name="island_side_pad_desc">左右対称。パンチホール機では左側のカメラを避けます</string>

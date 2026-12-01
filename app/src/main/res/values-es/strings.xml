@@ -550,9 +550,8 @@
     <string name="island_gesture_title">Gestos de la cápsula de música</string>
     <string name="island_gesture_swipe">Desliza para cambiar de canción</string>
     <string name="island_gesture_swipe_desc">Desliza a la izquierda para la canción anterior y a la derecha para la siguiente</string>
-    <string name="island_gesture_long_press">Mantén pulsado para cerrar</string>
-    <string name="island_gesture_long_press_desc">Mantén pulsada la cápsula para cerrarla y detener la reproducción; la aplicación de música puede quedar en segundo plano</string>
-    <string name="island_app_still_running">La app de música sigue en marcha. Toca Forzar detenimiento para cerrarla del todo.</string>
+    <string name="island_gesture_long_press">Mantén pulsado para pausar</string>
+    <string name="island_gesture_long_press_desc">Mantén pulsada la cápsula para pausar la reproducción y ocultarla; la cápsula reaparece al reanudar</string>
     <string name="island_look_title">Apariencia</string>
     <string name="island_side_pad">Margen lateral de la tarjeta</string>
     <string name="island_side_pad_desc">Simétrico a izquierda y derecha; en los dispositivos con hueco el contenido se desplaza para dejar paso a la cámara</string>

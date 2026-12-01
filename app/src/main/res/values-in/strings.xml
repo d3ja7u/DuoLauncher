@@ -550,9 +550,8 @@
     <string name="island_gesture_title">Gestur Kapsul Musik</string>
     <string name="island_gesture_swipe">Geser untuk ganti lagu</string>
     <string name="island_gesture_swipe_desc">Geser ke kiri untuk lagu sebelumnya, ke kanan untuk lagu berikutnya</string>
-    <string name="island_gesture_long_press">Tekan lama untuk menutup</string>
-    <string name="island_gesture_long_press_desc">Tekan lama kapsul untuk menutupnya dan menghentikan pemutaran; aplikasi musik mungkin tetap di latar belakang</string>
-    <string name="island_app_still_running">Aplikasi musik masih berjalan. Ketuk Hentikan paksa untuk menutupnya sepenuhnya.</string>
+    <string name="island_gesture_long_press">Tekan lama untuk jeda</string>
+    <string name="island_gesture_long_press_desc">Tekan lama kapsul untuk menjeda pemutaran dan menyembunyikannya; kapsul muncul kembali saat pemutaran dilanjutkan</string>
     <string name="island_look_title">Tampilan</string>
     <string name="island_side_pad">Jarak sisi kartu</string>
     <string name="island_side_pad_desc">Simetris kiri dan kanan; perangkat berlubang kamera menggeser konten melewati kamera</string>
