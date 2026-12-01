@@ -132,7 +132,7 @@ class IslandView(c: Context) : View(c) {
     var onSwipe: ((Boolean) -> Unit)? = null
     /** 长按胶囊：彻底关闭音乐胶囊并停止播放 */
     var onLongPress: (() -> Unit)? = null
-    /** 用户碰了胶囊一下（用来重置「10 秒自动消失」的计时） */
+    /** 用户碰了胶囊一下（用来按当前播放态重新对表「暂停 5 秒后收起」的计时） */
     var onInteract: (() -> Unit)? = null
 
     // ───────────────────────── 画笔与缓存 ─────────────────────────

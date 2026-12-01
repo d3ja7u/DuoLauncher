@@ -119,19 +119,19 @@
     <string name="grp_personal">Personalización</string>
     <string name="grp_usage">Uso</string>
     <string name="grp_home">Pantalla de inicio</string>
-    <string name="grp_home_desc">Cuadrícula, barra de estado y puntos de página, dirección del deslizamiento y bloqueo del diseño, altas y bajas por lotes, biblioteca de apps e insignias</string>
+    <string name="grp_home_desc">Rejilla, barra de estado y puntos de página, orden de páginas y bloqueo del diseño, alta o baja por lotes, biblioteca de aplicaciones y distintivos</string>
     <string name="grp_sidebar">Barra lateral</string>
-    <string name="grp_sidebar_desc">Visibilidad, posición, elementos, cristal y tamaño de los iconos</string>
+    <string name="grp_sidebar_desc">Visibilidad, posición, elementos, tamaño de los iconos y cristal, separación del recorte</string>
     <string name="grp_status">Barra de estado</string>
-    <string name="grp_status_desc">Reloj, batería e insignia de señal, posición y formato</string>
+    <string name="grp_status_desc">Reloj, batería e indicador de señal, posición, formato de 24 horas y tamaño del texto</string>
     <string name="grp_gesture">Gestos</string>
-    <string name="grp_gesture_desc">Doble toque para dormir, deslizamiento hacia abajo para los paneles, deslizamiento hacia la derecha para buscar</string>
+    <string name="grp_gesture_desc">Doble toque para apagar, deslizar abajo para paneles, deslizar a la derecha para buscar y gestos de la cápsula</string>
     <string name="grp_search">Búsqueda</string>
-    <string name="grp_search_desc">Motor de búsqueda, apps recientes, barra de búsqueda y página</string>
+    <string name="grp_search_desc">Motor de búsqueda, recientes, barra de búsqueda, página de búsqueda y contactos</string>
     <string name="grp_look">Apariencia &amp; fondo de pantalla</string>
-    <string name="grp_look_desc">Panel de reproducción, cristal, rotación del fondo y packs de iconos</string>
+    <string name="grp_look_desc">Acceso a notificaciones, cristal, rotación del fondo e iconos</string>
     <string name="grp_system">Actualizaciones &amp; acerca de</string>
-    <string name="grp_system_desc">Comprobar actualizaciones, copia de seguridad y restauración, privacidad, idioma y versión</string>
+    <string name="grp_system_desc">Comprobar actualizaciones, copia y restauración, privacidad, pantalla de inicio predeterminada e idioma</string>
     <string name="reset_all_settings">Restablecer todos los ajustes</string>
     <string name="reset_all_settings_desc">Todos los interruptores, deslizadores y valores del diseño vuelven a sus valores predeterminados; los iconos del inicio, las carpetas y el fondo de pantalla se mantienen</string>
     <string name="reset_all_title">¿Restablecer todos los ajustes?</string>
@@ -284,18 +284,7 @@
     <string name="unhide">Mostrar</string>
     <string name="language">Idioma</string>
     <string name="language_system">Idioma del sistema</string>
-    <string name="language_zh">Chino</string>
-    <string name="language_en">Inglés</string>
-    <string name="language_ja">Japonés</string>
-    <string name="language_ko" translatable="false">Coreano</string>
-    <string name="language_fr" translatable="false">Francés</string>
-    <string name="language_de" translatable="false">Alemán</string>
-    <string name="language_es" translatable="false">Español</string>
-    <string name="language_ru" translatable="false">Ruso</string>
-    <string name="language_pt" translatable="false">Portugués</string>
-    <string name="language_it" translatable="false">Italiano</string>
     <string name="language_desc">Sigue el idioma del dispositivo por defecto, o elige uno manualmente</string>
-    <string name="language_id">Indonesio</string>
     <string name="err_url_scheme">La URL del origen de las actualizaciones debe empezar por http:// o https://</string>
     <string name="err_release_not_found">No se ha encontrado ninguna Release. Comprueba la URL del origen de las actualizaciones.</string>
     <string name="err_no_release">Este repositorio aún no tiene ninguna release</string>
@@ -327,7 +316,7 @@
     <string name="update_published">Publicada el %1$s</string>
     <string name="update_apk">Paquete: %1$s</string>
     <string name="update_apk_size"> (%1$s)</string>
-    <string name="about_subtitle">DuoLauncher %1$s · Hecho para el Titan 2 Elite</string>
+    <string name="about_subtitle">DuoLauncher %1$s · Hecho para el Titan 2 / Elite y otros dispositivos con teclado completo</string>
     <string name="copied_toast">%1$s copiado</string>
     <string name="err_rate_limit">Límite de peticiones alcanzado (HTTP %1$d, quedan %2$s)</string>
     <string name="err_http">El servidor ha devuelto HTTP %1$d</string>
@@ -532,7 +521,7 @@
     <string name="letter_key_sys_clear">Borrar en los ajustes del sistema</string>
     <string name="letter_keys_sys_shadowed">Las teclas marcadas en naranja también están asignadas en los ajustes del sistema, así que la asignación del launcher no tiene efecto</string>
     <string name="grp_island">Cápsula de música</string>
-    <string name="grp_island_desc">Muestra la cápsula arriba mientras se reproduce música</string>
+    <string name="grp_island_desc">Cápsula arriba mientras suena música; tamaño y color ajustables, gestos en la página Gestos</string>
     <string name="island_need_service">La cápsula de música necesita el servicio de accesibilidad para mostrarse: tras una actualización en el lugar, el sistema no se reconecta solo; apaga el servicio y vuelva a encenderlo.</string>
     <string name="island_top">Desplazamiento superior</string>
     <string name="island_width">Ancho de la cápsula</string>
@@ -560,9 +549,7 @@
     <string name="island_show_title_desc">Cuando está desactivado, la cápsula de música solo muestra la portada y el espectro</string>
     <string name="island_gesture_title">Gestos de la cápsula de música</string>
     <string name="island_gesture_double_tap">Doble toque para pausar</string>
-    <string name="island_gesture_double_tap_desc">Toca dos veces la cápsula para pausar la reproducción</string>
-    <string name="island_gesture_auto_hide">Ocultar tras 10 segundos</string>
-    <string name="island_gesture_auto_hide_desc">La cápsula desaparece sola si no la tocas</string>
+    <string name="island_gesture_double_tap_desc">Toca dos veces la cápsula para pausar la reproducción; la cápsula se oculta tras 5 segundos de pausa</string>
     <string name="island_gesture_swipe">Desliza para cambiar de canción</string>
     <string name="island_gesture_swipe_desc">Desliza a la izquierda para la canción anterior y a la derecha para la siguiente</string>
     <string name="island_gesture_long_press">Mantén pulsado para cerrar</string>

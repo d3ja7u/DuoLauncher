@@ -366,13 +366,8 @@ object DuoState {
      */
     var islandGestureDoubleTap by mutableStateOf(true)
     /**
-     * 放着不管 10 秒后胶囊自动消失。
-     *
-     * 消失后切歌、暂停再播都会自动回来（内容变了就重新出现）；
-     * 展开卡片期间不计时，用户正在用就不收。
+     * 在胶囊上左右滑动 = 上一曲 / 下一曲（左滑上一曲，右滑下一曲）
      */
-    var islandGestureAutoHide by mutableStateOf(true)
-    /** 在胶囊上左右滑动 = 上一曲 / 下一曲（左滑上一曲，右滑下一曲） */
     var islandGestureSwipe by mutableStateOf(true)
     /**
      * 长按胶囊 = 彻底关闭音乐胶囊，并停止正在播放的那个 App。
@@ -619,9 +614,8 @@ object DuoState {
             islandTheme = o.optInt("isleTheme", 0).coerceIn(0, 2)
             islandAlpha = o.optDouble("isleAlpha", 1.0).toFloat().coerceIn(0.15f, 1f)
             islandShowTitle = o.optBoolean("isleTitle", false)
-            // 胶囊手势：四项各自独立开关。老存档没这些键 → 用默认值。
+            // 胶囊手势：三项各自独立开关。老存档没这些键 → 用默认值。
             islandGestureDoubleTap = o.optBoolean("isleGtDbl", true)
-            islandGestureAutoHide = o.optBoolean("isleGtHide", true)
             islandGestureSwipe = o.optBoolean("isleGtSwipe", true)
             islandGestureLongPress = o.optBoolean("isleGtLong", false)
             playerPanelPosition = o.optString("npPos", "center").let {
@@ -854,7 +848,6 @@ object DuoState {
             o.put("isleAlpha", islandAlpha.toDouble())
             o.put("isleTitle", islandShowTitle)
             o.put("isleGtDbl", islandGestureDoubleTap)
-            o.put("isleGtHide", islandGestureAutoHide)
             o.put("isleGtSwipe", islandGestureSwipe)
             o.put("isleGtLong", islandGestureLongPress)
             o.put("npPos", playerPanelPosition)
@@ -945,8 +938,10 @@ object DuoState {
         // "isleTrig" 是老版本的多触发项集合，已经并进 "isleOn"，重置时一并清掉
         "isleTrig",
         "isleSide", "isleTheme", "isleAlpha", "isleTitle",
-        // 音乐胶囊的四个手势开关
-        "isleGtDbl", "isleGtHide", "isleGtSwipe", "isleGtLong",
+        // 音乐胶囊的手势开关
+        "isleGtDbl", "isleGtSwipe", "isleGtLong",
+        // "isleGtHide" 是老的「10 秒后自动消失」开关，已并进双击暂停的 5 秒自动收起
+        "isleGtHide",
         "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
         "battNum", "stTime", "stBadge",
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉

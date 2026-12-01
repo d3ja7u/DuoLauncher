@@ -120,19 +120,19 @@
     <string name="grp_usage">Usage</string>
     <!-- Settings submenu: top-level groups -->
     <string name="grp_home">Home screen</string>
-    <string name="grp_home_desc">Grid, status bar and page dots, swipe direction and layout lock, batch add or remove, app library and badges</string>
+    <string name="grp_home_desc">Grid, status bar and page dots, page order and layout lock, batch add or remove, app library and badges</string>
     <string name="grp_sidebar">Sidebar</string>
-    <string name="grp_sidebar_desc">Visibility, position, items, glass and icon size</string>
+    <string name="grp_sidebar_desc">Visibility, position, items, icon size and glass, cutout padding</string>
     <string name="grp_status">Status bar</string>
-    <string name="grp_status_desc">Clock, battery and signal badge, position and format</string>
+    <string name="grp_status_desc">Clock, battery and signal badge, position, 24-hour format and text size</string>
     <string name="grp_gesture">Gestures</string>
-    <string name="grp_gesture_desc">Double-tap to sleep, swipe down for panels, swipe right for search</string>
+    <string name="grp_gesture_desc">Double-tap to sleep, swipe down for panels, swipe right for search and capsule gestures</string>
     <string name="grp_search">Search</string>
-    <string name="grp_search_desc">Search engine, recent apps, search bar and page</string>
+    <string name="grp_search_desc">Search engine, recent apps, search bar, search page and contacts</string>
     <string name="grp_look">Appearance &amp; wallpaper</string>
-    <string name="grp_look_desc">Player panel, glass, wallpaper rotation and icon packs</string>
+    <string name="grp_look_desc">Notification access, glass, wallpaper rotation and icon packs</string>
     <string name="grp_system">Updates &amp; about</string>
-    <string name="grp_system_desc">Update check, backup and restore, privacy, language and version</string>
+    <string name="grp_system_desc">Update check, backup and restore, privacy, default home screen and language</string>
     <!-- Reset all settings -->
     <string name="reset_all_settings">Reset all settings</string>
     <string name="reset_all_settings_desc">Every switch, slider and layout value returns to default; home icons, folders and wallpaper stay</string>
@@ -286,18 +286,7 @@
     <string name="unhide">Unhide</string>
     <string name="language">Language</string>
     <string name="language_system">Follow system</string>
-    <string name="language_zh">简体中文</string>
-    <string name="language_en">English</string>
-    <string name="language_ja">日本語</string>
-    <string name="language_ko" translatable="false">한국어</string>
-    <string name="language_fr" translatable="false">Français</string>
-    <string name="language_de" translatable="false">Deutsch</string>
-    <string name="language_es" translatable="false">Español</string>
-    <string name="language_ru" translatable="false">Русский</string>
-    <string name="language_pt" translatable="false">Português (BR)</string>
-    <string name="language_it" translatable="false">Italiano</string>
     <string name="language_desc">Follows the device language by default, or choose one manually</string>
-    <string name="language_id">Indonesian</string>
     <string name="err_url_scheme">Update source URL must start with http:// or https://</string>
     <string name="err_release_not_found">No Release found. Check the update source URL.</string>
     <string name="err_no_release">This repository has no releases yet</string>
@@ -329,7 +318,7 @@
     <string name="update_published">Published %1$s</string>
     <string name="update_apk">Package: %1$s</string>
     <string name="update_apk_size"> (%1$s)</string>
-    <string name="about_subtitle">DuoLauncher %1$s · Made for the Titan 2 Elite</string>
+    <string name="about_subtitle">DuoLauncher %1$s · Made for Titan 2 / Elite and other full-keyboard devices</string>
     <string name="copied_toast">Copied %1$s</string>
     <string name="err_rate_limit">Request limit reached (HTTP %1$d, remaining %2$s)</string>
     <string name="err_http">Server returned HTTP %1$d</string>
@@ -397,12 +386,6 @@
     <string name="backup_import_fail">Import failed; the file may be damaged</string>
     <string name="backup_invalid">Not a valid DuoLauncher backup file</string>
     <string name="backup_note">A backup contains on-device settings and layout only (including language, icon pack and update source). It excludes badge state, wallpaper images and app data. The file stays where you choose; nothing is uploaded.</string>
-    <string-array name="language_options">
-        <item>Follow system</item>
-        <item>简体中文</item>
-        <item>English</item>
-        <item>日本語</item>
-    </string-array>
     <string name="show_bottom_left">Bottom-left settings icon</string>
     <string name="show_bottom_left_desc">When off, long-press an empty home area to open Settings</string>
     <string name="show_bottom_right">Bottom-right search icon</string>
@@ -548,7 +531,7 @@
     <string name="letter_key_sys_clear">Clear in system settings</string>
     <string name="letter_keys_sys_shadowed">Keys marked in orange are also bound in the system settings, so the launcher binding does not take effect</string>
     <string name="grp_island">Music Capsule</string>
-    <string name="grp_island_desc">Show the capsule while music is playing</string>
+    <string name="grp_island_desc">Capsule at the top while music plays; size and color adjustable, gestures on the Gestures page</string>
     <string name="island_need_service">The music capsule needs the accessibility service to show: after an in-place update the system does not reconnect it automatically — turn the service off and on again.</string>
     <string name="island_top">Top offset</string>
     <string name="island_width">Capsule width</string>
@@ -576,9 +559,7 @@
     <string name="island_show_title_desc">When off, the music capsule shows only cover art and spectrum</string>
     <string name="island_gesture_title">Music Capsule Gestures</string>
     <string name="island_gesture_double_tap">Double-tap to pause</string>
-    <string name="island_gesture_double_tap_desc">Double-tap the capsule to pause playback</string>
-    <string name="island_gesture_auto_hide">Auto-hide after 10 seconds</string>
-    <string name="island_gesture_auto_hide_desc">The capsule disappears on its own when it is left alone</string>
+    <string name="island_gesture_double_tap_desc">Double-tap the capsule to pause playback; the capsule hides itself after 5 seconds of pause</string>
     <string name="island_gesture_swipe">Swipe to switch tracks</string>
     <string name="island_gesture_swipe_desc">Swipe left for the previous track, right for the next</string>
     <string name="island_gesture_long_press">Long-press to dismiss</string>

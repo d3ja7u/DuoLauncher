@@ -159,20 +159,27 @@ object IslandTriggers {
             // 造一段假的「正在播放」，用来到没有播放器的机器上核对胶囊外观。
             // adb shell am broadcast -a com.duolauncher.action.ISLAND_FAKE_MEDIA --ez stop true
             // 传 stop=true 就把假播放撤掉（相当于「暂停」）。
+            // --ez playing false：假播放一开始就是「暂停」状态（用来验「暂停 5 秒后收起」）。
+            // --ez toggle true：把假播放的播放态翻一下（用来验双击暂停 / 恢复播放）。
             val dbgFake = IntentFilter("com.duolauncher.action.ISLAND_FAKE_MEDIA")
             val r4 = object : BroadcastReceiver() {
                 override fun onReceive(ctx2: Context?, intent: Intent?) {
-                    if (intent?.getBooleanExtra("stop", false) == true) {
+                    val it2 = intent
+                    if (it2?.getBooleanExtra("stop", false) == true) {
                         DuoState.nowPlaying = null
+                    } else if (it2?.getBooleanExtra("toggle", false) == true) {
+                        // 翻一下播放态：走的是双击暂停 / 恢复播放同一条路（syncPlaying）
+                        DuoState.nowPlaying?.let { DuoState.nowPlaying = it.copy(playing = !it.playing) }
                     } else {
                         DuoState.nowPlaying = com.duolauncher.data.NowPlaying(
-                            "测试曲目", "测试歌手", null, "com.duolauncher.debug", null, true, "debug|1"
+                            "测试曲目", "测试歌手", null, "com.duolauncher.debug", null,
+                            !(it2?.getBooleanExtra("playing", true) == false), "debug|1"
                         )
                     }
                     recompute()
                     // 调试用：强制把胶囊叫醒。
                     // 造假的内容跟之前一模一样，publish 会因相等判断跳过，
-                    // 「10 秒自动消失」又把胶囊收着的时候，光靠 recompute 叫不回来。
+                    // 「暂停 5 秒后收起」把胶囊收着的时候，光靠 recompute 叫不回来。
                     IslandOverlay.wakeUp()
                 }
             }
@@ -268,7 +275,7 @@ object IslandTriggers {
      * 媒体状态的指纹：包名 + 歌名 + 歌手 + 播放态。
      *
      * 它变了 = 用户切歌了 / 暂停了 / 继续了。这时候要把胶囊叫醒——
-     * 「10 秒自动消失」把胶囊收掉之后，内容一样的话 `publish` 会因相等判断
+     * 「暂停 5 秒后收起」把胶囊收掉之后，内容一样的话 `publish` 会因相等判断
      * 直接跳过，胶囊就再也回不来了（切歌能回来是靠内容变了，播放态变了没人管）。
      */
     private var lastMediaSig: String? = null
@@ -346,7 +353,7 @@ object IslandTriggers {
         // 没有内容时什么都不显示
         IslandState.publish(content)
 
-        // 媒体状态变了 → 胶囊重新出现（哪怕刚被「10 秒自动消失」收掉）
+        // 媒体状态变了 → 胶囊重新出现（哪怕刚被「暂停 5 秒后收起」收掉）
         val sig = if (np == null) "" else "${np.packageName}|${np.title}|${np.artist}|${np.playing}"
         if (sig != lastMediaSig) {
             lastMediaSig = sig

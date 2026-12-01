@@ -120,19 +120,19 @@
     <string name="grp_usage">使い方</string>
     <!-- 設定サブメニュー：大分類 -->
     <string name="grp_home">ホーム画面</string>
-    <string name="grp_home_desc">グリッド、ステータスバーとページドット、スワイプ方向とレイアウト固定、一括追加・削除、アプリライブラリとバッジ</string>
+    <string name="grp_home_desc">グリッド、ステータスバーとページ点、ページ順序とレイアウトロック、一括追加・削除、アプリライブラリとバッジ</string>
     <string name="grp_sidebar">サイドバー</string>
-    <string name="grp_sidebar_desc">表示と位置、項目の編集、ガラス濃度とアイコンサイズ</string>
+    <string name="grp_sidebar_desc">表示と位置、項目編集、アイコンサイズとガラス、切り欠き回避</string>
     <string name="grp_status">ステータスバー</string>
-    <string name="grp_status_desc">時計、バッテリーと電波のバッジ、位置と形式</string>
+    <string name="grp_status_desc">時刻、バッテリーと電波マーク、位置、24 時間表示と文字サイズ</string>
     <string name="grp_gesture">ジェスチャー</string>
-    <string name="grp_gesture_desc">ダブルタップでスリープ、下スワイプでパネル、右スワイプで検索</string>
+    <string name="grp_gesture_desc">ダブルタップで画面消灯、下スワイプパネル、右スワイプ検索、カプセル操作</string>
     <string name="grp_search">検索</string>
-    <string name="grp_search_desc">検索エンジン、最近使ったアプリ、検索バーとページ</string>
+    <string name="grp_search_desc">検索エンジン、最近使ったアプリ、検索バー、検索ページと連絡先</string>
     <string name="grp_look">外観と壁紙</string>
-    <string name="grp_look_desc">再生パネル、ガラス、壁紙の切り替えとアイコンパック</string>
+    <string name="grp_look_desc">通知アクセス、ガラス、壁紙のローテーションとアイコンパック</string>
     <string name="grp_system">更新と情報</string>
-    <string name="grp_system_desc">更新確認、バックアップと復元、プライバシー、言語とバージョン</string>
+    <string name="grp_system_desc">更新確認、バックアップと復元、プライバシー、既定のホーム画面と言語</string>
     <!-- すべての設定をリセット -->
     <string name="reset_all_settings">すべての設定をリセット</string>
     <string name="reset_all_settings_desc">スイッチ・スライダー・レイアウトを既定値に戻します。ホームのアイコン、フォルダ、壁紙はそのまま残ります</string>
@@ -286,13 +286,7 @@
     <string name="unhide">非表示を解除</string>
     <string name="language">言語</string>
     <string name="language_system">システムに従う</string>
-    <string name="language_zh">簡体字中国語</string>
-    <string name="language_en">English</string>
-    <string name="language_ja">日本語</string>
     <string name="language_desc">既定は端末の言語に従います。ここで手動指定もできます</string>
-    <string name="language_ko">韓国語</string>
-    <string name="language_es">スペイン語</string>
-    <string name="language_id">インドネシア語</string>
     <string name="err_url_scheme">更新元 URL は http:// または https:// で始めてください</string>
     <string name="err_release_not_found">Release が見つかりません。更新元 URL を確認してください</string>
     <string name="err_no_release">このリポジトリにはまだ Release がありません</string>
@@ -324,7 +318,7 @@
     <string name="update_published">公開日 %1$s</string>
     <string name="update_apk">パッケージ: %1$s</string>
     <string name="update_apk_size">（%1$s）</string>
-    <string name="about_subtitle">DuoLauncher %1$s · Titan 2 Elite 向け</string>
+    <string name="about_subtitle">DuoLauncher %1$s · Titan 2 / Elite などのフルキーボード端末向け</string>
     <string name="copied_toast">%1$s をコピーしました</string>
     <string name="err_rate_limit">リクエスト制限に達しました (HTTP %1$d、残り %2$s)</string>
     <string name="err_http">サーバーが HTTP %1$d を返しました</string>
@@ -392,12 +386,6 @@
     <string name="backup_import_fail">読み込みに失敗しました。ファイルが破損している可能性があります</string>
     <string name="backup_invalid">DuoLauncher のバックアップファイルではありません</string>
     <string name="backup_note">バックアップには本体の設定とレイアウトのみ（言語・アイコンパック・更新元を含む）が含まれます。通知バッジ・壁紙画像・アプリデータは含まれず、保存先は利用者が選択し、自動アップロードされません。</string>
-    <string-array name="language_options">
-        <item>システムに従う</item>
-        <item>簡体字中国語</item>
-        <item>English</item>
-        <item>日本語</item>
-    </string-array>
     <string name="show_bottom_left">左下の設定アイコン</string>
     <string name="show_bottom_left_desc">オフにすると、ホームの空白を長押しで設定を開けます</string>
     <string name="show_bottom_right">右下の検索アイコン</string>
@@ -543,7 +531,7 @@
     <string name="letter_key_sys_clear">システム設定で解除</string>
     <string name="letter_keys_sys_shadowed">オレンジ印のキーはシステム側でも同じキーに割り当てがあるため、ランチャーの設定は反映されません</string>
     <string name="grp_island">ミュージックカプセル</string>
-    <string name="grp_island_desc">音楽を再生している間だけ上部に表示</string>
+    <string name="grp_island_desc">音楽再生中は上部に表示。サイズと配色を調整でき、ジェスチャーは「ジェスチャ」ページで</string>
     <string name="island_need_service">ミュージックカプセルを表示するにはユーザー補助サービスが必要です。上書きインストール後、自動で再接続されないため、サービスを一度オフにしてからオンにしてください。</string>
     <string name="island_top">上部からの距離</string>
     <string name="island_width">カプセルの幅</string>
@@ -571,9 +559,7 @@
     <string name="island_show_title_desc">オフの場合、音楽カプセルはカバーアートとスペクトラムのみ表示</string>
     <string name="island_gesture_title">音楽カプセルの手势</string>
     <string name="island_gesture_double_tap">ダブルタップで一時停止</string>
-    <string name="island_gesture_double_tap_desc">カプセルをダブルタップすると再生を一時停止します</string>
-    <string name="island_gesture_auto_hide">10 秒後に自動的に消える</string>
-    <string name="island_gesture_auto_hide_desc">操作しない場合は 10 秒後にカプセルが自動的に消えます</string>
+    <string name="island_gesture_double_tap_desc">カプセルをダブルタップすると再生を一時停止します。一時停止から 5 秒後にカプセルが自動的に消えます</string>
     <string name="island_gesture_swipe">スワイプで曲を変更</string>
     <string name="island_gesture_swipe_desc">左スワイプで前の曲、右スワイプで次の曲</string>
     <string name="island_gesture_long_press">長押しで閉じる</string>

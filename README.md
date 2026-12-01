@@ -2,7 +2,7 @@
 
 **简体中文** | [English](README.en.md)
 
-一个用 Kotlin + Jetpack Compose 写的 Android 桌面启动器，iOS 玻璃拟态风格，为 **Unihertz Titan 2 Elite**（1080×1200 近方形屏、左上挖孔、实体键盘）手工适配。
+一个用 Kotlin + Jetpack Compose 写的 Android 桌面启动器，iOS 玻璃拟态风格，为 **Unihertz Titan 2 / Elite 等全键盘机型**（近方形屏 + 实体键盘）手工适配。
 
 不是主题包，也不是图标包——它就是一个完整的 Launcher（`android.intent.category.HOME`），可以直接设为默认桌面。
 

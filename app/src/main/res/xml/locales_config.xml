@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 13+ 的「按应用设置语言」列表；与实际存在的 values-xx 资源一一对应 -->
+<!--
+  Android 13+ 的「按应用设置语言」列表；与实际存在的 values-xx 资源一一对应。
+  缺一个语言，系统设置里就选不到它 —— 之前只列了 en/zh/ja，
+  韩语 / 西班牙语 / 印尼语虽然都有资源，系统里却看不见。
+-->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en" />
     <locale android:name="zh" />
+    <locale android:name="zh-TW" />
     <locale android:name="ja" />
+    <locale android:name="ko" />
+    <locale android:name="es" />
+    <locale android:name="id" />
 </locale-config>

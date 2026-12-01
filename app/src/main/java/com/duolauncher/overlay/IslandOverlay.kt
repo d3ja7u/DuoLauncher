@@ -51,9 +51,9 @@ object IslandOverlay {
     private var previewMode = false
     private var previewEndsAt = 0L
 
-    // ── 「10 秒自动消失」──
+    // ── 暂停后自动收起 ──
     /**
-     * 胶囊是不是正被「自动消失」收起来了。
+     * 胶囊是不是正被「自动收起」藏起来了。
      *
      * 收起来之后**窗口不拆**，只是绘制层 GONE、触摸层不接收触摸：
      * 拆窗口要重新 addView，中间谁都点不到。
@@ -66,24 +66,30 @@ object IslandOverlay {
     /** 当前显示着的内容指纹 */
     private var shownSig = ""
 
-    /** 自动消失的倒计时（毫秒） */
-    private const val AUTO_HIDE_MS = 10_000L
+    /** 双击暂停后延迟多少毫秒收起胶囊 */
+    private const val PAUSE_HIDE_MS = 5_000L
 
-    private val autoHideRunnable = object : Runnable {
+    /** 「5 秒后收起」的计时是不是已经在跑（避免反复重置，导致永远收不起来） */
+    private var pauseHidePending = false
+
+    private val pauseHideRunnable = object : Runnable {
         override fun run() {
-            if (previewMode) return
-            if (!DuoState.islandEnabled) return
-            // 卡片开着的时候不收：用户正在用
+            if (previewMode) { pauseHidePending = false; return }
+            if (!DuoState.islandEnabled) { pauseHidePending = false; return }
+            // 卡片开着的时候不收：用户正在用，5 秒后再说
             if (expanded) {
-                handler.postDelayed(this, AUTO_HIDE_MS)
+                handler.postDelayed(this, PAUSE_HIDE_MS)
                 return
             }
-            if (IslandState.current == null) return
+            if (IslandState.current == null) { pauseHidePending = false; return }
+            // 这 5 秒里又恢复播放了 → 不收
+            if (DuoState.nowPlaying?.playing == true) { pauseHidePending = false; return }
+            pauseHidePending = false
             autoHidden = true
             hiddenSig = shownSig
             view?.visibility = View.GONE
             setTouchable(false)
-            android.util.Log.i("IslandDbg", "胶囊 10 秒无操作，自动消失")
+            android.util.Log.i("IslandDbg", "胶囊暂停 5 秒，自动收起")
         }
     }
 
@@ -275,8 +281,8 @@ object IslandOverlay {
             android.util.Log.i("IslandDbg", "onLongPress preview=$previewMode")
             if (!previewMode) closeCapsuleAndStop()
         }
-        // 碰一下就重置「10 秒自动消失」的计时
-        v.onInteract = { restartAutoHide() }
+        // 碰一下就把「5 秒后收起」的计时重新对一次表（还在放就取消，已暂停就重新起 5 秒）
+        v.onInteract = { syncPauseHide() }
     }
 
     /**
@@ -284,6 +290,10 @@ object IslandOverlay {
      *
      * 内容没变时 `publish` 会因相等判断直接跳过，`applyContent` 不会再被调用——
      * 播放键的图标就停在旧状态。这个方法专门补这一下。
+     *
+     * 顺带在这里处理「暂停 5 秒后收起胶囊」：**暂停时内容没变**，
+     * `publish` 相等会跳过，`applyContent` 根本不会被调用，
+     * 所以这个计时只能挂在播放态变化的地方。
      */
     fun syncPlaying() {
         val v = view ?: return
@@ -291,12 +301,13 @@ object IslandOverlay {
         v.playing = playing
         touch?.playing = playing
         v.invalidate()
+        onPlayingChanged(playing)
     }
 
     /**
      * 媒体状态变了（切歌 / 暂停 / 继续）：把胶囊叫醒。
      *
-     * 「10 秒自动消失」把胶囊收掉之后，内容指纹没变的话 `publish` 会直接跳过，
+     * 「暂停后自动收起」把胶囊收掉之后，内容指纹没变的话 `publish` 会直接跳过，
      * 胶囊就再也回不来了（切歌能回来是因为内容变了、暂停再播能回来是因为
      * 播放态变了 —— 但这两种变化都要有人主动叫它一声）。
      */
@@ -333,15 +344,46 @@ object IslandOverlay {
         android.util.Log.i("IslandDbg", "长按胶囊：已关闭当前胶囊并停止 $pkg")
     }
 
-    /** 重置「10 秒自动消失」的计时（用户碰了胶囊、或内容刚更新） */
-    private fun restartAutoHide() {
-        handler.removeCallbacks(autoHideRunnable)
+    /**
+     * 安排「暂停 5 秒后收起胶囊」。
+     *
+     * 只在**暂停**的时候计时：还在放歌时胶囊一直挂着（那是它的本职），
+     * 暂停了就没必要占着屏幕，5 秒后自己收起来。
+     */
+    private fun schedulePauseHide() {
+        cancelPauseHide()
         if (previewMode) return
         if (!DuoState.islandEnabled) return
-        if (!DuoState.islandGestureAutoHide) return
         if (IslandState.current == null) return
-        if (autoHidden) return
-        handler.postDelayed(autoHideRunnable, AUTO_HIDE_MS)
+        pauseHidePending = true
+        handler.postDelayed(pauseHideRunnable, PAUSE_HIDE_MS)
+    }
+
+    /** 取消「5 秒后收起」的计时 */
+    private fun cancelPauseHide() {
+        handler.removeCallbacks(pauseHideRunnable)
+        pauseHidePending = false
+    }
+
+    /**
+     * 播放态变了：暂停 → 安排 5 秒后收起；恢复播放 → 取消计时。
+     *
+     * 已经在计时的话不重置（重置会让倒计时一直往后推，永远收不起来）。
+     */
+    private fun onPlayingChanged(playing: Boolean) {
+        if (playing) cancelPauseHide() else if (!pauseHidePending) schedulePauseHide()
+    }
+
+    /**
+     * 按当前播放态重新对一次表：还在放 → 取消计时；已暂停 → 重新起 5 秒。
+     *
+     * 卡片展开时计时是停着的（用户正在用），收起后要重新起一遍，
+     * 不然胶囊会永远停在屏幕上。
+     */
+    private fun syncPauseHide() {
+        if (expanded) return
+        val playing = if (previewMode) view?.playing == true else DuoState.nowPlaying?.playing == true
+        if (playing) cancelPauseHide() else schedulePauseHide()
     }
 
     private fun applyContent(c: IslandState.Content?) {
@@ -349,7 +391,7 @@ object IslandOverlay {
         if (c == null) {
             // 内容没了只隐藏，不拆窗口：拆了下次得重新 addView，期间谁都点不到。
             // 触摸层必须同时设成不接收触摸，否则屏幕顶部那一块会把状态栏的点击吃掉。
-            handler.removeCallbacks(autoHideRunnable)
+            cancelPauseHide()
             autoHidden = false
             hiddenSig = ""
             if (expanded) collapse(true)
@@ -391,7 +433,8 @@ object IslandOverlay {
         }
         shownSig = sig
         v.invalidate()
-        restartAutoHide()
+        // 播放态决定要不要安排「暂停 5 秒后收起」
+        onPlayingChanged(playing)
     }
 
     /** 内容指纹：歌名 / 歌手 / 包名 + 播放态——变了就说明「还是同一首歌」这个前提不成立 */
@@ -471,8 +514,8 @@ object IslandOverlay {
         // 先把上一段动画停掉：它的结束回调会把 expanded 改回去
         animator?.cancel()
         expanded = true
-        // 卡片开着的时候不自动消失：用户正在用
-        handler.removeCallbacks(autoHideRunnable)
+        // 卡片开着的时候不自动收起：用户正在用
+        cancelPauseHide()
         // 触摸层先撑到整卡（它不画东西，怎么变都看不见）
         touchGeom(collapsed = false)
 
@@ -524,7 +567,8 @@ object IslandOverlay {
             // 内容不变时 publish 会因相等判断跳过，applyContent 不会再被调用，
             // 绘制层就永远停在 GONE，胶囊再也不出现。
             v.visibility = View.VISIBLE
-            restartAutoHide()
+            // 收起后重新对一次表：还在放就取消计时，已暂停就重新起 5 秒
+            syncPauseHide()
             return
         }
         animator = ValueAnimator.ofFloat(v.expand, 0f).apply {
@@ -535,8 +579,8 @@ object IslandOverlay {
             }
             doOnEndCompat {
                 touchGeom(collapsed = true)
-                // 回到胶囊形态了，重新开始「10 秒自动消失」的计时
-                restartAutoHide()
+                // 回到胶囊形态了，重新对一次表
+                syncPauseHide()
             }
             start()
         }

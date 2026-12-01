@@ -119,19 +119,19 @@
     <string name="grp_personal">Personalisasi</string>
     <string name="grp_usage">Penggunaan</string>
     <string name="grp_home">Layar utama</string>
-    <string name="grp_home_desc">Grid, bilah status dan titik halaman, arah geser dan kunci tata letak, tambah atau hapus massal, pustaka aplikasi dan lencana</string>
+    <string name="grp_home_desc">Grid, bilah status dan titik halaman, urutan halaman dan kunci tata letak, tambah atau hapus massal, pustaka aplikasi dan lencana</string>
     <string name="grp_sidebar">Sidebar</string>
-    <string name="grp_sidebar_desc">Visibilitas, posisi, item, kaca dan ukuran ikon</string>
+    <string name="grp_sidebar_desc">Tampil dan posisi, item, ukuran ikon dan kaca, jarak lekukan</string>
     <string name="grp_status">Bilah status</string>
-    <string name="grp_status_desc">Jam, baterai dan lencana sinyal, posisi dan format</string>
+    <string name="grp_status_desc">Jam, baterai dan lencana sinyal, posisi, format 24 jam dan ukuran teks</string>
     <string name="grp_gesture">Gestur</string>
-    <string name="grp_gesture_desc">Ketuk dua kali untuk tidur, geser bawah untuk panel, geser kanan untuk pencarian</string>
+    <string name="grp_gesture_desc">Ketuk dua kali untuk tidur, geser bawah untuk panel, geser kanan untuk cari, dan gestur kapsul</string>
     <string name="grp_search">Pencarian</string>
-    <string name="grp_search_desc">Mesin pencari, aplikasi terbaru, bilah pencarian dan halaman</string>
+    <string name="grp_search_desc">Mesin pencari, aplikasi terbaru, bilah pencarian, halaman pencarian dan kontak</string>
     <string name="grp_look">Tampilan &amp; wallpaper</string>
-    <string name="grp_look_desc">Panel pemutar, kaca, rotasi wallpaper dan paket ikon</string>
+    <string name="grp_look_desc">Akses notifikasi, kaca, rotasi wallpaper dan paket ikon</string>
     <string name="grp_system">Pembaruan &amp; tentang</string>
-    <string name="grp_system_desc">Pemeriksaan pembaruan, cadangan dan pemulihan, privasi, bahasa dan versi</string>
+    <string name="grp_system_desc">Pemeriksaan pembaruan, cadangan dan pemulihan, privasi, layar utama bawaan dan bahasa</string>
     <string name="reset_all_settings">Setel ulang semua pengaturan</string>
     <string name="reset_all_settings_desc">Semua sakelar, penggeser dan nilai tata letak kembali ke default; ikon layar utama, folder dan wallpaper tetap</string>
     <string name="reset_all_title">Setel ulang semua pengaturan?</string>
@@ -284,18 +284,7 @@
     <string name="unhide">Tampilkan kembali</string>
     <string name="language">Bahasa</string>
     <string name="language_system">Bahasa sistem</string>
-    <string name="language_zh">Tionghoa</string>
-    <string name="language_en">Inggris</string>
-    <string name="language_ja">Jepang</string>
-    <string name="language_ko" translatable="false">Korea</string>
-    <string name="language_fr" translatable="false">Prancis</string>
-    <string name="language_de" translatable="false">Jerman</string>
-    <string name="language_es" translatable="false">Spanyol</string>
-    <string name="language_ru" translatable="false">Rusia</string>
-    <string name="language_pt" translatable="false">Portugis</string>
-    <string name="language_it" translatable="false">Italia</string>
     <string name="language_desc">Ikuti bahasa perangkat secara bawaan, atau pilih manual</string>
-    <string name="language_id">Bahasa Indonesia</string>
     <string name="err_url_scheme">URL sumber pembaruan harus diawali http:// atau https://</string>
     <string name="err_release_not_found">Tidak ada Release ditemukan. Periksa URL sumber pembaruan.</string>
     <string name="err_no_release">Repositori ini belum memiliki rilis</string>
@@ -327,7 +316,7 @@
     <string name="update_published">Dirilis %1$s</string>
     <string name="update_apk">Paket: %1$s</string>
     <string name="update_apk_size"> (%1$s)</string>
-    <string name="about_subtitle">DuoLauncher %1$s · Dibuat untuk Titan 2 Elite</string>
+    <string name="about_subtitle">DuoLauncher %1$s · Dibuat untuk Titan 2 / Elite dan perangkat keyboard penuh lainnya</string>
     <string name="copied_toast">Disalin %1$s</string>
     <string name="err_rate_limit">Batas permintaan tercapai (HTTP %1$d, sisa %2$s)</string>
     <string name="err_http">Server mengembalikan HTTP %1$d</string>
@@ -532,7 +521,7 @@
     <string name="letter_key_sys_clear">Hapus di pengaturan sistem</string>
     <string name="letter_keys_sys_shadowed">Tombol bertanda oranye juga terikat di pengaturan sistem, jadi ikatan di launcher tidak berlaku</string>
     <string name="grp_island">Kapsul Musik</string>
-    <string name="grp_island_desc">Tampilkan kapsul di atas saat musik diputar</string>
+    <string name="grp_island_desc">Kapsul di atas saat musik diputar; ukuran dan warna bisa diatur, gestur ada di halaman Gestur</string>
     <string name="island_need_service">Kapsul Musik memerlukan layanan aksesibilitas untuk ditampilkan: setelah pembaruan di tempat, sistem tidak tersambung otomatis — matikan lalu hidupkan lagi layanannya.</string>
     <string name="island_top">Jarak dari atas</string>
     <string name="island_width">Lebar kapsul</string>
@@ -560,9 +549,7 @@
     <string name="island_show_title_desc">Jika nonaktif, kapsul musik hanya menampilkan sampul dan spektrum</string>
     <string name="island_gesture_title">Gestur Kapsul Musik</string>
     <string name="island_gesture_double_tap">Ketuk dua kali untuk jeda</string>
-    <string name="island_gesture_double_tap_desc">Ketuk kapsul dua kali untuk menjeda pemutaran</string>
-    <string name="island_gesture_auto_hide">Sembunyi setelah 10 detik</string>
-    <string name="island_gesture_auto_hide_desc">Kapsul menghilang sendiri jika tidak disentuh</string>
+    <string name="island_gesture_double_tap_desc">Ketuk kapsul dua kali untuk menjeda pemutaran; kapsul menghilang sendiri 5 detik setelah dijeda</string>
     <string name="island_gesture_swipe">Geser untuk ganti lagu</string>
     <string name="island_gesture_swipe_desc">Geser ke kiri untuk lagu sebelumnya, ke kanan untuk lagu berikutnya</string>
     <string name="island_gesture_long_press">Tekan lama untuk menutup</string>

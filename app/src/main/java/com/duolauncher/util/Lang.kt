@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import androidx.annotation.StringRes
+import com.duolauncher.R
 import java.util.Locale
 
 /**
@@ -20,6 +21,7 @@ object Lang {
 
     const val SYSTEM = "system"
     const val ZH = "zh"
+    const val TW = "zh-rTW"
     const val EN = "en"
     const val JA = "ja"
     const val KO = "ko"
@@ -36,7 +38,7 @@ object Lang {
      *
      * 与 values-xx 目录一一对应；未收录的语言由资源系统回退到 values/（英文）。
      */
-    val CHOICES = listOf(SYSTEM, ZH, EN, JA, KO, ES, ID)
+    val CHOICES = listOf(SYSTEM, ZH, TW, EN, JA, KO, ES, ID)
 
     private const val PREF = "duo_prefs_v1"
     private const val KEY = "appLang"
@@ -98,9 +100,46 @@ object Lang {
         }.getOrDefault(base)
     }
 
+    /**
+     * 语言选项的显示名：**固定用该语言自己的文字**，不跟着当前界面语言翻译。
+     *
+     * 中文界面下显示的是「English / 日本語 / 한국어 / Español / Bahasa Indonesia」，
+     * 而不是翻译过来的「英语 / 日语 / 韩语 / 西班牙语 / 印度尼西亚语」——
+     * 用户看语言列表是要认自己的母语，翻译成当前语言反而认不出来。
+     * 这也是 Android 系统「语言」设置里的做法。
+     *
+     * 名字后面不带地区（不写「English (United States)」），那是系统偏好设置里的写法，
+     * 应用内选语言只需要语言本身。
+     */
+    private val DISPLAY_NAMES = mapOf(
+        ZH to "简体中文",
+        TW to "繁體中文",
+        EN to "English",
+        JA to "日本語",
+        KO to "한국어",
+        FR to "Français",
+        DE to "Deutsch",
+        ES to "Español",
+        RU to "Русский",
+        PT to "Português",
+        IT to "Italiano",
+        ID to "Bahasa Indonesia",
+    )
+
+    /**
+     * 语言选项在界面上的文字。
+     *
+     * @param tag 语言标记；[SYSTEM] 表示「跟随系统」，那一条要跟着界面语言走
+     *            （它是一句说明，不是某个语言的名字），所以单独处理。
+     */
+    fun displayName(tag: String): String =
+        if (tag == SYSTEM) s(R.string.language_system) else (DISPLAY_NAMES[tag] ?: tag)
+
     /** tag → Locale；未收录的语言返回 null（交给系统） */
     fun localeOf(tag: String): Locale? = when (tag) {
         ZH -> Locale.SIMPLIFIED_CHINESE
+        // 繁体：必须带地区 TW，否则系统会当成简体（zh-Hant 反而匹配不到 values-zh-rTW）
+        TW -> Locale.TAIWAN
         EN -> Locale.ENGLISH
         JA -> Locale.JAPANESE
         KO -> Locale.KOREAN
@@ -119,9 +158,10 @@ object Lang {
         get() {
             val chosen = ctx?.let { get(it) } ?: SYSTEM
             if (chosen != SYSTEM) return chosen
-            val sys = ctx?.resources?.configuration?.locales?.get(0)?.language
-            return when (sys) {
-                "zh" -> ZH
+            val loc = ctx?.resources?.configuration?.locales?.get(0)
+            return when (loc?.language) {
+                // 系统是中文时，要按地区分简体 / 繁体（TW / HK / MO）
+                "zh" -> if (isTraditionalChinese(loc)) TW else ZH
                 "ja" -> JA
                 "ko" -> KO
                 "fr" -> FR
@@ -135,11 +175,18 @@ object Lang {
             }
         }
 
+    /** 中文地区是不是繁体：台湾 / 香港 / 澳门 */
+    private fun isTraditionalChinese(loc: Locale): Boolean = when (loc.country) {
+        "TW", "HK", "MO" -> true
+        else -> false
+    }
+
     fun locale(): Locale = localeOf(tag) ?: Locale.ENGLISH
 
     /** 小组件里的长日期格式，按语言换写法 */
     fun datePattern(): String = when (tag) {
         ZH -> "M月d日  EEEE"
+        TW -> "M月d日 EEEE"
         JA -> "M月d日 EEEE"
         KO -> "M월 d일 EEEE"
         // 西班牙语习惯「d de MMMM」，de 前后要有空格

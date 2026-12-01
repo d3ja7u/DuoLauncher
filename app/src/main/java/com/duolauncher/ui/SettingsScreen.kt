@@ -105,22 +105,6 @@ fun SettingsScreen(
     }
 }
 
-/** 语言选项对应的显示名资源 */
-private fun languageLabelRes(tag: String): Int = when (tag) {
-    Lang.ZH -> R.string.language_zh
-    Lang.EN -> R.string.language_en
-    Lang.JA -> R.string.language_ja
-    Lang.KO -> R.string.language_ko
-    Lang.FR -> R.string.language_fr
-    Lang.DE -> R.string.language_de
-    Lang.ES -> R.string.language_es
-    Lang.ID -> R.string.language_id
-    Lang.RU -> R.string.language_ru
-    Lang.PT -> R.string.language_pt
-    Lang.IT -> R.string.language_it
-    else -> R.string.language_system
-}
-
 /** 壁纸切换间隔的显示文案 */
 private fun wpIntervalLabel(min: Int): String = when {
     min >= 1440 -> Lang.s(R.string.wp_every_day)
@@ -1141,7 +1125,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     }
                 }
             }
-            // 音乐胶囊自己的手势：四项各自独立开关，谁也不影响谁
+            // 音乐胶囊自己的手势：三项各自独立开关，谁也不影响谁
+            // （原「10 秒后自动消失」开关已下线，并进「双击暂停」的 5 秒自动收起）
             item {
                 SectionTitle(Lang.s(R.string.island_gesture_title), dark)
                 GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1152,14 +1137,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             DuoState.islandGestureDoubleTap, dark
                         ) {
                             DuoState.islandGestureDoubleTap = it; DuoState.save()
-                        }
-                        SettingToggle(
-                            Lang.s(R.string.island_gesture_auto_hide),
-                            Lang.s(R.string.island_gesture_auto_hide_desc),
-                            DuoState.islandGestureAutoHide, dark
-                        ) {
-                            DuoState.islandGestureAutoHide = it; DuoState.save()
-                            com.duolauncher.overlay.IslandOverlay.refresh()
                         }
                         SettingToggle(
                             Lang.s(R.string.island_gesture_swipe),
@@ -1508,7 +1485,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingRow(
                             Lang.s(R.string.language),
-                            Lang.s(languageLabelRes(langChoice)),
+                            Lang.displayName(langChoice),
                             dark,
                             trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
                             onClick = { showLangPicker = true }
@@ -1593,7 +1570,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        Lang.s(languageLabelRes(tag)),
+                        Lang.displayName(tag),
                         fontSize = 15.sp,
                         color = glassTextColor(dark),
                         modifier = Modifier.weight(1f)

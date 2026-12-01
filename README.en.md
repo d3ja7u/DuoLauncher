@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **English**
 
-An Android home screen launcher written in Kotlin + Jetpack Compose, with an iOS-inspired glass aesthetic, hand-tuned for the **Unihertz Titan 2 Elite** (near-square 1080×1200 display, top-left punch-hole camera, physical keyboard).
+An Android home screen launcher written in Kotlin + Jetpack Compose, with an iOS-inspired glass aesthetic, hand-tuned for **Unihertz Titan 2 / Elite and other full-keyboard devices** (near-square displays with a physical keyboard).
 
 This is not a theme or an icon pack — it is a complete launcher (`android.intent.category.HOME`) and can be set as your default home app.
 

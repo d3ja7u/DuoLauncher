@@ -120,19 +120,19 @@
     <string name="grp_usage">用法</string>
     <!-- 设置二级菜单：一级分类 -->
     <string name="grp_home">主屏幕</string>
-    <string name="grp_home_desc">图标行列、状态栏与页面点、滑页方向与布局锁定、批量添加或清除、App 资源库与角标</string>
+    <string name="grp_home_desc">图标行列、状态栏与页面点、翻页方向与布局锁定、批量添加或清除、应用资源库与角标</string>
     <string name="grp_sidebar">侧边栏</string>
-    <string name="grp_sidebar_desc">显示与位置、条目编辑、玻璃浓度与图标大小</string>
+    <string name="grp_sidebar_desc">显示与位置、条目编辑、图标大小与玻璃、挖孔避让</string>
     <string name="grp_status">状态栏</string>
-    <string name="grp_status_desc">时间、电量与信号徽标、位置与制式</string>
+    <string name="grp_status_desc">时间、电量与信号徽标、位置、24 小时制与字号</string>
     <string name="grp_gesture">手势</string>
-    <string name="grp_gesture_desc">双击息屏、下滑面板与右滑搜索</string>
+    <string name="grp_gesture_desc">双击息屏、下滑面板、右滑搜索与胶囊手势</string>
     <string name="grp_search">搜索</string>
-    <string name="grp_search_desc">搜索引擎、最近常用、搜索栏与搜索页</string>
+    <string name="grp_search_desc">搜索引擎、最近常用、搜索栏、搜索页与通讯录</string>
     <string name="grp_look">外观与壁纸</string>
-    <string name="grp_look_desc">播放面板、毛玻璃、壁纸轮换与图标包</string>
+    <string name="grp_look_desc">通知使用权、毛玻璃、壁纸轮换与图标包</string>
     <string name="grp_system">更新与关于</string>
-    <string name="grp_system_desc">检查更新、备份恢复、隐私统计、语言与版本</string>
+    <string name="grp_system_desc">检查更新、备份恢复、隐私统计、默认桌面与语言版本</string>
     <!-- 重置所有设置 -->
     <string name="reset_all_settings">重置所有设置</string>
     <string name="reset_all_settings_desc">所有开关、滑块与布局参数恢复默认；桌面图标、文件夹与壁纸不受影响</string>
@@ -286,13 +286,7 @@
     <string name="unhide">取消隐藏</string>
     <string name="language">语言</string>
     <string name="language_system">跟随系统</string>
-    <string name="language_zh">简体中文</string>
-    <string name="language_en">English</string>
-    <string name="language_ja">日本語</string>
     <string name="language_desc">默认跟随设备语言，也可在此手动指定</string>
-    <string name="language_ko">韩语</string>
-    <string name="language_es">西班牙语</string>
-    <string name="language_id">印度尼西亚语</string>
     <string name="err_url_scheme">更新源地址需要以 http:// 或 https:// 开头</string>
     <string name="err_release_not_found">找不到 Release，请检查更新源地址</string>
     <string name="err_no_release">该仓库还没有发布过 Release</string>
@@ -324,7 +318,7 @@
     <string name="update_published">发布于 %1$s</string>
     <string name="update_apk">安装包：%1$s</string>
     <string name="update_apk_size">（%1$s）</string>
-    <string name="about_subtitle">DuoLauncher %1$s · 为 Titan 2 Elite 打造</string>
+    <string name="about_subtitle">DuoLauncher %1$s · 为 Titan 2 / Elite 等全键盘机型打造</string>
     <string name="copied_toast">已复制%1$s</string>
     <string name="err_rate_limit">接口触发访问限制（HTTP %1$d，剩余 %2$s）</string>
     <string name="err_http">服务器返回 HTTP %1$d</string>
@@ -392,12 +386,6 @@
     <string name="backup_import_fail">导入失败，文件可能已损坏</string>
     <string name="backup_invalid">不是有效的 DuoLauncher 备份文件</string>
     <string name="backup_note">备份只包含本机设置与布局（含界面语言、图标包、更新源），不含通知角标、壁纸图片和应用数据；文件保存在你选择的位置，不会自动上传。</string>
-    <string-array name="language_options">
-        <item>跟随系统</item>
-        <item>简体中文</item>
-        <item>English</item>
-        <item>日本語</item>
-    </string-array>
     <string name="show_bottom_left">左下角设置图标</string>
     <string name="show_bottom_left_desc">关闭后长按主屏空白处仍可进入设置</string>
     <string name="show_bottom_right">右下角搜索图标</string>
@@ -543,7 +531,7 @@
     <string name="letter_key_sys_clear">去系统里清除</string>
     <string name="letter_keys_sys_shadowed">带橙色标记的键，系统里也绑了同一个键，桌面这条暂时不生效</string>
     <string name="grp_island">音乐胶囊</string>
-    <string name="grp_island_desc">有音乐在播时在顶部显示</string>
+    <string name="grp_island_desc">有音乐在播时在顶部显示；大小与配色可调，手势在「手势」页</string>
     <string name="island_need_service">音乐胶囊要靠无障碍服务才能显示：覆盖安装后系统不会自动重连，把服务关一下再打开即可</string>
     <string name="island_top">顶部距离</string>
     <string name="island_width">胶囊宽度</string>
@@ -571,9 +559,7 @@
     <string name="island_show_title_desc">关闭时音乐胶囊只显示封面与频谱</string>
     <string name="island_gesture_title">音乐胶囊手势</string>
     <string name="island_gesture_double_tap">双击暂停</string>
-    <string name="island_gesture_double_tap_desc">双击胶囊暂停播放</string>
-    <string name="island_gesture_auto_hide">10 秒后自动消失</string>
-    <string name="island_gesture_auto_hide_desc">放着不管，10 秒后胶囊自动收起</string>
+    <string name="island_gesture_double_tap_desc">双击胶囊暂停播放，暂停 5 秒后胶囊自动消失</string>
     <string name="island_gesture_swipe">滑动切歌</string>
     <string name="island_gesture_swipe_desc">左滑上一曲，右滑下一曲</string>
     <string name="island_gesture_long_press">长按关闭</string>
