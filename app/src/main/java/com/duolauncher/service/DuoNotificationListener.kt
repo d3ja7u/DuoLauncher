@@ -873,6 +873,9 @@ class DuoNotificationListener : NotificationListenerService() {
             if (c != null) {
                 runCatching { c.transportControls.pause() }
             } else {
+                // 没有控制器 = 这次暂停根本没发出去。
+                // 这时**不要**改本地播放态：本地说「已暂停」而实际还在响，
+                // 用户会觉得胶囊骗人。等真有控制器时再翻。
                 android.util.Log.i("IslandDbg", "没有可用的播放控制，暂停未能生效 $pkg")
                 return
             }
