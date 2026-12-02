@@ -246,6 +246,7 @@ Version matrix:
 
 | Version | Changes |
 |---|---|
+| 1.8.1 | Album art flips when the track changes in the music capsule; lyrics toggle and favorite now work with QQ Music; a User Guide is added in Settings, shown in your system language; the lyrics button in the music capsule now uses an icon; missing permissions are guided step by step when enabling the music capsule; improved the earbuds icon in the tri-status badge when headphones are connected |
 | 1.8.0 | The music capsule is upgraded to sit in the status bar above any app, showing up automatically while music plays and hiding again once it is paused; swipe the capsule sideways to change tracks, long-press to pause and hide it; added Traditional Chinese, Korean, Spanish and Bahasa Indonesia; improved the sidebar background rendering; improved the tri-status badge; improved smoothness and performance |
 | 1.7.2 | Long-press a home screen widget to resize it by columns and rows; new "Sidebar icon spacing" in Settings → Sidebar; fixed the home screen shifting by one page after turning off "Show search page", which left the first page blank, put newly added widgets on the second page and made it impossible to swipe back; fixed widgets not showing after being moved to another home screen page; fixed the "Key settings" entry not showing on some full-keyboard devices |
 | 1.7.1 | Fixed the input box still receiving letters after opening an app with a letter shortcut; fixed the home screen stopping between two pages when switching with a trackpad on some devices; letter keys already used by system shortcuts are now marked in orange with a shortcut to clear them in the system settings. Android 17 support, smoother icon and widget moving, faster icon loading and page switching, lower power use |
@@ -291,7 +292,7 @@ Version matrix:
 Release flow: bump `versionName` / `versionCode` in `app/build.gradle.kts` → commit → tag `v*` → **push source and tags to both GitHub and Gitee**, then create a Release and upload the same APK on each platform. Version numbers, release notes and assets stay identical on both.
 
 ```bash
-git tag v1.8.0
+git tag v1.8.1
 git push origin main --tags      # GitHub
 git push gitee main --tags       # Gitee
 ```
