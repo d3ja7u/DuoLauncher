@@ -170,7 +170,6 @@
     <string name="np_show_lyric">显示歌词</string>
     <string name="np_show_lyric_desc">播放面板歌词按钮的开关，关闭后不再显示</string>
     <string name="np_lyric">歌词</string>
-    <string name="np_lyric_char">词</string>
     <string name="np_lyric_unavailable">当前播放器无法打开歌词</string>
     <string name="np_favorited">已加入收藏</string>
     <string name="np_unfavorited">已取消收藏</string>
@@ -572,4 +571,8 @@
     <string name="island_perm_acc">无障碍服务 · 在屏幕上显示胶囊</string>
     <string name="island_perm_notif">通知使用权 · 读取歌名和控制播放</string>
     <string name="island_perm_done">权限都开好了，有音乐播放时胶囊会自动显示。</string>
+    <string name="guide">用户指南</string>
+    <string name="guide_desc">主屏幕、资源库、搜索、侧边栏、音乐胶囊与按键的用法</string>
+    <string name="guide_intro">下面按功能分成几节，随时可以照着试一下。</string>
+    <string name="guide_body"># 主屏幕\n- 左右滑动翻页，最右一页是 App 资源库。\n- 长按空白处打开菜单：编辑主屏幕、添加应用、添加系统小组件、启动器设置、更换壁纸。\n- 长按图标拖动排序。编辑模式下点图标左上角的「-」会把它移到资源库，不会卸载应用。\n# 资源库\n- 从最右一页继续左滑进入，翻页方向也可以在设置里反转。\n- 分类卡和 A–Z 列表两种视图，点右上角图标，或在页面顶部下拉切换。\n- 列表右侧的字母条可以点按或拖动，直接跳到对应分组。\n# 搜索\n- 在最左页右滑打开，也可以在侧边栏里放一个「搜索」按钮。\n- 一次搜索应用、联系人和网页，按回车直接打开第一个结果。\n- 左滑、上滑或返回键关闭。\n# 侧边栏\n- 屏幕边缘竖排的常用应用，点一下直接打开。\n- 在「设置 → 侧边栏」里改位置、图标大小和内容，长按图标可以移出侧边栏。\n# 音乐胶囊\n- 播放音乐时自动出现在屏幕顶部，浮在其它应用之上。\n- 点一下展开控制面板：切歌、拖动进度、跳回播放器。\n- 胶囊上左滑上一曲、右滑下一曲；长按暂停并收起，恢复播放后会自动回来。\n- 使用前要在「设置 → 音乐胶囊」里打开，并授予无障碍服务和通知使用权。\n# 手势与按键\n- 左半屏下滑打开通知栏，右半屏下滑打开控制中心。\n- 双击桌面空白处息屏，需要无障碍服务。\n- 实体键盘的字母键可以在「设置 → 按键设置」里分别绑定短按和长按动作。\n# 设置与备份\n- 长按主屏空白处，选「启动器设置」进入设置。\n- 界面语言在「设置 → 更新与关于」里切换，默认跟随系统。\n- 「设置 → 更新与关于 → 备份与恢复」可以导出和导入全部配置。</string>
 </resources>

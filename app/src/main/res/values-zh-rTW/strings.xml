@@ -170,7 +170,6 @@
     <string name="np_show_lyric">顯示歌詞</string>
     <string name="np_show_lyric_desc">播放面板歌詞按鈕的開關，關閉後不再顯示</string>
     <string name="np_lyric">歌詞</string>
-    <string name="np_lyric_char">詞</string>
     <string name="np_lyric_unavailable">當前播放器無法打開歌詞</string>
     <string name="np_favorited">已加入收藏</string>
     <string name="np_unfavorited">已取消收藏</string>
@@ -572,4 +571,8 @@
     <string name="island_perm_acc">無障礙服務 · 在畫面上顯示膠囊</string>
     <string name="island_perm_notif">通知使用權 · 讀取歌名與控制播放</string>
     <string name="island_perm_done">權限都開好了，有音樂播放時膠囊會自動顯示。</string>
+    <string name="guide">使用指南</string>
+    <string name="guide_desc">主螢幕、資源庫、搜尋、側邊欄、音樂膠囊與按鍵的用法</string>
+    <string name="guide_intro">下面依功能分成幾節，隨時可以照著試一下。</string>
+    <string name="guide_body"># 主螢幕\n- 左右滑動翻頁，最右一頁是 App 資源庫。\n- 長按空白處開啟選單：編輯主螢幕、加入應用程式、加入系統小工具、啟動器設定、更換桌布。\n- 長按圖示拖曳排序。編輯模式下點圖示左上角的「-」會將它移到資源庫，不會解除安裝。\n# 資源庫\n- 從最右一頁繼續左滑進入，翻頁方向也可以在設定裡反轉。\n- 分類卡與 A–Z 清單兩種檢視，點右上角圖示，或在頁面頂端下拉切換。\n- 清單右側的字母列可以點按或拖曳，直接跳到對應分組。\n# 搜尋\n- 在最左頁右滑開啟，也可以在側邊欄放一個「搜尋」按鈕。\n- 一次搜尋應用程式、聯絡人與網頁，按 Enter 直接開啟第一個結果。\n- 左滑、上滑或返回鍵關閉。\n# 側邊欄\n- 螢幕邊緣直排的常用應用程式，點一下直接開啟。\n- 在「設定 → 側邊欄」裡改位置、圖示大小與內容，長按圖示可以移出側邊欄。\n# 音樂膠囊\n- 播放音樂時自動出現在螢幕頂端，浮在其他應用程式之上。\n- 點一下展開控制面板：切換曲目、拖曳進度、跳回播放器。\n- 膠囊上左滑上一首、右滑下一首；長按暫停並收起，恢復播放後會自動回來。\n- 使用前要在「設定 → 音樂膠囊」裡開啟，並授予無障礙服務與通知存取權。\n# 手勢與按鍵\n- 左半螢幕下滑開啟通知欄，右半螢幕下滑開啟控制中心。\n- 連點兩下桌面空白處關閉螢幕，需要無障礙服務。\n- 實體鍵盤的字母鍵可以在「設定 → 按鍵設定」裡分別綁定短按與長按動作。\n# 設定與備份\n- 長按主螢幕空白處，選「啟動器設定」進入設定。\n- 介面語言在「設定 → 更新與關於」裡切換，預設跟隨系統。\n- 「設定 → 更新與關於 → 備份與恢復」可以匯出與匯入全部設定。</string>
 </resources>

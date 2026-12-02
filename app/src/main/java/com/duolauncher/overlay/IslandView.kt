@@ -1353,27 +1353,60 @@ class IslandView(c: Context) : View(c) {
         // 最左：收藏五角星（已收藏金色实心，没收藏描边）
         drawStar(canvas, card.fav, favorited, alpha)
 
-        // 最右：歌词「词」字（播放器不支持歌词时不画）
+        // 最右：歌词按钮（播放器不支持歌词时不画）
         if (lyricSupported) {
-            textPaint.textAlign = Paint.Align.CENTER
-            textPaint.typeface = Typeface.DEFAULT_BOLD
-            textPaint.textSize = sp(18f)
-            textPaint.color = withAlpha(fgColor(), alpha * 0.94f)
-            canvas.drawText(lyricChar(), card.lyric.centerX(), baselineIn(card.lyric, textPaint), textPaint)
-            textPaint.textAlign = Paint.Align.LEFT
+            drawLyricIcon(canvas, card.lyric, fgColor(), alpha * 0.94f)
         }
     }
 
-    /** 「词」字：不同语言用不同写法（词 / 詞 / 자 / Palabras…），启动时读一次缓存住 */
-    private var cachedLyricChar: String? = null
+    /**
+     * 歌词按钮图标：圆角对话气泡 + 两个引号，纯手绘矢量。
+     *
+     * 以前这里按语言画「词 / 詞 / 자 / Lyrics」，26dp 的小方块里拉丁语系的整词
+     * 只能缩到看不清，换个语言还得跟着改；图标与语言无关，八种语言一个样子。
+     * 坐标按 24×24 的画布给，整体缩放到按钮大小；描边宽度跟着一起缩，小尺寸也不会糊成一团。
+     */
+    private fun drawLyricIcon(canvas: Canvas, r: RectF, color: Int, alpha: Float) {
+        val side = min(r.width(), r.height())
+        if (side <= 0f) return
+        val k = side / 24f
+        val ox = r.centerX() - side / 2f
+        val oy = r.centerY() - side / 2f
+        fun x(v: Float) = ox + v * k
+        fun y(v: Float) = oy + v * k
 
-    private fun lyricChar(): String {
-        cachedLyricChar?.let { return it }
-        val s = runCatching {
-            com.duolauncher.util.Lang.s(com.duolauncher.R.string.np_lyric_char)
-        }.getOrDefault("词")
-        cachedLyricChar = s
-        return s
+        // 气泡：圆角矩形，左下角带一条向下伸的小尾巴
+        path.reset()
+        path.moveTo(x(6.2f), y(3.4f))
+        path.lineTo(x(17.4f), y(3.4f))
+        path.quadTo(x(20.4f), y(3.4f), x(20.4f), y(6.4f))
+        path.lineTo(x(20.4f), y(13.6f))
+        path.quadTo(x(20.4f), y(16.6f), x(17.4f), y(16.6f))
+        path.lineTo(x(10.4f), y(16.6f))
+        path.lineTo(x(6.2f), y(20.8f))
+        path.lineTo(x(6.2f), y(16.6f))
+        path.quadTo(x(3.6f), y(16.6f), x(3.6f), y(13.6f))
+        path.lineTo(x(3.6f), y(6.4f))
+        path.quadTo(x(3.6f), y(3.4f), x(6.2f), y(3.4f))
+        path.close()
+        stroke.color = withAlpha(color, alpha)
+        stroke.strokeWidth = 1.7f * k
+        stroke.strokeJoin = Paint.Join.ROUND
+        stroke.strokeCap = Paint.Cap.ROUND
+        canvas.drawPath(path, stroke)
+
+        // 引号：一个小圆点 + 往左下甩的尾巴，两个并排
+        path.reset()
+        for (cx in floatArrayOf(9.4f, 14.3f)) {
+            path.addCircle(x(cx), y(8.9f), 1.65f * k, Path.Direction.CW)
+            path.moveTo(x(cx - 1.55f), y(9.1f))
+            path.lineTo(x(cx + 1.55f), y(9.1f))
+            path.lineTo(x(cx - 1.05f), y(12.6f))
+            path.close()
+        }
+        fill.style = Paint.Style.FILL
+        fill.color = withAlpha(color, alpha)
+        canvas.drawPath(path, fill)
     }
 
     /**

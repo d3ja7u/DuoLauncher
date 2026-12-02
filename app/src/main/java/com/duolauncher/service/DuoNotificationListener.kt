@@ -51,6 +51,12 @@ import java.util.Collections
  * 未授权时 [instance] 为 null，角标自然全为 0，不会报错。
  */
 class DuoNotificationListener : NotificationListenerService() {
+    /** 通知里的「歌词」按钮（QQ 音乐这类只给通知动作的播放器用）：包名 + PendingIntent */
+    private var lyricNotifyPkg: String? = null
+    private var lyricNotifyIntent: PendingIntent? = null
+    /** 已经翻过通知的播放器包名：每个包只主动查一次，避免每帧都走跨进程调用 */
+    private var lyricNotifyCheckedPkg: String? = null
+
 
     /** key = 包名|通知id|tag，value = 该条通知贡献的数字 */
     private val entries = HashMap<String, Int>()
@@ -201,6 +207,7 @@ class DuoNotificationListener : NotificationListenerService() {
         // 音乐胶囊兜底：媒体播放类通知出现、但当前还没拿到活跃会话时，
         // 主动重拉一次（部分 ROM 的 onActiveSessionsChanged 收不到，仅靠回调会漏掉）
         if (n?.category == Notification.CATEGORY_TRANSPORT) {
+            rememberLyricAction(sbn.packageName, n)
             val np = DuoState.nowPlaying
             if (np == null) {
                 // 还没拿到会话：兜底重拉一次活跃会话（部分 ROM 收不到 onActiveSessionsChanged）
@@ -234,6 +241,32 @@ class DuoNotificationListener : NotificationListenerService() {
             entries[key] = count
             publish()
         }
+    }
+
+    /**
+     * 记下通知里那条「歌词」按钮。
+     *
+     * 网易云把歌词做成 MediaSession 的自定义 action，QQ 音乐没有，
+     * 只在通知里放一条「显示 / 隐藏桌面歌词」（实测动作名：收藏、上一首、暂停、下一首、隐藏桌面歌词）。
+     * 两种来源都能点，胶囊上那个按钮就不必按播放器区别对待。
+     *
+     * 只在通知里找、按包名对齐当前播放器：别的应用的通知里也可能出现「歌词」两个字。
+     */
+    private fun rememberLyricAction(pkg: String, n: Notification) {
+        lyricNotifyCheckedPkg = pkg
+        val act = n.actions?.firstOrNull {
+            val t = it.title?.toString().orEmpty()
+            t.contains("歌词") || t.contains("歌詞") || t.contains("lyric", true)
+        }
+        if (act == null) {
+            if (pkg == lyricNotifyPkg) {
+                lyricNotifyPkg = null
+                lyricNotifyIntent = null
+            }
+            return
+        }
+        lyricNotifyPkg = pkg
+        lyricNotifyIntent = act.actionIntent
     }
 
     private fun handleRemoved(sbn: StatusBarNotification) {
@@ -1093,8 +1126,8 @@ class DuoNotificationListener : NotificationListenerService() {
             return sent
         }
 
-        /** 当前播放器是否提供歌词入口（网易云以 lyric 自定义 action 的形式给出） */
-        fun hasLyricAction(): Boolean = lyricAction() != null
+        /** 当前播放器是否提供歌词入口：MediaSession 自定义 action，或通知里的「歌词」按钮 */
+        fun hasLyricAction(): Boolean = lyricAction() != null || notifyLyricIntent() != null
 
         /**
          * 打开播放器自带的歌词页。
@@ -1102,14 +1135,38 @@ class DuoNotificationListener : NotificationListenerService() {
          * lyric / 歌词 自定义 action 跳到 App 内部歌词界面。
          */
         fun openLyrics(ctx: Context): Boolean {
-            val c = instance?.activeController ?: return false
-            val action = lyricAction() ?: return false
-            val sent = runCatching {
-                c.transportControls.sendCustomAction(action, action.extras)
-                true
-            }.getOrDefault(false)
+            // 优先走 MediaSession 的自定义 action（网易云这条最稳），没有再退回通知里的按钮（QQ 音乐）
+            val action = lyricAction()
+            val c = instance?.activeController
+            if (action != null && c != null) {
+                val sent = runCatching {
+                    c.transportControls.sendCustomAction(action, action.extras)
+                    true
+                }.getOrDefault(false)
+                if (sent) return true
+            }
+            val pi = notifyLyricIntent()
+            val sent = pi != null && runCatching { pi.send(); true }.getOrDefault(false)
             if (!sent) toast(ctx, R.string.np_lyric_unavailable)
             return sent
+        }
+
+        /** 当前播放器的通知里有「歌词」按钮时取出来，包名对不上就不用 */
+        private fun notifyLyricIntent(): PendingIntent? {
+            val inst = instance ?: return null
+            val pkg = DuoState.nowPlaying?.packageName ?: return null
+            if (inst.lyricNotifyCheckedPkg != pkg) {
+                // 服务重连 / 覆盖安装后，已经在播的那条通知不会再发一次回调，
+                // 这里主动翻一遍当前通知；每个包只翻一次，之后靠后面的通知回调更新。
+                inst.lyricNotifyCheckedPkg = pkg
+                val sbn = runCatching {
+                    inst.activeNotifications?.firstOrNull {
+                        it.packageName == pkg && it.notification.category == Notification.CATEGORY_TRANSPORT
+                    }
+                }.getOrNull()
+                if (sbn != null) inst.rememberLyricAction(pkg, sbn.notification)
+            }
+            return if (inst.lyricNotifyPkg == pkg) inst.lyricNotifyIntent else null
         }
 
         private fun lyricAction(): PlaybackState.CustomAction? {

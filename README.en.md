@@ -42,6 +42,7 @@ This is not a theme or an icon pack — it is a complete launcher (`android.inte
 | Icon packs | Third-party packs (e.g. Smartisan) with per-app manual icon override |
 | Category management | Automatic grouping by app type, manual per-app override, hide apps |
 | **Multilingual UI** | Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish and Bahasa Indonesia; follows the device language automatically, with a manual override in Settings |
+| **Built-in user guide** | A page at the bottom of Settings covering home screen, library, search, sidebar, music capsule, gestures, keys and backup; follows the UI language |
 | **Clean start** | A fresh install leaves the home screen grid empty; you decide what goes on it |
 | **Settings backup** | Export / import a JSON file covering home layout, sidebar, folders, categories, icons, language and every other setting |
 | **Long-press for the home menu** | Long-press an empty home area for Edit Home Screen / Add App / Add System Widget / Launcher Settings / Change Wallpaper |

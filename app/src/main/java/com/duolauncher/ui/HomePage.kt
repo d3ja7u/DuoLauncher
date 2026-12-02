@@ -43,6 +43,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -2002,20 +2004,54 @@ private fun MusicSpectrum(playing: Boolean, color: Color) {
 }
 
 /**
- * 歌词按钮：仿网易云通知中心的「词」字样式，字色与通知文字一致。
+ * 歌词按钮：圆角对话气泡 + 两个引号（与音乐胶囊弹窗里同一个图标）。
  * 播放器不暴露歌词开关状态，所以不加对勾，只作切换动作。
- * 用文字直接绘制，避免图标资源在不同密度下糊掉。
+ * 用手绘矢量而不是图标资源，避免不同密度下糊掉，也不受语言影响。
  */
 @Composable
 private fun LyricIcon(dark: Boolean) {
-    Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
-        Text(
-            Lang.s(R.string.np_lyric_char),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.Bold,
-            color = glassTextColor(dark),
-            maxLines = 1
+    val tint = glassTextColor(dark)
+    Canvas(Modifier.size(26.dp)) {
+        val k = size.minDimension / 24f
+        val ox = (size.width - 24f * k) / 2f
+        val oy = (size.height - 24f * k) / 2f
+        fun x(v: Float) = ox + v * k
+        fun y(v: Float) = oy + v * k
+
+        val outline = Path().apply {
+            moveTo(x(6.2f), y(3.4f))
+            lineTo(x(17.4f), y(3.4f))
+            quadraticBezierTo(x(20.4f), y(3.4f), x(20.4f), y(6.4f))
+            lineTo(x(20.4f), y(13.6f))
+            quadraticBezierTo(x(20.4f), y(16.6f), x(17.4f), y(16.6f))
+            lineTo(x(10.4f), y(16.6f))
+            lineTo(x(6.2f), y(20.8f))
+            lineTo(x(6.2f), y(16.6f))
+            quadraticBezierTo(x(3.6f), y(16.6f), x(3.6f), y(13.6f))
+            lineTo(x(3.6f), y(6.4f))
+            quadraticBezierTo(x(3.6f), y(3.4f), x(6.2f), y(3.4f))
+            close()
+        }
+        drawPath(
+            outline, tint,
+            style = Stroke(width = 1.7f * k, cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
+
+        val quotes = Path().apply {
+            for (cx in floatArrayOf(9.4f, 14.3f)) {
+                addOval(
+                    androidx.compose.ui.geometry.Rect(
+                        x(cx - 1.65f), y(8.9f - 1.65f),
+                        x(cx + 1.65f), y(8.9f + 1.65f)
+                    )
+                )
+                moveTo(x(cx - 1.55f), y(9.1f))
+                lineTo(x(cx + 1.55f), y(9.1f))
+                lineTo(x(cx - 1.05f), y(12.6f))
+                close()
+            }
+        }
+        drawPath(quotes, tint)
     }
 }
 

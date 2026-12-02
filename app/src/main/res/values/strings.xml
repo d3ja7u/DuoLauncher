@@ -170,7 +170,6 @@
     <string name="np_show_lyric">Show lyrics</string>
     <string name="np_show_lyric_desc">Switch for the lyrics button in the playback panel; hidden when off</string>
     <string name="np_lyric">Lyrics</string>
-    <string name="np_lyric_char">词</string>
     <string name="np_lyric_unavailable">This player could not open lyrics</string>
     <string name="np_favorited">Added to favorites</string>
     <string name="np_unfavorited">Removed from favorites</string>
@@ -572,4 +571,8 @@
     <string name="island_perm_acc">Accessibility service - draws the capsule on screen</string>
     <string name="island_perm_notif">Notification access - reads the song and controls playback</string>
     <string name="island_perm_done">All set. The capsule will show when music plays.</string>
+    <string name="guide">User guide</string>
+    <string name="guide_desc">How to use the home screen, library, search, sidebar, music capsule and keys</string>
+    <string name="guide_intro">Each section below covers one part of the launcher. You can read it here, then try it right away.</string>
+    <string name="guide_body"># Home screen\n- Swipe left or right to change pages; the last page on the right is the app library.\n- Long-press empty space for the menu: edit home screen, add app, add widget, launcher settings, change wallpaper.\n- Long-press and drag an icon to reorder. In edit mode, tapping the minus sign at its top-left corner moves it to the library without uninstalling the app.\n# App library\n- Swipe on from the last page to open it; the page direction can be reversed in settings.\n- Two views: category cards and an A-Z list. Switch with the icon at the top right, or by pulling down at the top of the page.\n- Tap or drag the letter bar on the right of the list to jump straight to a group.\n# Search\n- Swipe right on the leftmost page, or put a Search button in the sidebar.\n- Searches apps, contacts and the web at once; press Enter to open the first result.\n- Close it with a left swipe, an upward swipe or Back.\n# Sidebar\n- Your most-used apps in a vertical strip at the screen edge; tap one to open it.\n- Change its position, icon size and contents in Settings &gt; Sidebar; long-press an icon to take it out.\n# Music capsule\n- Appears at the top of the screen while music plays, floating above other apps.\n- Tap it to expand the panel: change track, drag the progress bar, jump back to the player.\n- On the capsule, swipe left for the previous track and right for the next; long-press to pause and hide it, and it comes back when playback resumes.\n- Turn it on in Settings &gt; Music capsule and grant accessibility and notification access first.\n# Gestures and keys\n- Swipe down on the left half of the screen for notifications, on the right half for the control centre.\n- Double-tap empty space on the home screen to turn the screen off; this needs the accessibility service.\n- Letter keys on a physical keyboard can be bound to a short press and a long press in Settings &gt; Key settings.\n# Settings and backup\n- Long-press empty space on the home screen and choose Launcher Settings.\n- Switch the interface language in Settings &gt; Updates &amp; about; by default it follows the device.\n- Export or import the whole configuration in Settings &gt; Updates &amp; about &gt; Backup and restore.</string>
 </resources>

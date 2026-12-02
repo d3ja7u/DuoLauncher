@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -99,6 +100,7 @@ fun SettingsScreen(
                 "batch_add" -> BatchEditScreen(BatchMode.ADD, nav, dark, onBack = { sub = null })
                 "batch_remove" -> BatchEditScreen(BatchMode.REMOVE, nav, dark, onBack = { sub = null })
                 "shortcuts" -> ShortcutSettingsScreen(nav, dark, onBack = { sub = null })
+                "guide" -> GuideScreen(dark, onBack = { sub = null })
                 else -> MainSettings(nav, dark, onClose, mainListState) { sub = it }
             }
         }
@@ -638,6 +640,51 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             SettingsGroupCard(usage, dark) {
                                 if (it == "g_keys") open("shortcuts") else group = it
                             }
+                        }
+                    }
+                    // 用户指南钉在首页最下面：刚装上这个桌面的人多半不知道手势和胶囊怎么用，
+                    // 搜索也搜不到具体操作，所以给它一个固定位置，不进分类列表。
+                    Spacer(Modifier.height(2.dp))
+                    GlassCard(
+                        Modifier.fillMaxWidth().wrapContentHeight(),
+                        radius = 24.dp, level = 0.9f, dark = dark
+                    ) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { open("guide") }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(Color(0xFF30B0C7)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.MenuBook, null,
+                                    tint = Color.White, modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    Lang.s(R.string.guide),
+                                    fontSize = 15.sp, color = glassTextColor(dark)
+                                )
+                                Text(
+                                    Lang.s(R.string.guide_desc),
+                                    fontSize = 11.sp,
+                                    color = glassSubTextColor(dark),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 2.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
                         }
                     }
                 }
@@ -2055,6 +2102,103 @@ private fun SubPageFrame(title: String, dark: Boolean, onBack: () -> Unit, conte
         Spacer(Modifier.height((DuoState.cutoutPadding.coerceAtLeast(56)).dp))
         GlassTopBar(title, dark, onBack)
         content()
+    }
+}
+
+/** 用户指南的一节：# 标题 + 若干条目 */
+private class GuideSection(val title: String, val lines: List<String>)
+
+/**
+ * 解析 [R.string.guide_body]：行首 `# ` 起一节，`- ` 是一条要点，其余非空行按整段收。
+ *
+ * 正文按「每种语言一整段文本」维护，而不是每句一条 string：
+ * 加语言、改措辞都只动一处，也不会把一百多条短句塞进 strings.xml。
+ */
+private fun parseGuide(raw: String): List<GuideSection> {
+    val out = mutableListOf<GuideSection>()
+    var title = ""
+    var lines = mutableListOf<String>()
+    fun flush() {
+        if (title.isNotEmpty() || lines.isNotEmpty()) out.add(GuideSection(title, lines.toList()))
+        lines = mutableListOf()
+    }
+    raw.split('\n').forEach { l ->
+        val line = l.trim()
+        when {
+            line.isEmpty() -> {}
+            line.startsWith("# ") -> {
+                flush()
+                title = line.removePrefix("# ").trim()
+            }
+            line.startsWith("- ") -> lines.add(line.removePrefix("- ").trim())
+            else -> lines.add(line)
+        }
+    }
+    flush()
+    return out
+}
+
+/**
+ * 用户指南：设置首页最下面的固定入口。
+ *
+ * 只放静态说明，不带任何开关和状态，所以独立成一页最省事；
+ * 文案全部走 [R.string.guide_body]，跟随界面语言（默认跟随系统）。
+ */
+@Composable
+private fun GuideScreen(dark: Boolean, onBack: () -> Unit) {
+    val sections = remember { parseGuide(Lang.s(R.string.guide_body)) }
+    SubPageFrame(Lang.s(R.string.guide), dark, onBack) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Text(
+                    Lang.s(R.string.guide_intro),
+                    fontSize = 12.sp,
+                    color = glassSubTextColor(dark),
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+            items(sections) { s -> GuideSectionCard(s, dark) }
+        }
+    }
+}
+
+@Composable
+private fun GuideSectionCard(s: GuideSection, dark: Boolean) {
+    GlassCard(
+        Modifier.fillMaxWidth().wrapContentHeight(),
+        radius = 22.dp, level = 0.9f, dark = dark
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(
+                s.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                color = glassTextColor(dark)
+            )
+            // 条目用小圆点领起：用「·」字符会贴到基线、像掉下来的句号，
+            // 这里画一个 4dp 实心圆，和首行文字视觉居中。
+            s.lines.forEach { line ->
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
+                        Modifier
+                            .padding(top = 7.dp)
+                            .size(4.dp)
+                            .clip(CircleShape)
+                            .background(glassSubTextColor(dark).copy(alpha = 0.7f))
+                    )
+                    Spacer(Modifier.width(9.dp))
+                    Text(
+                        line, fontSize = 13.sp, lineHeight = 19.sp,
+                        color = glassSubTextColor(dark), modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
     }
 }
 
