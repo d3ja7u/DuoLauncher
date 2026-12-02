@@ -24,7 +24,7 @@ android {
         // 2026-12-01：v1.8.0 正式发布，versionCode 289（高于所有测试包）。
         // 2026-12-02：权限引导测试包 290；封面切换动画测试包 291；封面左右翻转测试包 292-296。
         // versionName 沿用线上正式版，versionCode 递增。
-        versionCode = 296
+        versionCode = 304
         versionName = "1.8.0"
     }
 

@@ -84,6 +84,60 @@ class DuoNotificationListener : NotificationListenerService() {
     /** 切歌后播放器的通知大图标常晚于元数据到达，延后再取一次封面 */
     private val artRefreshHandler = Handler(Looper.getMainLooper())
     private var artRefreshRunnable: Runnable? = null
+
+    /**
+     * 切歌后「追封面」的紧凑重试档（毫秒）。
+     *
+     * 播放器切歌时先给歌名，新封面（通知大图标）迟几百毫秒才到。原来只在收到媒体通知后
+     * 固定等 400ms 再取一次，一次取不到就再等下一次通知 —— 实测从歌名变化到封面翻完
+     * 要 860ms，肉眼就是「切歌慢半拍」。改成阶梯重试：拿到新图立刻停，
+     * 拿不到就按 60/80/120/160/240/360 再试，整体压在 200ms 上下。
+     */
+    private val artLadderMs = longArrayOf(60L, 80L, 120L, 160L, 240L, 360L)
+    private var artLadderIdx = 0
+    /** 这一轮在追的封面 key，避免 handleMedia 递归时反复重开 */
+    private var artLadderKey = ""
+    /**
+     * 开追时播放器给的原图（未缩放）。
+     *
+     * 不能用缩略图实例判断「新图到了」：切歌时播放器常把**上一首的大图标**再塞一次，
+     * 我们重新缩放后就是一个新对象，看起来像拿到了新图，其实还是旧封面 ——
+     * 于是追图提前收工，整首歌都顶着上一首的封面。只有原图换了才是真新图。
+     */
+    private var artLadderBase: Bitmap? = null
+    private val artLadder = object : Runnable {
+        override fun run() {
+            val np = DuoState.nowPlaying
+            if (np == null || np.artKey != artLadderKey) {
+                artLadderIdx = 0
+                return
+            }
+            if (artRaw != null && artRaw !== artLadderBase) {
+                artLadderIdx = 0
+                return
+            }
+            handleMedia(lastControllers, forceArt = true)
+            if (artRaw != null && artRaw !== artLadderBase) {
+                artLadderIdx = 0
+                return
+            }
+            if (artLadderIdx < artLadderMs.size) {
+                artRefreshHandler.postDelayed(this, artLadderMs[artLadderIdx++])
+            } else {
+                artLadderIdx = 0
+            }
+        }
+    }
+
+    /** 曲目换了：开始追新封面（同一首只追一轮） */
+    private fun kickArtLadder(key: String) {
+        if (key == artLadderKey && artLadderIdx > 0) return
+        artLadderKey = key
+        artLadderBase = artRaw
+        artLadderIdx = 0
+        artRefreshHandler.removeCallbacks(artLadder)
+        artRefreshHandler.postDelayed(artLadder, artLadderMs[artLadderIdx++])
+    }
     /**
      * 暂停后已经收起的会话。播放器（网易云 / YouTube Music 这类）退出界面后
      * 媒体会话还会常驻一段时间、状态是 PAUSED/STOPPED，如果只看「会话在不在」，
@@ -158,7 +212,7 @@ class DuoNotificationListener : NotificationListenerService() {
                 artRefreshRunnable?.let { artRefreshHandler.removeCallbacks(it) }
                 val forceRefresh = Runnable { handleMedia(lastControllers, forceArt = true) }
                 artRefreshRunnable = forceRefresh
-                artRefreshHandler.postDelayed(forceRefresh, 400L)
+                artRefreshHandler.postDelayed(forceRefresh, 100L)
             }
         }
         val key = keyOf(sbn)
@@ -456,6 +510,8 @@ class DuoNotificationListener : NotificationListenerService() {
         // 旧实现只要 forceArt（等晚到封面）为真就无条件重建，网易云播放中每秒刷通知，
         // 于是每秒白掉一次整屏重组 + 一次 320px 缩图。
         val cur = DuoState.nowPlaying
+        // 曲目换了：立刻开始阶梯追封面，别等播放器下一次发通知
+        if (cur != null && cur.artKey != newArtKey) kickArtLadder(newArtKey)
         val metaSame = cur != null && cur.title == title && cur.artist == artist &&
             cur.packageName == pkg && cur.playing == playing &&
             cur.sessionActivity == act && cur.artKey == newArtKey

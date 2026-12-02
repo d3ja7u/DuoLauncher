@@ -44,34 +44,40 @@ class IslandView(c: Context) : View(c) {
             val old = field
             field = v
             if (old?.text != v?.text || old?.key != v?.key) marqueeStart = SystemClock.uptimeMillis()
-            // 切歌：左右翻转（旧封面翻走 → 停侧面等新封面 → 新封面翻入），胶囊与展开卡共用。
+            // 切歌：等新封面到了并且稳定下来再翻，胶囊与展开卡共用。
             //
-            // 播放器切歌时「歌名」和「高清封面」分两批到：先顶上一首的旧图，晚一点才给新封面。
-            // 若歌名一到就翻，翻出来的还是旧图、新封面随后硬切；若每换一张封面就翻，
-            // 同一首歌会翻两三次。用三阶段状态机：歌名变=阶段1（旧图翻走），
-            // 翻到侧面停住（阶段2），封面像素真变了才进阶段3（新图翻入）——
-            // 用户看到的就是「翻一下，翻出来是新封面」。
+            // 播放器切歌时先给歌名，封面分两批到：第一批常是上一首的图（cur?.art 兜底），
+            // 第二批才偶尔仍是旧图、再晚一点才是真封面。只要先翻，翻出来就不是最终封面，
+            // 随后必然硬切。于是：歌名变 → 记下旧图并停住（阶段1）；
+            // 收到新图候选后连续稳定一段时间没再变 → 才从旧图一次翻到它（阶段2）。
             val oldArt = old?.art
             val newArt = v?.art
             val songChanged = old != null && v != null && old.key == "music" && v.key == "music" &&
                 (old.text != v.text || old.detail != v.detail)
-            val artSame = oldArt === newArt ||
-                (oldArt != null && newArt != null && oldArt.sameAs(newArt))
             val now = SystemClock.uptimeMillis()
+            // 连着切歌时以「当前画面上那张」为起点，不拿已经过期的旧内容
+            val fromArt = if (flipPhase != 0) flipFromArt else oldArt
             if (songChanged) {
-                // 新曲目：旧封面开始翻走；新封面若已就位就标记 ready 免得在侧面白等
-                flipFromArt = oldArt
+                flipFromArt = fromArt
+                flipPendingAt = now
                 flipStart = now
-                flipArtReady = !artSame && newArt != null
-                flipPhase = 1
-            } else if (flipPhase == 2 && v != null && v.key == "music" && !artSame && newArt != null) {
-                // 停在侧面等到了新封面（晚到的高清图）→ 翻出后半程
-                flipStart = now
-                flipPhase = 3
+                flipCandidateArt = if (fromArt != null && newArt != null && !sameArt(fromArt, newArt)) newArt else null
+                flipCandidateAt = now
+                flipPhase = if (fromArt != null) 1 else 0
+            } else if (flipPhase == 1 && v != null && v.key == "music" &&
+                newArt != null && fromArt != null && !sameArt(fromArt, newArt)
+            ) {
+                // 又换了一张：重置稳定计时，避免拿临时图去翻
+                val candidate = flipCandidateArt
+                if (candidate == null || !sameArt(candidate, newArt)) {
+                    flipCandidateArt = newArt
+                    flipCandidateAt = now
+                }
             }
             if (v == null || old == null || v.key != "music") {
                 flipPhase = 0
                 flipFromArt = null
+                flipCandidateArt = null
             }
             // 换内容 = 换封面：旧的缩略图引用要丢掉。
             // 但切歌瞬间把「上一首已缩好的图」转给过渡缓存，省掉一帧重新缩放。
@@ -212,16 +218,61 @@ class IslandView(c: Context) : View(c) {
     private var preparedFlip: Bitmap? = null
 
     /**
-     * 切歌封面翻牌：三阶段状态机，见 [drawArtRound]。
-     * [flipFromArt] 只留上一首那张 Bitmap 引用（不是副本），[flipStart] 是当前阶段起点。
-     * 动画期间由 [animating] 按帧排下一帧；只在绘制层持有，触摸层不需要知道。
+     * 切歌封面翻牌：两步状态机，见 [drawArtRound]。
+     * [flipFromArt] 只留「切换前画面上那张」Bitmap 引用（不是副本），不提前翻走。
+     * [flipCandidateArt] 是收到的新封面候选：播放器常先塞一张临时图，
+     * 要等它稳定 [FLIP_SETTLE_MS] 没再变，才认定是真封面。
+     * [flipStart] 是翻牌动画起点，[flipPendingAt] 是开始等封面的时刻（超时兜底）。
+     * 只有阶段2需要逐帧补帧；只在绘制层持有，触摸层不需要知道。
      */
-    /** 切歌翻转状态：0=无 1=旧封面翻走 2=停在侧面等新封面 3=新封面翻入 */
+    /** 切歌翻转状态：0=无 1=等新封面稳定（仍画旧图） 2=正在从旧图翻到新图 */
     private var flipPhase = 0
     private var flipFromArt: Bitmap? = null
+    private var flipCandidateArt: Bitmap? = null
+    private var flipCandidateAt = 0L
     private var flipStart = 0L
-    /** 歌名变化时新封面是否已就位（就位则翻到侧面后立刻翻出，不用等） */
-    private var flipArtReady = false
+    private var flipPendingAt = 0L
+
+    /**
+     * 封面「看起来」是不是同一张。
+     *
+     * 不能用像素全等：网易云切歌时会先塞一张旧封面的另一个副本（尺寸/压缩不同），
+     * `sameAs` 判成变了，于是拿旧图先翻一遍，真封面到了再硬切。
+     * 这里比 8×8 缩略图的平均颜色差，临时图跟旧图看起来一样就不算候选，
+     * 真封面一出现就能立刻翻，不用靠长时间稳定等待。
+     */
+    private val artSigCache = object : LinkedHashMap<Bitmap, IntArray>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Bitmap, IntArray>?): Boolean = size > 16
+    }
+
+    private fun artSig(bmp: Bitmap): IntArray {
+        artSigCache[bmp]?.let { return it }
+        val side = minOf(bmp.width, bmp.height)
+        val square = if (bmp.width == bmp.height) bmp else Bitmap.createBitmap(
+            bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side
+        )
+        val small = Bitmap.createScaledBitmap(square, 8, 8, true)
+        val px = IntArray(64)
+        small.getPixels(px, 0, 8, 0, 0, 8, 8)
+        val sig = IntArray(64) { px[it] and 0x00FFFFFF }
+        artSigCache[bmp] = sig
+        return sig
+    }
+
+    private fun sameArt(a: Bitmap?, b: Bitmap?): Boolean {
+        if (a === b) return true
+        if (a == null || b == null) return false
+        if (a.sameAs(b)) return true
+        val sa = artSig(a)
+        val sb = artSig(b)
+        var diff = 0
+        for (i in 0 until 64) {
+            diff += abs(((sa[i] shr 16) and 0xFF) - ((sb[i] shr 16) and 0xFF))
+            diff += abs(((sa[i] shr 8) and 0xFF) - ((sb[i] shr 8) and 0xFF))
+            diff += abs((sa[i] and 0xFF) - (sb[i] and 0xFF))
+        }
+        return diff / 192f <= ART_SIM_THRESHOLD
+    }
 
     private val density = resources.displayMetrics.density
     private val scaled = resources.displayMetrics.scaledDensity
@@ -840,9 +891,19 @@ class IslandView(c: Context) : View(c) {
             postInvalidateOnAnimation()
             return
         }
-        // 封面翻转：阶段1/3 动画未走完时补帧；阶段2 停在侧面等封面也要持续刷新
-        if (flipPhase != 0) {
+        // 切歌翻牌：只有真正开始翻（阶段2）才逐帧补帧。
+        // 阶段1 只是「旧图继续显示、等新封面」，内容到了会自己 invalidate，
+        // 这里低频看一眼超时即可，不跟着 60fps 空转。
+        if (flipPhase == 2) {
             postInvalidateOnAnimation()
+            return
+        }
+        if (flipPhase == 1) {
+            val r = if (expand > 0.45f) card().cover else pillDirtyRect()
+            postInvalidateDelayed(
+                FLIP_PENDING_POLL_MS,
+                r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt()
+            )
             return
         }
         if (isMusic() && playing) {
@@ -1056,11 +1117,9 @@ class IslandView(c: Context) : View(c) {
     /**
      * 圆角方形封面（胶囊 + 展开卡共用）。
      *
-     * 切歌走三阶段翻牌：[flipFromArt] 是上一首——
-     * 阶段1 旧图绕竖直中轴翻走（水平压到 0 + 压暗），
-     * 阶段2 停在侧面等晚到的新封面（最多 [FLIP_WAIT_MAX_MS]），
-     * 阶段3 新封面从 0 展开到原宽 + 提亮。
-     * 这样「翻一下翻出来的就是新封面」，不会白翻旧图再硬切。
+     * 切歌等新封面：阶段1 旧图原地不动，不翻；候选封面连续稳定一段时间没再变，
+     * 才进阶段2，绕竖直中轴翻一次——前半程旧图压窄变暗，后半程新图从侧面展开。
+     * 临时图 / 晚到高清图都不会造成「翻完还是旧图，再硬切一次」。
      * 两张图都在同一个圆角 clip 里画，翻转过程不会出现方角漏出。
      */
     private fun drawArtRound(canvas: Canvas, c: IslandState.Content, r: RectF, radius: Float) {
@@ -1071,45 +1130,59 @@ class IslandView(c: Context) : View(c) {
         canvas.clipPath(path)
 
         val from = flipFromArt
-        val phase = flipPhase
-        if (phase != 0 && from != null) {
-            val elapsed = SystemClock.uptimeMillis() - flipStart
-            when (phase) {
-                1 -> {
-                    // 旧封面翻走：角度 0→π/2，水平投影 cos 从 1→0
-                    val p = (elapsed.toFloat() / FLIP_HALF_MS).coerceIn(0f, 1f)
-                    val sx = cos(p * PI / 2f).toFloat()
-                    drawFlipSide(canvas, from, r, sx, 1f - sx, true)
-                    if (p >= 1f) {
-                        // 翻到侧面：新封面若已就位立即翻出，否则停住等它（阶段2）
-                        flipStart = SystemClock.uptimeMillis()
-                        flipPhase = if (flipArtReady || art != null) 3 else 2
-                    }
+        val now = SystemClock.uptimeMillis()
+        if (flipPhase == 1 && from != null) {
+            val candidate = flipCandidateArt
+            if (candidate != null && now - flipCandidateAt >= FLIP_SETTLE_MS) {
+                // 封面稳定了：现在才翻
+                flipPhase = 2
+                flipStart = now
+            } else if (now - flipPendingAt > FLIP_WAIT_MAX_MS) {
+                // 播放器迟迟没给新封面。真等到过（art 已经能看出来变了）就补翻一下，
+                // 不能让它硬切；确实没变化则回到普通绘制。
+                if (art != null && !sameArt(from, art)) {
+                    flipCandidateArt = art
+                    flipPhase = 2
+                    flipStart = now
+                } else {
+                    flipPhase = 0
+                    flipFromArt = null
+                    flipCandidateArt = null
+                    drawPlainArt(canvas, art, r)
+                    canvas.restore()
+                    return
                 }
-                2 -> {
-                    // 停在侧面（一条竖线）：等新封面到，或超时兜底
-                    drawFlipSide(canvas, from, r, 0.02f, 1f, true)
-                    if (art != null) {
-                        flipStart = SystemClock.uptimeMillis()
-                        flipPhase = 3
-                    } else if (elapsed > FLIP_WAIT_MAX_MS) {
-                        // 播放器始终没给封面：用旧图翻回来，别一直停在侧面
-                        flipStart = SystemClock.uptimeMillis() - FLIP_HALF_MS
-                        flipPhase = 3
-                    }
-                }
-                3 -> {
-                    // 新封面翻入：角度 π/2→π，水平投影 |cos| 从 0→1
-                    val p = (elapsed.toFloat() / FLIP_HALF_MS).coerceIn(0f, 1f)
-                    val sx = (1f - cos(p * PI / 2f)).toFloat()
-                    drawFlipSide(canvas, art ?: from, r, sx, 1f - sx, false)
-                    if (p >= 1f) {
-                        flipPhase = 0
-                        flipFromArt = null
-                    }
-                }
+            } else {
+                // 等封面 / 等它稳定：旧图继续显示，画面不翻
+                drawArtCover(canvas, from, r, 255f, 1f)
+                canvas.restore()
+                return
             }
-        } else if (art != null) {
+        }
+        if (flipPhase == 2 && from != null) {
+            // 角度 0→π：前半程画旧图（1→0），后半程画新图（0→1）
+            val p = ((now - flipStart).toFloat() / (FLIP_HALF_MS * 2L)).coerceIn(0f, 1f)
+            if (p < 0.5f) {
+                val sx = cos(p * PI).toFloat()
+                drawFlipSide(canvas, from, r, sx, 1f - sx, true)
+            } else {
+                val sx = (-cos(p * PI)).toFloat()
+                drawFlipSide(canvas, art ?: from, r, sx, 1f - sx, false)
+            }
+            if (p >= 1f) {
+                flipPhase = 0
+                flipFromArt = null
+                flipCandidateArt = null
+            }
+        } else {
+            drawPlainArt(canvas, art, r)
+        }
+        canvas.restore()
+    }
+
+    /** 没有切歌任务时的普通封面；没图就画 accent 底 + 音符 */
+    private fun drawPlainArt(canvas: Canvas, art: Bitmap?, r: RectF) {
+        if (art != null) {
             drawArtCover(canvas, art, r, 255f, 1f)
         } else {
             fill.color = withAlpha(accentColor(), 0.9f)
@@ -1120,7 +1193,6 @@ class IslandView(c: Context) : View(c) {
             textPaint.textAlign = Paint.Align.CENTER
             canvas.drawText("♪", r.centerX(), r.centerY() + textPaint.textSize * 0.36f, textPaint)
         }
-        canvas.restore()
     }
 
     /**
@@ -1894,10 +1966,19 @@ class IslandView(c: Context) : View(c) {
         /** 左右滑动切歌的触发距离（dp） */
         private const val SWIPE_THRESHOLD_DP = 48f
 
-        /** 切歌封面翻牌：翻走/翻入各半程的时长 */
-        private const val FLIP_HALF_MS = 160L
-        /** 停在侧面等晚到封面的最长时间，超时就用旧图翻回来兜底 */
-        private const val FLIP_WAIT_MAX_MS = 1200L
+        /** 切歌封面翻牌：旧图翻走 / 新图翻入各半程的时长 */
+        private const val FLIP_HALF_MS = 120L
+        /** 8×8 缩略图平均通道差（0–255）：低于它就算「看起来还是旧封面」 */
+        private const val ART_SIM_THRESHOLD = 18f
+        /**
+         * 新封面候选稳定这么久才翻。相似度已经滤掉临时图，这里只防住最后一抖，
+         * 不能再拉长，否则切歌手感明显拖拽。
+         */
+        private const val FLIP_SETTLE_MS = 70L
+        /** 等晚到封面的最长时间：超时后封面确实变了就补翻，没变就回到普通绘制 */
+        private const val FLIP_WAIT_MAX_MS = 2500L
+        /** 等封面期间的低频检查间隔（不是逐帧动画） */
+        private const val FLIP_PENDING_POLL_MS = 60L
 
         /**
          * 频谱 / 歌名滚动的刷新间隔（毫秒）。
