@@ -830,19 +830,44 @@ private fun DrawScope.drawNetLabel(
     )
 }
 
-/** 耳机：头梁弧 + 左右耳罩，取代 WiFi 双弧 */
+/**
+ * 耳机：TWS 双耳塞（实心椭圆腔体 + 长柄，左右各一、略向外张），取代 WiFi 双弧。
+ * 造型按参考图：腔体实心、柄长度约为腔体的两倍，两只耳塞之间留出明显间隙。
+ */
 private fun DrawScope.drawHeadphonesGlyph(
     cx: Float, cy: Float, k: Float, color: Color, shade: Color, off: Float
 ) {
-    drawArcAt(cx, cy + 9f * k, 12f * k, k, color, shade, off, 205f, 130f)
-    val ew = 7.5f * k
-    val eh = 12f * k
-    val ey = cy + 5f * k
-    val corner = androidx.compose.ui.geometry.CornerRadius(3f * k)
-    listOf(cx - 16f * k, cx + 8.5f * k).forEach { x ->
-        drawRoundRect(shade, topLeft = Offset(x, ey + off), size = Size(ew, eh), cornerRadius = corner)
-        drawRoundRect(color, topLeft = Offset(x, ey), size = Size(ew, eh), cornerRadius = corner)
+    val rx = 7f * k
+    val ry = 6.8f * k
+    val capY = cy - 4.8f * k
+    val half = 7.6f * k          // 单侧中心偏移
+    val stemW = 5.4f * k
+    val stemH = 12.6f * k
+    val stemCorner = androidx.compose.ui.geometry.CornerRadius(stemW / 2f)
+    fun earbud(dir: Float) {
+        val ex = cx + dir * half
+        // 外张 9°：左耳塞逆时针、右耳塞顺时针
+        withTransform({ rotate(dir * 9f, Offset(ex, capY)) }) {
+            // 柄：从腔体下沿往下伸，略向内侧
+            val sx = ex - dir * 2f * k
+            val top = capY + ry - 1.6f * k
+            drawRoundRect(
+                shade, Offset(sx - stemW / 2f, top + off),
+                Size(stemW, stemH), stemCorner
+            )
+            drawRoundRect(
+                color, Offset(sx - stemW / 2f, top),
+                Size(stemW, stemH), stemCorner
+            )
+            // 腔体：实心椭圆（后画，压住柄的顶部，接缝干净）
+            val ovalTopLeft = Offset(ex - rx, capY - ry)
+            val ovalSize = Size(rx * 2f, ry * 2f)
+            drawOval(shade, ovalTopLeft + Offset(0f, off), ovalSize)
+            drawOval(color, ovalTopLeft, ovalSize)
+        }
     }
+    earbud(-1f)
+    earbud(1f)
 }
 
 /** 个人热点：两枚相扣的圆环（共享 / 链接），取代 WiFi 双弧 */
