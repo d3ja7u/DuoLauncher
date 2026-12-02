@@ -57,6 +57,20 @@ class DuoNotificationListener : NotificationListenerService() {
     /** 已经翻过通知的播放器包名：每个包只主动查一次，避免每帧都走跨进程调用 */
     private var lyricNotifyCheckedPkg: String? = null
 
+    /**
+     * 通知里的「收藏」按钮。
+     *
+     * QQ 音乐的 MediaSession `custom actions=[]`、`rating type=0`，既没有自定义
+     * action 也不接受 setRating —— 只走那两条路，点了就是「本地星星亮了、歌没真收藏」。
+     * 它的收藏按钮只存在于播放控制通知里（实测顺序：收藏、上一首、暂停、下一首、显示桌面歌词）。
+     */
+    private var favNotifyPkg: String? = null
+    private var favNotifyIntent: PendingIntent? = null
+    private var favNotifyTitle: String? = null
+    private var favNotifyCheckedPkg: String? = null
+    /** 用户刚点过收藏：这几秒内允许用通知按钮标题回校本地状态（过期就不再改，防误清历史记录） */
+    private var favPendingUntil: Long = 0
+
 
     /** key = 包名|通知id|tag，value = 该条通知贡献的数字 */
     private val entries = HashMap<String, Int>()
@@ -208,6 +222,7 @@ class DuoNotificationListener : NotificationListenerService() {
         // 主动重拉一次（部分 ROM 的 onActiveSessionsChanged 收不到，仅靠回调会漏掉）
         if (n?.category == Notification.CATEGORY_TRANSPORT) {
             rememberLyricAction(sbn.packageName, n)
+            rememberFavAction(sbn.packageName, n)
             val np = DuoState.nowPlaying
             if (np == null) {
                 // 还没拿到会话：兜底重拉一次活跃会话（部分 ROM 收不到 onActiveSessionsChanged）
@@ -267,6 +282,50 @@ class DuoNotificationListener : NotificationListenerService() {
         }
         lyricNotifyPkg = pkg
         lyricNotifyIntent = act.actionIntent
+    }
+
+    /**
+     * 记下通知里的「收藏」按钮（见 [favNotifyPkg] 的说明）。
+     *
+     * 顺带做一次状态回校：QQ 音乐收藏后会把按钮标题翻成「取消收藏」，
+     * 只在用户刚点过（[favPendingUntil] 未过期）时才采信，避免把历史收藏记录误清掉。
+     */
+    private fun rememberFavAction(pkg: String, n: Notification) {
+        favNotifyCheckedPkg = pkg
+        val act = n.actions?.firstOrNull {
+            val t = it.title?.toString().orEmpty()
+            t.contains("收藏") || t.contains("喜欢") || t.contains("喜歡") ||
+                t.contains("favorit", true) || t.contains("like", true)
+        }
+        if (act == null) {
+            if (pkg == favNotifyPkg) {
+                favNotifyPkg = null
+                favNotifyIntent = null
+                favNotifyTitle = null
+            }
+            return
+        }
+        favNotifyPkg = pkg
+        favNotifyIntent = act.actionIntent
+        val title = act.title?.toString().orEmpty()
+        favNotifyTitle = title
+        val now = SystemClock.elapsedRealtime()
+        if (now < favPendingUntil) {
+            val np = DuoState.nowPlaying
+            if (np != null && np.packageName == pkg) {
+                val favorited = title.contains("取消") || title.contains("已收藏") ||
+                    title.contains("已喜欢") || title.startsWith("unfavorit", true) ||
+                    title.startsWith("unlike", true)
+                val key = favoriteKey(np)
+                val before = DuoState.mediaFavorites[key] == true
+                if (before != favorited) {
+                    if (favorited) DuoState.mediaFavorites[key] = true
+                    else DuoState.mediaFavorites.remove(key)
+                    DuoState.save()
+                }
+                favPendingUntil = 0
+            }
+        }
     }
 
     private fun handleRemoved(sbn: StatusBarNotification) {
@@ -800,6 +859,8 @@ class DuoNotificationListener : NotificationListenerService() {
         private const val ART_RETRY_LIMIT = 4
         /** 已有封面后，再补几次（等晚到的高清图） */
         private const val ART_RETRY_EXTRA = 2
+        /** 点过收藏后，等多长时间用通知按钮的新标题回校本机收藏状态 */
+        private const val FAV_SYNC_WINDOW_MS = 4_000L
         private const val PREF_READ = "duo_badge_read_v1"
         private const val KEY_READ = "readKeys"
 
@@ -1087,14 +1148,21 @@ class DuoNotificationListener : NotificationListenerService() {
 
         /**
          * 收藏 / 取消收藏。
-         * 媒体会话没有统一标准：优先发播放器自带的 like / 收藏 自定义 action，
-         * 没有则退回 setRating（Rating 在网易云等实际上是「喜欢」而非「收藏」，
-         * 所以仅作兜底）。本机状态立即翻转，不依赖播放器回传。
+         * 媒体会话没有统一标准，按能力从强到弱试三条路：
+         * 1. 播放器自带 like / 收藏 自定义 action（网易云两条都有）；
+         * 2. setRating 心形评分 —— 只在播放器声明支持心形时才发（QQ 音乐是 RATING_NONE，
+         *    发过去没人理，旧实现就卡在这里，表现为「点了没反应」）；
+         * 3. 播放控制通知里的「收藏」按钮（QQ 音乐把收藏只放在通知里）。
+         * 本机状态立即翻转，不依赖播放器回传。
          */
         fun toggleFavorite(ctx: Context): Boolean {
             val np = DuoState.nowPlaying ?: return false
             val key = favoriteKey(np)
-            val next = !DuoState.mediaFavorites[key].orDefaultFalse()
+            val cur = DuoState.mediaFavorites[key].orDefaultFalse()
+            // 通知里的按钮标题比本地记录权威（本地可能是上次点亮的）。
+            // 只有「取消收藏 / 已收藏」这种明确表示已在库里的标题才采信，
+            // 一个笼统的「收藏」不代表真的没收藏，仍按本地状态翻转。
+            val next = if (favNotifySaysFavorited() == true) false else !cur
             DuoState.mediaFavorites[key] = next
             DuoState.save()
             val c = instance?.activeController
@@ -1113,7 +1181,9 @@ class DuoNotificationListener : NotificationListenerService() {
                         true
                     }.getOrDefault(false)
                 }
-                if (!sent) {
+                if (!sent && runCatching { c.ratingType }.getOrDefault(Rating.RATING_NONE) ==
+                    Rating.RATING_HEART
+                ) {
                     sent = runCatching {
                         c.transportControls.setRating(
                             Rating.newHeartRating(next)
@@ -1122,8 +1192,52 @@ class DuoNotificationListener : NotificationListenerService() {
                     }.getOrDefault(false)
                 }
             }
+            if (!sent) {
+                val pi = notifyFavIntent()
+                if (pi != null) {
+                    // 先记下这次点击再发：通知回调可能紧跟其后到，晚设会漏掉回校
+                    instance?.favPendingUntil = SystemClock.elapsedRealtime() + FAV_SYNC_WINDOW_MS
+                    sent = runCatching { pi.send(); true }.getOrDefault(false)
+                }
+            }
             toast(ctx, if (next) R.string.np_favorited else R.string.np_unfavorited)
             return sent
+        }
+
+        /** 当前播放器的通知里有没有「收藏」按钮，且标题已经明确表示已在库里 */
+        private fun favNotifySaysFavorited(): Boolean? {
+            val inst = instance ?: return null
+            val pkg = DuoState.nowPlaying?.packageName ?: return null
+            ensureFavAction(inst, pkg)
+            if (inst.favNotifyPkg != pkg) return null
+            val t = inst.favNotifyTitle.orEmpty()
+            if (t.isEmpty()) return null
+            val fav = t.contains("取消") || t.contains("已收藏") || t.contains("已喜欢") ||
+                t.startsWith("unfavorit", true) || t.startsWith("unlike", true)
+            return fav
+        }
+
+        /** 当前播放器通知里的「收藏」按钮，包名对不上就不用 */
+        private fun notifyFavIntent(): PendingIntent? {
+            val inst = instance ?: return null
+            val pkg = DuoState.nowPlaying?.packageName ?: return null
+            ensureFavAction(inst, pkg)
+            return if (inst.favNotifyPkg == pkg) inst.favNotifyIntent else null
+        }
+
+        /**
+         * 每个包只主动回查一次通知：服务重连 / 覆盖安装后，已经在播的那条通知
+         * 不会再回调一次，不补这一次就永远拿不到收藏按钮。
+         */
+        private fun ensureFavAction(inst: DuoNotificationListener, pkg: String) {
+            if (inst.favNotifyCheckedPkg == pkg) return
+            inst.favNotifyCheckedPkg = pkg
+            val sbn = runCatching {
+                inst.activeNotifications?.firstOrNull {
+                    it.packageName == pkg && it.notification.category == Notification.CATEGORY_TRANSPORT
+                }
+            }.getOrNull()
+            if (sbn != null) inst.rememberFavAction(pkg, sbn.notification)
         }
 
         /** 当前播放器是否提供歌词入口：MediaSession 自定义 action，或通知里的「歌词」按钮 */
