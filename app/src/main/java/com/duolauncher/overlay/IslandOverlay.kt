@@ -131,6 +131,25 @@ object IslandOverlay {
     private val handler = Handler(Looper.getMainLooper())
     private var fakePos = 0L
 
+    /**
+     * 内容瞬时为空时，卡片开着的那份宽限期（毫秒）。
+     *
+     * 切歌、播放器刷新状态都会让内容短暂变 null，等新内容到了又回来。
+     * 取 1.2 秒：比实测的 ~0.6 秒抖动长一倍，又短到「App 真退了」时不会让卡片挂着不动。
+     */
+    private const val EMPTY_GRACE_MS = 1_200L
+
+    /** 宽限期到点还是没内容：这时才真的把卡片收掉、胶囊藏起来 */
+    private val emptyCollapse = object : Runnable {
+        override fun run() {
+            if (IslandState.current != null) return
+            val v = view ?: return
+            if (expanded) collapse(true)
+            v.visibility = View.GONE
+            setTouchable(false)
+        }
+    }
+
     private val listener: (IslandState.Content?) -> Unit = { applyContent(it) }
 
     private val ticker = object : Runnable {
@@ -417,11 +436,21 @@ object IslandOverlay {
             cancelPauseHide()
             autoHidden = false
             hiddenSig = ""
-            if (expanded) collapse(true)
+            if (expanded) {
+                // 切歌时播放器会短暂「报不出内容」（实测点下一曲后约 0.6 秒会来一次 null，
+                // 然后新歌的内容才到）。以前这里立刻收起，表现就是「点切歌卡片自己关了」。
+                // 卡片开着说明用户正在操作它，要关也是他自己关 —— 留一小段宽限期，
+                // 期间有内容回来就当作什么都没发生，真的空了才收。
+                handler.removeCallbacks(emptyCollapse)
+                handler.postDelayed(emptyCollapse, EMPTY_GRACE_MS)
+                return
+            }
             v.visibility = View.GONE
             setTouchable(false)
             return
         }
+        // 内容回来了：把「宽限期到点就收起」这颗定时炸弹拆掉
+        if (expanded) handler.removeCallbacks(emptyCollapse)
         val playing = if (previewMode) (c.key == "music" && v.playing) else DuoState.nowPlaying?.playing == true
         val sig = contentSig(c, playing)
         if (autoHidden) {
@@ -588,6 +617,7 @@ object IslandOverlay {
      */
     private fun collapse(instant: Boolean, suppressPauseSync: Boolean = false) {
         val v = view ?: return
+        handler.removeCallbacks(emptyCollapse)
         v.cardContent = null
         // 触摸层也要一起清：否则下一次展开时，它还按上一份「第二活动」的内容判点击，
         // 按钮命中会算错（表现为控制键点了没反应）。
