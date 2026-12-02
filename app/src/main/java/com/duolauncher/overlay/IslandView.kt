@@ -18,8 +18,10 @@ import android.view.MotionEvent
 import android.view.View
 import com.duolauncher.data.DuoState
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -42,23 +44,23 @@ class IslandView(c: Context) : View(c) {
             val old = field
             field = v
             if (old?.text != v?.text || old?.key != v?.key) marqueeStart = SystemClock.uptimeMillis()
-            // 切歌：封面换了就启动交叉淡入（旧图淡出 / 新图淡入），胶囊与展开卡共用
+            // 切歌：封面换了就启动左右翻转（旧图翻走 / 新图翻入），胶囊与展开卡共用
             val oldArt = old?.art
             val newArt = v?.art
             if (old != null && v != null && old.key == "music" && v.key == "music" &&
                 oldArt !== newArt) {
                 // 只留上一首那张，下一次切歌会覆盖；assist 侧不持有 Bitmap 引用
-                fadeFromArt = oldArt
-                fadeStart = SystemClock.uptimeMillis()
+                flipFromArt = oldArt
+                flipStart = SystemClock.uptimeMillis()
             } else if (v == null || old == null) {
-                // 从无到有 / 从有到无：直接出现或消失，不做交叉
-                fadeFromArt = null
+                // 从无到有 / 从有到无：直接出现或消失，不做翻转
+                flipFromArt = null
             }
             // 换内容 = 换封面：旧的缩略图引用要丢掉。
             // 但切歌瞬间把「上一首已缩好的图」转给过渡缓存，省掉一帧重新缩放。
-            if (fadeFromArt === preparedArtKey) {
-                preparedFadeKey = preparedArtKey
-                preparedFade = preparedArt
+            if (flipFromArt === preparedArtKey) {
+                preparedFlipKey = preparedArtKey
+                preparedFlip = preparedArt
             }
             preparedArtKey = null
             preparedArt = null
@@ -188,22 +190,22 @@ class IslandView(c: Context) : View(c) {
     private var marqueeStart = SystemClock.uptimeMillis()
     private var preparedArtKey: Bitmap? = null
     private var preparedArt: Bitmap? = null
-    /** 过渡期上一首的缩略图单独缓存，跟新图轮流 prepared 也不会互相挤掉 */
-    private var preparedFadeKey: Bitmap? = null
-    private var preparedFade: Bitmap? = null
+    /** 翻转期上一首的缩略图单独缓存，跟新图轮流 prepared 也不会互相挤掉 */
+    private var preparedFlipKey: Bitmap? = null
+    private var preparedFlip: Bitmap? = null
 
     /**
-     * 切歌封面的交叉淡入。
+     * 切歌封面的左右翻转（翻牌效果）。
      *
-     * [fadeFromArt] 只留上一首那张 Bitmap 引用（不是副本），[fadeStart] 是切歌时刻。
-     * 绘制时旧图 alpha 从 1→0、略微放大，新图 alpha 从 0→1、从略小回到原位，
-     * ~220ms。没有封面（old/new 任一为 null）就不做过渡，跟以前一样直接显示。
+     * [flipFromArt] 只留上一首那张 Bitmap 引用（不是副本），[flipStart] 是切歌时刻。
+     * 绘制时绕竖直中轴：前半程旧图水平压缩到 0 并压暗，后半程新图从 0 展开并提亮，
+     * ~320ms。没有封面（old/new 任一为 null）就不做翻转，跟以前一样直接显示。
      *
-     * 动画期间由 [animating] 按 30 帧排下一帧；[fadeFromArt] 只在绘制层持有，
+     * 动画期间由 [animating] 按帧排下一帧；[flipFromArt] 只在绘制层持有，
      * 触摸层不画东西，也不需要知道。
      */
-    private var fadeFromArt: Bitmap? = null
-    private var fadeStart = 0L
+    private var flipFromArt: Bitmap? = null
+    private var flipStart = 0L
 
     private val density = resources.displayMetrics.density
     private val scaled = resources.displayMetrics.scaledDensity
@@ -822,8 +824,8 @@ class IslandView(c: Context) : View(c) {
             postInvalidateOnAnimation()
             return
         }
-        // 封面交叉淡入：过渡未走完时补帧，否则切歌只会画一帧就停住
-        if (fadeFromArt != null && SystemClock.uptimeMillis() - fadeStart < ART_FADE_MS) {
+        // 封面翻转：动画未走完时补帧，否则切歌只会画一帧就停住
+        if (flipFromArt != null && SystemClock.uptimeMillis() - flipStart < ART_FLIP_MS) {
             postInvalidateOnAnimation()
             return
         }
@@ -1038,8 +1040,10 @@ class IslandView(c: Context) : View(c) {
     /**
      * 圆角方形封面（胶囊 + 展开卡共用）。
      *
-     * 切歌时 [fadeFromArt] 是上一首：旧图淡出 + 略微放大，新图淡入 + 从略小回到原位。
-     * 两张图都在同一个圆角 clip 里画，所以切换过程不会出现方角漏出。
+     * 切歌时 [flipFromArt] 是上一首：绕竖直中轴做左右翻转（翻牌效果）——
+     * 前半程旧图水平压缩到 0 并压暗（像翻过去看到背面），
+     * 后半程新图从 0 展开到原宽并提亮（像新的一面翻过来）。
+     * 两张图都在同一个圆角 clip 里画，所以翻转过程不会出现方角漏出。
      */
     private fun drawArtRound(canvas: Canvas, c: IslandState.Content, r: RectF, radius: Float) {
         val art = c.art
@@ -1048,18 +1052,26 @@ class IslandView(c: Context) : View(c) {
         path.addRoundRect(r, radius, radius, Path.Direction.CW)
         canvas.clipPath(path)
 
-        val progress = artFadeProgress()
-        val from = fadeFromArt
+        val progress = artFlipProgress()
+        val from = flipFromArt
         if (progress < 1f && from != null) {
-            // 上一首：1 → 0，顺带放大 4%（像旧图被新图推开）
-            drawArtCover(canvas, from, r, (1f - progress) * 255, 1f + 0.04f * progress, true)
-        }
-        if (art != null) {
-            // 新图：0 → 1，从 96% 回到原尺寸
-            val alpha = if (progress < 1f && from != null) progress * 255 else 255f
-            val scale = if (progress < 1f && from != null) 0.96f + 0.04f * progress else 1f
-            drawArtCover(canvas, art, r, alpha, scale)
-        } else if (from == null || progress >= 1f) {
+            // 左右翻转：角度 0→π，水平投影 |cos| 从 1→0→1
+            val angle = (progress * PI).toFloat()
+            val sx = abs(cos(angle))              // 1 → 0 → 1
+            val dark = 1f - sx                     // 转到侧面时最暗
+            if (progress < 0.5f) {
+                // 前半程：旧封面翻走
+                drawFlipSide(canvas, from, r, sx, dark, true)
+            } else if (art != null) {
+                // 后半程：新封面翻入
+                drawFlipSide(canvas, art, r, sx, dark, false)
+            } else {
+                // 新歌没封面：别让旧图突然消失，让它继续翻到边再走
+                drawFlipSide(canvas, from, r, sx, dark, true)
+            }
+        } else if (art != null) {
+            drawArtCover(canvas, art, r, 255f, 1f)
+        } else {
             fill.color = withAlpha(accentColor(), 0.9f)
             fill.style = Paint.Style.FILL
             canvas.drawRect(r, fill)
@@ -1069,6 +1081,26 @@ class IslandView(c: Context) : View(c) {
             canvas.drawText("♪", r.centerX(), r.centerY() + textPaint.textSize * 0.36f, textPaint)
         }
         canvas.restore()
+    }
+
+    /**
+     * 翻牌的一面：以封面竖直中轴为 pivot 做水平压缩，再叠一层暗色模拟背面阴影。
+     * clip 是 [drawArtRound] 里在 scale 之前设好的，所以边框不会跟着变形。
+     */
+    private fun drawFlipSide(
+        canvas: Canvas, src: Bitmap, r: RectF, sx: Float, dark: Float, fading: Boolean
+    ) {
+        // scale 不能为 0，否则矩阵不可逆会 warn 且这一帧不画；留一点极窄宽度即可
+        canvas.save()
+        canvas.scale(max(sx, 0.02f), 1f, r.centerX(), r.centerY())
+        drawArtCover(canvas, src, r, 255f, 1f, fading)
+        canvas.restore()
+        if (dark > 0.02f) {
+            // 暗色覆盖整个封面框（clip 已限制为圆角），越接近侧面越暗
+            fill.color = Color.argb((dark * 150f).toInt().coerceIn(0, 150), 0, 0, 0)
+            fill.style = Paint.Style.FILL
+            canvas.drawRect(r, fill)
+        }
     }
 
     /** 把一张封面按 center-crop 画进 [r]，可指定透明度和缩放 */
@@ -1087,19 +1119,19 @@ class IslandView(c: Context) : View(c) {
         )
     }
 
-    /** 封面过渡进度 0→1；不在过渡期直接返回 1（画最终态） */
-    private fun artFadeProgress(): Float {
-        if (fadeFromArt == null) return 1f
-        // 过渡只保留旧图引用一小会儿，超时就丢掉，避免长期持有上一首的 Bitmap
-        val p = ((SystemClock.uptimeMillis() - fadeStart).toFloat() / ART_FADE_MS).coerceIn(0f, 1f)
-        if (p >= 1f) fadeFromArt = null
+    /** 封面翻转进度 0→1；不在翻转期直接返回 1（画最终态） */
+    private fun artFlipProgress(): Float {
+        if (flipFromArt == null) return 1f
+        // 翻转只保留旧图引用一小会儿，超时就丢掉，避免长期持有上一首的 Bitmap
+        val p = ((SystemClock.uptimeMillis() - flipStart).toFloat() / ART_FLIP_MS).coerceIn(0f, 1f)
+        if (p >= 1f) flipFromArt = null
         return p
     }
 
     /** 小图缩放一次就够，避免每帧对大图做双线性采样 */
     private fun prepared(src: Bitmap, fading: Boolean = false): Bitmap? {
-        val key = if (fading) preparedFadeKey else preparedArtKey
-        val cached = if (fading) preparedFade else preparedArt
+        val key = if (fading) preparedFlipKey else preparedArtKey
+        val cached = if (fading) preparedFlip else preparedArt
         if (key === src && cached != null) return cached
         val side = minOf(src.width, src.height)
         val scaledBmp = if (side <= 512) {
@@ -1118,8 +1150,8 @@ class IslandView(c: Context) : View(c) {
             } ?: src
         }
         if (fading) {
-            preparedFadeKey = src
-            preparedFade = scaledBmp
+            preparedFlipKey = src
+            preparedFlip = scaledBmp
         } else {
             preparedArtKey = src
             preparedArt = scaledBmp
@@ -1831,8 +1863,8 @@ class IslandView(c: Context) : View(c) {
         /** 左右滑动切歌的触发距离（dp） */
         private const val SWIPE_THRESHOLD_DP = 48f
 
-        /** 切歌封面交叉淡入时长（毫秒）：短到不拖沓，长到看得清过渡 */
-        private const val ART_FADE_MS = 220L
+        /** 切歌封面左右翻转时长（翻牌效果，比淡入稍长才看得清翻转过程） */
+        private const val ART_FLIP_MS = 320L
 
         /**
          * 频谱 / 歌名滚动的刷新间隔（毫秒）。
