@@ -527,4 +527,10 @@
     <string name="status_replace">Gantikan bilah status sistem (Shizuku/adb)</string>
     <string name="status_replace_desc">Sembunyikan bilah status sistem di SEMUA aplikasi (imersif global) dan sematkan bilah mengambang di puncak layar sebagai bilah status sistem. Perlu izin sekali: jalankan di terminal Shizuku atau adb: pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="status_replace_perm">Izinkan dulu WRITE_SECURE_SETTINGS lewat Shizuku atau adb (perintah ada di deskripsi)</string>
+    <string name="sys_priv">Sumber izin sistem</string>
+    <string name="sys_priv_desc">Root: pemberian otomatis sekali ketuk di aplikasi; Shizuku/adb: jalankan perintah sekali secara manual</string>
+    <string name="sys_priv_shizuku">Shizuku</string>
+    <string name="sys_priv_root">Root</string>
+    <string name="root_grant_ok">Izin Root berhasil diberikan</string>
+    <string name="root_grant_fail">Gagal memberi izin Root, periksa dialog izin su</string>
 </resources>

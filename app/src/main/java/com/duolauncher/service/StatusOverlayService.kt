@@ -196,6 +196,21 @@ object SysBarPolicy {
         ctx.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
 
+    /** 以 root（su -c）执行命令；设备无 su、超时或失败返回 false */
+    fun runAsRoot(cmd: String, timeoutMs: Long = 8000): Boolean = runCatching {
+        val proc = Runtime.getRuntime().exec(arrayOf("su", "-c", cmd))
+        val finished = proc.waitFor(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        if (!finished) { proc.destroy(); return@runCatching false }
+        proc.exitValue() == 0
+    }.getOrDefault(false)
+
+    /** Root 方式：应用内自动授予 WRITE_SECURE_SETTINGS（首次会弹一次 su 授权框） */
+    fun tryRootGrant(ctx: Context): Boolean {
+        if (hasPermission(ctx)) return true
+        val ok = runAsRoot("pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS")
+        return ok && hasPermission(ctx)
+    }
+
     /** 返回是否真正生效（无权限时返回 false，调用方提示用户） */
     fun apply(ctx: Context, enabled: Boolean): Boolean {
         if (!hasPermission(ctx)) return false

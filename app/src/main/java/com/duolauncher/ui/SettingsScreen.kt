@@ -1131,12 +1131,51 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             }
                             com.duolauncher.service.StatusOverlayController.sync(ctx)
                         }
-                        // 替换系统状态栏：全局沉浸式 + 悬浮栏置顶，需 WRITE_SECURE_SETTINGS（Shizuku/adb 一次授权）
+                        // 系统授权方式：Shizuku/adb 手动命令 或 Root 应用内一键授权
+                        SettingRow(Lang.s(R.string.sys_priv), Lang.s(R.string.sys_priv_desc), dark,
+                            trailing = {
+                                Row {
+                                    listOf(0 to Lang.s(R.string.sys_priv_shizuku), 1 to Lang.s(R.string.sys_priv_root)).forEach { (v, label) ->
+                                        val on = DuoState.sysPrivSource == v
+                                        Text(
+                                            label,
+                                            fontSize = 13.sp,
+                                            color = if (on) Color.White else glassTextColor(dark),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
+                                                .clickable {
+                                                    DuoState.sysPrivSource = v; DuoState.save()
+                                                    if (v == 1) {
+                                                        // 切到 Root 即尝试自动授权：成功一次后永久生效
+                                                        nav.toast(Lang.s(
+                                                            if (com.duolauncher.service.SysBarPolicy.tryRootGrant(ctx))
+                                                                R.string.root_grant_ok else R.string.root_grant_fail))
+                                                        com.duolauncher.service.StatusOverlayController.restart(ctx)
+                                                    }
+                                                }
+                                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                }
+                            })
+                        // 替换系统状态栏：全局沉浸式 + 悬浮栏置顶，需 WRITE_SECURE_SETTINGS
                         SettingToggle(Lang.s(R.string.status_replace), Lang.s(R.string.status_replace_desc),
                             DuoState.statusReplaceSys, dark) { on ->
                             DuoState.statusReplaceSys = on; DuoState.save()
-                            val ok = com.duolauncher.service.SysBarPolicy.apply(ctx, on)
-                            if (on && !ok) nav.toast(Lang.s(R.string.status_replace_perm))
+                            var ok = com.duolauncher.service.SysBarPolicy.apply(ctx, on)
+                            if (on && !ok) {
+                                if (DuoState.sysPrivSource == 1) {
+                                    // Root 方式：应用内自动 su 授权后重试，不再要求手动命令
+                                    if (com.duolauncher.service.SysBarPolicy.tryRootGrant(ctx)) {
+                                        ok = com.duolauncher.service.SysBarPolicy.apply(ctx, true)
+                                    }
+                                    nav.toast(Lang.s(if (ok) R.string.root_grant_ok else R.string.root_grant_fail))
+                                } else {
+                                    nav.toast(Lang.s(R.string.status_replace_perm))
+                                }
+                            }
                             com.duolauncher.service.StatusOverlayController.restart(ctx)
                         }
                         SettingToggle(Lang.s(R.string.status_time_signal), Lang.s(R.string.status_time_signal_desc),

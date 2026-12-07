@@ -537,4 +537,10 @@
     <string name="status_replace">替换系统状态栏（Shizuku/adb）</string>
     <string name="status_replace_desc">开启后在所有应用里隐藏系统状态栏（全局沉浸式），悬浮状态栏上移贴到屏幕最顶，等效替换系统状态栏。需一次性授权：在 Shizuku 终端或 adb 执行 pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="status_replace_perm">请先用 Shizuku 或 adb 授予 WRITE_SECURE_SETTINGS 权限（命令见说明）</string>
+    <string name="sys_priv">系统授权方式</string>
+    <string name="sys_priv_desc">Root：应用内一键自动授权；Shizuku：手动执行一次命令</string>
+    <string name="sys_priv_shizuku">Shizuku</string>
+    <string name="sys_priv_root">Root</string>
+    <string name="root_grant_ok">Root 授权成功</string>
+    <string name="root_grant_fail">Root 授权失败，请检查 su 授权弹窗</string>
 </resources>
