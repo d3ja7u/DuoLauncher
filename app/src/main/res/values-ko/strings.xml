@@ -521,4 +521,7 @@
     <string name="status_style_ios">iOS 스타일</string>
     <string name="hide_sys_icons">다른 시스템 아이콘 숨기기</string>
     <string name="hide_sys_icons_desc">켜면 시스템 상태 표시줄의 알림·통신사·알람 등의 아이콘을 숨기고 DuoLauncher 상태 표시줄만 표시합니다</string>
+    <string name="status_overlay">다른 앱에서도 표시</string>
+    <string name="status_overlay_desc">켜면 다른 앱이 전면일 때 시스템 상태 표시줄 바로 아래에 플로팅 상태 표시줄을 표시합니다(스타일은 상태 표시줄 설정을 따름. 다른 앱 위에 표시 권한 필요)</string>
+    <string name="status_overlay_perm">먼저 다른 앱 위에 표시를 허용한 후 이 스위치를 켜세요</string>
 </resources>

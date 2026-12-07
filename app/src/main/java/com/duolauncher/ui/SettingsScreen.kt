@@ -1114,6 +1114,23 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             DuoState.hideStatusBar = it; DuoState.save()
                             nav.toast(Lang.s(R.string.toast_restart_launcher))
                         }
+                        // 其他应用前台时的悬浮状态栏：需「显示在其他应用上层」权限
+                        SettingToggle(Lang.s(R.string.status_overlay), Lang.s(R.string.status_overlay_desc),
+                            DuoState.showStatusOverlay, dark) { on ->
+                            DuoState.showStatusOverlay = on; DuoState.save()
+                            if (on && !android.provider.Settings.canDrawOverlays(ctx)) {
+                                runCatching {
+                                    ctx.startActivity(
+                                        android.content.Intent(
+                                            android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                            android.net.Uri.parse("package:" + ctx.packageName)
+                                        ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                                nav.toast(Lang.s(R.string.status_overlay_perm))
+                            }
+                            com.duolauncher.service.StatusOverlayController.sync(ctx)
+                        }
                         SettingToggle(Lang.s(R.string.status_time_signal), Lang.s(R.string.status_time_signal_desc),
                             DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),

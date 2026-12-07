@@ -1,0 +1,170 @@
+package com.duolauncher.service
+
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.graphics.PixelFormat
+import android.os.IBinder
+import android.view.Gravity
+import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.clip
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import com.duolauncher.data.DuoState
+import com.duolauncher.ui.DuoStatusBar
+
+/**
+ * 「其他应用里也显示」的悬浮状态栏：SYSTEM_ALERT_WINDOW 悬浮窗，把同一套 DuoStatusBar
+ * （三合一 / iOS 风格跟随状态栏设置）装在半透明玻璃胶囊里，挂在系统状态栏正下方。
+ *
+ * 为什么是状态栏「正下方」而不是系统状态栏里面：系统状态栏（SystemUI）的层级高于任何
+ * 三方悬浮窗，两侧的时钟 / 通知 / 运营商图标既不能隐藏也不能被盖住（除非 root），
+ * 硬塞进状态栏行内会和系统时钟或图标重叠（Android 12+ 不少 ROM 时钟居中）。
+ * 贴在状态栏下沿则对所有 ROM 布局都零重叠，全屏应用（状态栏隐藏）时它就在屏幕最顶。
+ *
+ * 回到 DuoLauncher 桌面时不挂（桌面自己画状态栏），避免两条重复。
+ */
+class StatusOverlayService : Service() {
+
+    /** Service 里没有 Activity 的生命周期，给 ComposeView 补一个最小 Owner */
+    private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner {
+        private val registry = LifecycleRegistry(this)
+        private val savedState = SavedStateRegistryController.create(this)
+        override val lifecycle: Lifecycle get() = registry
+        override val savedStateRegistry: SavedStateRegistry get() = savedState.savedStateRegistry
+        fun start() {
+            savedState.performRestore(null)
+            registry.currentState = Lifecycle.State.RESUMED
+        }
+        fun stop() {
+            registry.currentState = Lifecycle.State.DESTROYED
+        }
+    }
+
+    private var wm: WindowManager? = null
+    private var view: ComposeView? = null
+    private var owner: OverlayOwner? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val manager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        wm = manager
+        val o = OverlayOwner().also { it.start() }
+        owner = o
+        val cv = ComposeView(this)
+        // 必须先挂 ViewTree Owner 再 setContent：ComposeView 的 Recomposer / 失效调度
+        // 依赖 ViewTreeLifecycleOwner。这里用等价运行时写法（ViewTreeXxx.set 的本质就是
+        // 按固定 id 资源 setTag），避开个别构建环境下静态符号解析不到的问题。
+        attachViewTreeOwner(cv, o)
+        cv.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLifecycleOwner provides o,
+                androidx.compose.ui.platform.LocalSavedStateRegistryOwner provides o
+            ) { StripContent() }
+        }
+        view = cv
+
+        val p = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            // 系统状态栏下沿 + 2dp 缝隙；FLAG_LAYOUT_IN_SCREEN 保证 y 从屏幕真顶算起
+            y = statusBarHeightPx() + (2 * resources.displayMetrics.density).toInt()
+        }
+        runCatching { manager.addView(cv, p) }
+    }
+
+    override fun onDestroy() {
+        view?.let { runCatching { wm?.removeView(it) } }
+        owner?.stop()
+        view = null
+        owner = null
+        wm = null
+        super.onDestroy()
+    }
+
+    /** ViewTreeLifecycleOwner.set / ViewTreeSavedStateRegistryOwner.set 的等价运行时实现 */
+    private fun attachViewTreeOwner(view: android.view.View, owner: OverlayOwner) {
+        val res = view.context.resources
+        val pkg = view.context.packageName
+        val lId = res.getIdentifier("view_tree_lifecycle_owner", "id", pkg)
+        val sId = res.getIdentifier("view_tree_saved_state_registry_owner", "id", pkg)
+        if (lId != 0) view.setTag(lId, owner)
+        if (sId != 0) view.setTag(sId, owner)
+    }
+
+    private fun statusBarHeightPx(): Int {
+        val id = resources.getIdentifier("status_bar_height", "dimen", "android")
+        if (id > 0) return resources.getDimensionPixelSize(id)
+        return (24 * resources.displayMetrics.density).toInt()
+    }
+}
+
+/** 玻璃胶囊 + 状态栏内容：白字配半透明黑底，任何应用背景上都看得清 */
+@Composable
+private fun StripContent() {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.94f)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0x66000000))
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            DuoStatusBar(
+                dark = true,
+                forceInk = Color.White,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+/** 启停入口：设置开关、悬浮窗权限变化、桌面进出前台都走这里统一判断 */
+object StatusOverlayController {
+    /** DuoLauncher 桌面（MainActivity）是否在前台；在前台时桌面自绘，不挂悬浮窗 */
+    @Volatile
+    var homeVisible = false
+
+    fun setHomeVisible(v: Boolean, ctx: Context) {
+        homeVisible = v
+        sync(ctx)
+    }
+
+    fun sync(ctx: Context) {
+        val app = ctx.applicationContext
+        val want = DuoState.showStatusOverlay && !homeVisible &&
+                android.provider.Settings.canDrawOverlays(app)
+        if (want) {
+            runCatching { app.startService(Intent(app, StatusOverlayService::class.java)) }
+        } else {
+            runCatching { app.stopService(Intent(app, StatusOverlayService::class.java)) }
+        }
+    }
+}

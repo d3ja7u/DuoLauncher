@@ -597,7 +597,7 @@ fun rememberDuoStatus(use24h: Boolean): State<DuoStatus> {
 }
 
 @Composable
-fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier) {
+fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? = null) {
     val status = rememberDuoStatus(DuoState.status24h).value
     val scale = DuoState.statusScale.coerceIn(0.55f, 1.8f)
     val netLabel = status.netLabel
@@ -612,7 +612,9 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier) {
     var blockBounds by remember { mutableStateOf<Rect?>(null) }
     val wallpaperDark = rememberWallpaperInk(blockBounds).value
     // 白图标配黑阴影、黑图标配白阴影，两种底色下轮廓都清楚
-    val shade = if (wallpaperDark) Color(0x55000000)
+    // forceInk：悬浮窗场景（其他应用上方）背景不可知，固定白字+黑阴影
+    val shade = if (forceInk != null) Color(0x55000000)
+    else if (wallpaperDark) Color(0x55000000)
     else Color.White.copy(alpha = if (dark) 0.38f else 0.48f)
 
     // 填充色：黄=省电模式 / 绿=充电 / 红=<20% / 跟随壁纸自适应=正常。省电模式优先，与系统一致
@@ -620,11 +622,11 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier) {
         status.powerSave -> Color(0xFFFFCC00)
         status.charging -> Color(0xFF34C759)
         status.battery < 20 -> Color(0xFFFF3B30)
-        else -> if (wallpaperDark) Color.White else Color.Black
+        else -> forceInk ?: if (wallpaperDark) Color.White else Color.Black
     }
     // 内容色（数字 / WiFi / 信号点 / 制式文字 / 充电图标）：根据壁纸区域明暗自动白/黑，
     // 保证在任何壁纸上都看得清；红/绿只用于电量弧本身，不影响内容色。
-    val inkColor = if (wallpaperDark) Color.White else Color.Black
+    val inkColor = forceInk ?: if (wallpaperDark) Color.White else Color.Black
     // 轨道色：与内容色同色系、40% 透明度，深色/亮色壁纸上都稳
     val trackColor = inkColor.copy(alpha = 0.40f)
 

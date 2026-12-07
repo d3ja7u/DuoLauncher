@@ -521,4 +521,7 @@
     <string name="status_style_ios">Estilo iOS</string>
     <string name="hide_sys_icons">Ocultar otros iconos del sistema</string>
     <string name="hide_sys_icons_desc">Oculta la barra del sistema (iconos de notificaciones, operador y alarma); solo queda la barra de DuoLauncher</string>
+    <string name="status_overlay">Mostrar en otras apps</string>
+    <string name="status_overlay_desc">Muestra una barra de estado flotante justo bajo la barra del sistema mientras otras apps están en primer plano (el estilo sigue al de la barra; requiere Mostrar sobre otras aplicaciones)</string>
+    <string name="status_overlay_perm">Permite primero Mostrar sobre otras aplicaciones y vuelve a activar este interruptor</string>
 </resources>

@@ -531,4 +531,7 @@
     <string name="status_style_ios">iOS 风格</string>
     <string name="hide_sys_icons">隐藏其他系统图标</string>
     <string name="hide_sys_icons_desc">开启后不显示系统原生状态栏的通知、运营商、闹钟等图标，只保留 DuoLauncher 状态栏</string>
+    <string name="status_overlay">在其他应用中显示</string>
+    <string name="status_overlay_desc">开启后其他应用前台时，在系统状态栏正下方挂一条悬浮状态栏（样式跟随状态栏设置；需授予「显示在其他应用上层」权限）</string>
+    <string name="status_overlay_perm">请先允许「显示在其他应用上层」，再打开此开关</string>
 </resources>

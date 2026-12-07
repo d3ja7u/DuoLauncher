@@ -521,4 +521,7 @@
     <string name="status_style_ios">Gaya iOS</string>
     <string name="hide_sys_icons">Sembunyikan ikon sistem lain</string>
     <string name="hide_sys_icons_desc">Sembunyikan bilah status sistem (ikon notifikasi, operator, alarm); hanya bilah DuoLauncher yang tampil</string>
+    <string name="status_overlay">Tampilkan di aplikasi lain</string>
+    <string name="status_overlay_desc">Menampilkan bilah status mengambang tepat di bawah bilah status sistem saat aplikasi lain berada di latar depan (gaya mengikuti pengaturan bilah status; memerlukan izin Tampilkan di atas aplikasi lain)</string>
+    <string name="status_overlay_perm">Izinkan dulu Tampilkan di atas aplikasi lain, lalu aktifkan lagi sakelar ini</string>
 </resources>

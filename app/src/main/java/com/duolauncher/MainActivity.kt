@@ -168,6 +168,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // 桌面自绘状态栏：悬浮窗让位（回桌面不挂，避免两条）
+        com.duolauncher.service.StatusOverlayController.setHomeVisible(true, this)
         reloadApps()
         // 5GA / 5GUW 需要 telephony 显示信息回调；权限可能在设置页补授，故每次回桌面都试注册
         NetworkLabelResolver.attach(this)
@@ -240,6 +242,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         DuoState.homeForeground = false
+        // 离开桌面：按设置决定要不要在其他应用上方挂悬浮状态栏
+        com.duolauncher.service.StatusOverlayController.setHomeVisible(false, this)
         // 配置写盘做了 250ms 合并（避免拖滑块时连续写盘），离开桌面时强制落一次，
         // 保证用户切走 / 熄屏后改动不会停在合并窗口里。
         com.duolauncher.data.DuoState.flush()
