@@ -173,8 +173,6 @@ fun AppIconCell(
     showLabel: Boolean = true,
     onWallpaper: Boolean = false,
     wobble: Boolean = false,
-    /** 参考 macOS Dock：图标下方的小点，表示本次会话打开过（程序坞用） */
-    runningDot: Boolean = false,
     overrideIcon: Drawable? = null,
     /** 编辑主屏幕时在左上角显示 iOS 风格「-」按钮；非编辑态传 null */
     onMinusClick: (() -> Unit)? = null,
@@ -233,18 +231,6 @@ fun AppIconCell(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-        }
-        // 运行中小点不占布局高度：叠画在图标下缘外（坞里外框高度=图标高度），
-        // 有点/没点的图标保持同一水平线；点加大到 6dp 并靠下
-        if (runningDot) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(y = 2.dp)
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(if (dark) Color.White.copy(alpha = 0.85f) else Color.Black.copy(alpha = 0.45f))
-            )
         }
         if (onMinusClick != null) {
             Box(

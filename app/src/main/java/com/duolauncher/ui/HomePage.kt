@@ -1086,7 +1086,6 @@ fun HomePage(
                         showLabel = false,
                         onWallpaper = true,
                         wobble = editMode,
-                        runningDot = DuoState.dockRunDot && item.value in DuoState.runningPkgs.value,
                         onClick = {
                             if (editMode) sidebarMenu = item
                             else AppRepository.launch(ctx, item.value)

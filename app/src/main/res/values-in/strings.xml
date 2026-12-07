@@ -334,8 +334,6 @@
     <string name="open_contact">Buka kontak</string>
     <string name="show_sidebar">Tampilkan Dock</string>
     <string name="show_sidebar_desc">Jika nonaktif, ikon layar utama memakai seluruh lebar</string>
-    <string name="dock_run_dot">Titik aplikasi aktif</string>
-    <string name="dock_run_dot_desc">Tampilkan titik kecil di bawah ikon aplikasi yang dibuka sesi ini (khusus Dock)</string>
     <string name="remove_app_title">Hapus “%1$s”</string>
     <string name="remove_app_desc">Menghapus dari Layar Utama akan menyimpan aplikasi di Pustaka Aplikasi; aplikasi tidak dicopot.</string>
     <string name="remove_from_home_ios">Hapus dari Layar Utama</string>

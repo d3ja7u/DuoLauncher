@@ -187,13 +187,6 @@ object DuoState {
     // 程序坞「底部」模式：为 true 时侧栏不再走左/右纵向通道，改在屏幕底部横向铺开
     // （sidebarLeft 仍保留旧值，底部模式下不参与布局判断；旧存档没有此键 → 默认 false）
     var sidebarBottom by mutableStateOf(false)
-    // 程序坞「运行中小点」开关（参考 macOS Dock）：本次打开过的应用图标下显示小点
-    var dockRunDot by mutableStateOf(true)
-    // 本次会话由启动器打开过的应用 id 集合（内存态，不落盘）；入口统一在 AppRepository.launch
-    val runningPkgs = mutableStateOf<Set<String>>(emptySet())
-    fun noteRunning(id: String) {
-        if (id !in runningPkgs.value) runningPkgs.value = runningPkgs.value + id
-    }
     // 「顶部额外留白」：0 = 只按系统状态栏 / 挖孔自动避让（推荐）。
     // 老存档里的 88 是旧版"整块让位"的默认值，load() 里已迁移成 0；
     // 新装也必须是 0，否则第一行会被顶到 120dp 以下。
@@ -538,7 +531,6 @@ object DuoState {
             smartCategory = o.optBoolean("smart", true)
             sidebarLeft = o.optBoolean("left", false)
             sidebarBottom = o.optBoolean("sbBottom", false)
-            dockRunDot = o.optBoolean("dockRunDot", true)
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
             // 这个值只剩「额外再加多少」。旧存档里的 88（老默认，没人真调过）迁移成 0，
             // 否则第一行图标会比系统状态栏低出一大截。cutoutV2 保证迁移只做一次。
@@ -812,7 +804,6 @@ object DuoState {
             o.put("smart", smartCategory)
             o.put("left", sidebarLeft)
             o.put("sbBottom", sidebarBottom)
-            o.put("dockRunDot", dockRunDot)
             o.put("cutout", cutoutPadding)
             o.put("cutoutV2", true)
             o.put("glass", glassLevel.toDouble())
@@ -939,7 +930,7 @@ object DuoState {
     private val SETTING_KEYS = listOf(
         "smart", "left", "cutout", "glass", "dark", "hideStatus", "dots", "reverse",
         "dblSleep", "lockLayout", "gsPanels", "gsSearch", "iconScale", "sidebarIconScale", "sbGap",
-        "homeCols", "homeRows", "autoNew", "sbGlass", "sbAlign", "dockRunDot",
+        "homeCols", "homeRows", "autoNew", "sbGlass", "sbAlign",
         "npOn", "npPos", "npLyric", "isleOn", "isleTop", "isleW", "isleH", "isleR",
         // "isleTrig" 是老版本的多触发项集合，已经并进 "isleOn"，重置时一并清掉
         "isleTrig",

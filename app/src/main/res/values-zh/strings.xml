@@ -339,8 +339,6 @@
     <!-- 侧边栏显隐 -->
     <string name="show_sidebar">显示程序坞</string>
     <string name="show_sidebar_desc">关闭后主屏幕图标将占满整行</string>
-    <string name="dock_run_dot">运行中小点</string>
-    <string name="dock_run_dot_desc">在程序坞中为本次打开过的应用图标下显示小点</string>
     <!-- 编辑主屏幕：iOS 风格「-」移除确认 -->
     <string name="remove_app_title">要移除「%1$s」吗</string>
     <string name="remove_app_desc">「从主屏幕移除」会将应用保留在 App 资源库中，不会卸载应用。</string>

@@ -339,8 +339,6 @@
     <!-- Sidebar visibility -->
     <string name="show_sidebar">Show dock</string>
     <string name="show_sidebar_desc">When off, home screen icons use the full width</string>
-    <string name="dock_run_dot">Running-app dot</string>
-    <string name="dock_run_dot_desc">Show a small dot under apps opened in this session (Dock only)</string>
     <!-- Edit home screen: iOS style minus confirmation -->
     <string name="remove_app_title">Remove “%1$s”</string>
     <string name="remove_app_desc">Removing from Home Screen keeps the app in the App Library; it is not uninstalled.</string>

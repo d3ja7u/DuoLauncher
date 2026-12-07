@@ -334,8 +334,6 @@
     <string name="open_contact">Abrir contacto</string>
     <string name="show_sidebar">Mostrar el Dock</string>
     <string name="show_sidebar_desc">Cuando está desactivada, los iconos del inicio ocupan todo el ancho</string>
-    <string name="dock_run_dot">Punto de app en uso</string>
-    <string name="dock_run_dot_desc">Muestra un punto bajo las apps abiertas en esta sesión (solo en el Dock)</string>
     <string name="remove_app_title">Quitar “%1$s”</string>
     <string name="remove_app_desc">Quitarlo de la pantalla de inicio mantiene la app en la biblioteca; no se desinstala.</string>
     <string name="remove_from_home_ios">Quitar de la pantalla de inicio</string>
