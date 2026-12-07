@@ -521,8 +521,7 @@ fun IosMenuDialog(
         Box(
             Modifier
                 .fillMaxSize()
-                // 壁纸保持清晰，只轻微压暗；模糊只发生在菜单卡片区域
-                .background(Color.Black.copy(alpha = 0.22f))
+                // 背景不加任何遮罩：壁纸原样清晰，模糊只发生在菜单卡片区域
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } },
             contentAlignment = Alignment.Center
         ) {
