@@ -145,7 +145,7 @@
     <string name="bottom_short">底</string>
     <string name="sidebar_align">垂直對齊</string>
     <string name="sidebar_align_center">螢幕居中</string>
-    <string name="sidebar_align_bottom">靠底</string>
+    <string name="sidebar_align_bottom">靠下居中</string>
     <string name="sidebar_edit_desc">新增常用應用程式或操作按鍵，調整順序</string>
     <string name="cutout_padding">頂部額外留白</string>
     <string name="home_icon_size">主屏圖示大小</string>

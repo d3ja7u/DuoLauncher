@@ -145,7 +145,7 @@
     <string name="bottom_short">下</string>
     <string name="sidebar_align">垂直位置</string>
     <string name="sidebar_align_center">画面中央</string>
-    <string name="sidebar_align_bottom">下端揃え</string>
+    <string name="sidebar_align_bottom">下寄せ中央</string>
     <string name="sidebar_edit_desc">アプリや操作を追加して並べ替え</string>
     <string name="cutout_padding">追加の上余白</string>
     <string name="home_icon_size">ホームアイコンのサイズ</string>

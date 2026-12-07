@@ -145,7 +145,7 @@
     <string name="bottom_short">Bottom</string>
     <string name="sidebar_align">Vertical alignment</string>
     <string name="sidebar_align_center">Screen center</string>
-    <string name="sidebar_align_bottom">Bottom-aligned</string>
+    <string name="sidebar_align_bottom">Bottom center</string>
     <string name="sidebar_edit_desc">Add apps or actions and reorder them</string>
     <string name="cutout_padding">Extra top padding</string>
     <string name="home_icon_size">Home icon size</string>

@@ -133,7 +133,10 @@ fun HomePage(
     // 左/右纵向通道在设置值之上加 15dp 基线（实机校准：设置 0 就是「刚刚好」那档），
     // 滑杆从 0 往上调时间距从基线接着涨、没有死区；底部横坞按设置原值走
     val sbGapV = sbGapF + 15f
-    val sbAvail = 430f - 18f - (sidebarItemN - 1).coerceAtLeast(0) * sbGapV
+    // 侧栏卡片高度上限：不再写死 430dp。应用多时让卡片往屏幕下方继续长
+    //（上下各留 12dp 呼吸边），图标不必过早收敛或转入内部滚动
+    val sbMaxH = LocalConfiguration.current.screenHeightDp - 24
+    val sbAvail = sbMaxH - 18f - (sidebarItemN - 1).coerceAtLeast(0) * sbGapV
     val sbMaxByH = if (sidebarItemN > 0) sbAvail / sidebarItemN else sidebarBaseSize
     // 间距上限放到 40dp 后，9 个图标纯按高度算会被压到 10dp 左右（比一个字母还小）。
     // 保底 30dp，多出来的高度交给下面 Column 的 verticalScroll —— 宁可滑一下，也不缩成小点。
@@ -217,7 +220,7 @@ fun HomePage(
         .coerceAtLeast(if (sidebarItemN > 1) 30f else 0f).dp
     // 侧栏改为垂直居中（见下方 GlassCard 的 align）：框始终在屏幕竖直中线，
     // 应用数量少时整条偏短、居中；数量多时对称变长，不再贴顶或贴底。
-    val sidebarMaxHeight = 430.dp
+    val sidebarMaxHeight = sbMaxH.dp
     // 纵向间距：走设置里的「图标间距」；图标数量多时由上面的收敛公式自动缩小图标，
     // 保证整条侧栏不超 430dp、图标之间不重叠（间距调多大都不会叠在一起）
     val sidebarItemGap = DuoState.sidebarGapDp.dp
@@ -1165,8 +1168,7 @@ fun HomePage(
         // 「屏幕居中」= 区域从屏幕顶端算起，也就是整屏居中。
         // 注意：不能写成对称 padding + align(Center)，那样卡片中心仍回到屏幕中线。
         val badgeBottom = statusDrawTop + statusHeight + 14f
-        val alignBottom = DuoState.sidebarAlign == "bottom"
-        val sbRegionTop = if (alignBottom) badgeBottom.dp else 0.dp
+        val sbRegionTop = if (DuoState.sidebarAlign == "bottom") badgeBottom.dp else 0.dp
         val sbShift by remember { mutableFloatStateOf(0f) }
         Box(
             Modifier
@@ -1175,12 +1177,9 @@ fun HomePage(
                 .padding(
                     start = if (leftSide) sidebarGap else 0.dp,
                     end = if (leftSide) 0.dp else sidebarGap,
-                    top = sbRegionTop,
-                    // 靠底：卡片底边和底部坞一样留 10dp 呼吸边，不贴死屏边
-                    bottom = if (alignBottom) 10.dp else 0.dp
+                    top = sbRegionTop
                 ),
-            // 「靠底」要把卡片真的放到区域底边；旧实现仍用 Center，卡片悬在区域中间下不去
-            contentAlignment = if (alignBottom) Alignment.BottomCenter else Alignment.Center
+            contentAlignment = Alignment.Center
         ) {
         GlassCard(
             modifier = Modifier

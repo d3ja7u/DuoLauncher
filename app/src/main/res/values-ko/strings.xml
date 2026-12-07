@@ -143,7 +143,7 @@
     <string name="bottom_short">하단</string>
     <string name="sidebar_align">세로 정렬</string>
     <string name="sidebar_align_center">화면 중앙</string>
-    <string name="sidebar_align_bottom">아래 정렬</string>
+    <string name="sidebar_align_bottom">하단 중앙</string>
     <string name="sidebar_edit_desc">앱이나 동작을 추가하고 순서를 바꿉니다</string>
     <string name="cutout_padding">상단 여백 추가</string>
     <string name="home_icon_size">홈 아이콘 크기</string>
