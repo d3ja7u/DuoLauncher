@@ -210,14 +210,9 @@ fun HomePage(
     val leftSide = DuoState.sidebarLeft
     // 底部程序坞模式：坞横向排在屏幕底边，不再占用左/右纵向通道（网格两侧回到常规边距）
     val bottomDock = DuoState.sidebarBottom
-    // 底部坞整条左右到边：图标先按可用宽度自动收敛（和纵向侧栏同一个思路，保底 30dp），
-    // 收敛后仍排不下才横向滚动，避免图标被卡片边缘切一半
-    val dockAvailW = cfg.screenWidthDp - 2 * 8 - 2 * 10   // 卡片外边距 + 内 padding 两侧
-    val dockMaxByW = if (sidebarItemN > 0)
-        (dockAvailW - (sidebarItemN - 1).coerceAtLeast(0) * sbGapF) / sidebarItemN
-    else sidebarBaseSize
-    val dockIconSize = minOf(sidebarBaseSize, dockMaxByW)
-        .coerceAtLeast(if (sidebarItemN > 1) 30f else 0f).dp
+    // 底部坞与纵向坞图标尺寸完全一致（同设置 → 同大小），宽度不够时靠 Row 已有的横向滚动，
+    // 不再按屏宽单独收敛（否则同样设置下底部图标比右侧小一截）
+    val dockIconSize = sidebarIconSize
     // 侧栏改为垂直居中（见下方 GlassCard 的 align）：框始终在屏幕竖直中线，
     // 应用数量少时整条偏短、居中；数量多时对称变长，不再贴顶或贴底。
     val sidebarMaxHeight = sbMaxH.dp
