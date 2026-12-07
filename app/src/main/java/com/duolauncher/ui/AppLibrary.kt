@@ -521,9 +521,9 @@ private fun RowScope.BigIconCell(
 ) {
     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
         if (app != null) {
-            Image(
-                painter = rememberDrawablePainter(rememberAppIcon(app)),
-                contentDescription = app.label,
+            AppIconImage(
+                app = app,
+                dark = dark,
                 modifier = Modifier
                     .fillMaxSize(0.82f)
                     .clip(squircle(22))
@@ -532,7 +532,8 @@ private fun RowScope.BigIconCell(
                         indication = null,
                         onClick = { onLaunch(app) },
                         onLongClick = { onLongClick(app) }
-                    )
+                    ),
+                glassRadius = 12.dp
             )
         }
     }
@@ -563,10 +564,11 @@ private fun RowScope.FolderClusterCell(
                 apps.take(4).chunked(2).forEach { row ->
                     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(g)) {
                         for (app in row) {
-                            Image(
-                                painter = rememberDrawablePainter(rememberAppIcon(app)),
-                                contentDescription = app.label,
-                                modifier = Modifier.weight(1f).fillMaxHeight().clip(squircle(30))
+                            AppIconImage(
+                                app = app,
+                                dark = dark,
+                                modifier = Modifier.weight(1f).fillMaxHeight().clip(squircle(30)),
+                                glassRadius = 8.dp
                             )
                         }
                         repeat(2 - row.size) { Spacer(Modifier.weight(1f).fillMaxHeight()) }
@@ -671,10 +673,11 @@ private fun LetterRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(44.dp)) {
-                Image(
-                    painter = rememberDrawablePainter(rememberAppIcon(app)),
-                    contentDescription = app.label,
-                    modifier = Modifier.fillMaxSize().clip(squircle(12))
+                AppIconImage(
+                    app = app,
+                    dark = dark,
+                    modifier = Modifier.fillMaxSize().clip(squircle(12)),
+                    glassRadius = 10.dp
                 )
                 val badge = DuoState.badgeOf(app.id)
                 if (badge > 0) {

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -86,6 +87,60 @@ fun rememberDrawablePainter(drawable: Drawable): Painter = remember(drawable) {
  * 应用图标的统一入口：优先用手动指定的图标，其次用图标包自动匹配，最后退回系统图标。
  * 任何地方要画应用图标都走这里，切换图标包 / 单独换图标后全都会同步刷新。
  */
+/**
+ * iOS 透明玻璃图标用的单色白 glyph。
+ * Android 图标没有独立 glyph 层，这里用亮度掩膜反推：亮度中位数当「底色」，
+ * 比较两侧展幅决定极性（glyph 比底色亮 / 比底色暗），smoothstep 收边，
+ * 得到干净的白色轮廓叠在玻璃片上（比降饱和磨砂清晰得多）。
+ */
+@Composable
+fun rememberGlassGlyph(app: AppInfo): ImageBitmap? {
+    val src = rememberAppIcon(app)
+    return remember(src) {
+        runCatching {
+            val w = src.intrinsicWidth.takeIf { it > 0 } ?: 144
+            val h = src.intrinsicHeight.takeIf { it > 0 } ?: 144
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val cv = Canvas(bmp)
+            src.setBounds(0, 0, w, h)
+            src.draw(cv)
+            val px = IntArray(w * h)
+            bmp.getPixels(px, 0, w, 0, 0, w, h)
+            val lums = IntArray(w * h)
+            val hist = IntArray(256)
+            var opaque = 0
+            for (i in px.indices) {
+                val a = (px[i] ushr 24) and 0xFF
+                if (a < 8) { lums[i] = -1; continue }
+                val r = (px[i] shr 16) and 0xFF
+                val g = (px[i] shr 8) and 0xFF
+                val b = px[i] and 0xFF
+                val l = (r * 77 + g * 150 + b * 29) shr 8
+                lums[i] = l; hist[l]++; opaque++
+            }
+            if (opaque == 0) return@runCatching null
+            var acc = 0; var med = 255
+            for (l in 0..255) { acc += hist[l]; if (acc >= opaque / 2) { med = l; break } }
+            var mn = 255; var mx = 0
+            for (l in 0..255) if (hist[l] > 0) { if (l < mn) mn = l; if (l > mx) mx = l }
+            val lightGlyph = (mx - med) >= (med - mn)
+            val t0: Float; val span: Float
+            if (lightGlyph) { t0 = med + (mx - med) * 0.25f; span = maxOf(24f, (mx - med) * 0.55f) }
+            else { t0 = med - (med - mn) * 0.25f; span = maxOf(24f, (med - mn) * 0.55f) }
+            for (i in px.indices) {
+                val l = lums[i]
+                if (l < 0) { px[i] = 0; continue }
+                val d = if (lightGlyph) (l - t0) else (t0 - l)
+                var k = (d / span).coerceIn(0f, 1f)
+                k = k * k * (3f - 2f * k)
+                px[i] = ((k * 235).toInt() shl 24) or 0x00FFFFFF
+            }
+            bmp.setPixels(px, 0, w, 0, 0, w, h)
+            bmp.asImageBitmap()
+        }.getOrNull()
+    }
+}
+
 @Composable
 fun rememberAppIcon(app: AppInfo): Drawable {
     val ctx = LocalContext.current

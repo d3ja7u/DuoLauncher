@@ -37,8 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -166,14 +164,39 @@ private fun rememberWobble(enabled: Boolean): State<Float> {
     )
 }
 
-// 玻璃图标用的磨砂矩阵：降饱和 + 整体提亮，让原图变成「霜化」ghost 叠在玻璃片上。
-// Android 图标没有独立 glyph 层（整张不透明底），取 alpha 做单色白只会得到白块。
-private val GRAY_GLASS_MATRIX = ColorMatrix(floatArrayOf(
-    0.33f, 0.33f, 0.33f, 0f, 40f,
-    0.33f, 0.33f, 0.33f, 0f, 40f,
-    0.33f, 0.33f, 0.33f, 0f, 40f,
-    0f, 0f, 0f, 1f, 0f
-))
+/**
+ * 应用图标渲染统一入口：开「玻璃图标」时画磨砂玻璃片 + 单色白 glyph（iOS 透明图标风格），
+ * 否则画原图。主屏 / 程序坞 / App 资源库 / 文件夹预览都走这里，保证观感一致。
+ * [modifier] 整体作用于玻璃片或原图（含尺寸、裁剪、点击）；[glassRadius] 为玻璃片圆角。
+ */
+@Composable
+fun AppIconImage(
+    app: AppInfo,
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+    overrideIcon: Drawable? = null,
+    glassRadius: Dp = 14.dp
+) {
+    if (DuoState.glassIcons && overrideIcon == null) {
+        GlassCard(modifier, radius = glassRadius, level = DuoState.glassLevel, fill = 1f, dark = dark) {
+            val glyph = rememberGlassGlyph(app)
+            if (glyph != null) {
+                Image(
+                    bitmap = glyph,
+                    contentDescription = app.label,
+                    // 玻璃片内 Box 默认左上对齐，不写 align 会把 glyph 贴到左上角
+                    modifier = Modifier.fillMaxSize(0.78f).align(Alignment.Center)
+                )
+            }
+        }
+    } else {
+        Image(
+            painter = rememberDrawablePainter(overrideIcon ?: rememberAppIcon(app)),
+            contentDescription = app.label,
+            modifier = modifier
+        )
+    }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -207,30 +230,13 @@ fun AppIconCell(
                 )
         ) {
             Box(Modifier.size(size)) {
-                if (DuoState.glassIcons && overrideIcon == null) {
-                    // iOS 透明图标风格：磨砂玻璃片 + 降饱和半透明的霜化原图，壁纸色从半透明底里透出来
-                    GlassCard(
-                        Modifier.fillMaxSize(),
-                        radius = size * 0.24f,
-                        level = DuoState.glassLevel,
-                        fill = 1f,
-                        dark = dark
-                    ) {
-                        Image(
-                            painter = rememberDrawablePainter(rememberAppIcon(app)),
-                            contentDescription = app.label,
-                            modifier = Modifier.fillMaxSize().padding(size * 0.10f),
-                            alpha = 0.55f,
-                            colorFilter = ColorFilter.colorMatrix(GRAY_GLASS_MATRIX)
-                        )
-                    }
-                } else {
-                Image(
-                    painter = rememberDrawablePainter(overrideIcon ?: rememberAppIcon(app)),
-                    contentDescription = app.label,
-                    modifier = Modifier.fillMaxSize().clip(squircle(24))
+                AppIconImage(
+                    app = app,
+                    dark = dark,
+                    modifier = Modifier.fillMaxSize().clip(squircle(24)),
+                    overrideIcon = overrideIcon,
+                    glassRadius = size * 0.24f
                 )
-                }
                 val badge = DuoState.badgeOf(app.id)
                 if (badge > 0) {
                     Box(
