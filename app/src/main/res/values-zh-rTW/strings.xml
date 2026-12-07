@@ -43,7 +43,7 @@
     <string name="uncategorized">未分類</string>
     <string name="add_to_home">新增到主螢幕</string>
     <string name="add_to_folder">放入檔案夾</string>
-    <string name="add_to_sidebar">新增到側邊欄</string>
+    <string name="add_to_sidebar">新增到程式塢</string>
     <string name="edit_app_category">調整應用程式分類</string>
     <string name="change_icon">更換圖示</string>
     <string name="remove_from_home">移除主螢幕</string>
@@ -54,8 +54,8 @@
     <string name="new_folder">新建檔案夾</string>
     <string name="folder_created">已創建檔案夾</string>
     <string name="create_and_add">創建並加入</string>
-    <string name="edit_sidebar">編輯側邊欄</string>
-    <string name="remove_from_sidebar">從側邊欄移除</string>
+    <string name="edit_sidebar">編輯程式塢</string>
+    <string name="remove_from_sidebar">從程式塢移除</string>
     <string name="home_screen">主螢幕</string>
     <string name="done_edit">完成編輯</string>
     <string name="edit_home">編輯主螢幕</string>
@@ -116,7 +116,7 @@
     <!-- 設定二级菜单：一级分类 -->
     <string name="grp_home">主螢幕</string>
     <string name="grp_home_desc">圖示行列、狀態列與頁面點、翻頁方向與佈局鎖定、批次新增或清除、應用程式資源庫與角標</string>
-    <string name="grp_sidebar">側邊欄</string>
+    <string name="grp_sidebar">程式塢</string>
     <string name="grp_sidebar_desc">顯示與位置、項目編輯、圖示大小與玻璃、挖孔避讓</string>
     <string name="grp_status">狀態列</string>
     <string name="grp_status_desc">時間、電量與訊號徽標、位置、24 小時制與字級</string>
@@ -135,26 +135,28 @@
     <string name="reset_all_body">所有設定項會恢復為預設值。桌面圖示與位置、檔案夾、分類、隱藏應用程式、分身與字母鍵綁定都會保留。</string>
     <string name="reset_all_ok">重置</string>
     <string name="reset_done">已恢復預設設定</string>
-    <string name="sec_sidebar">側邊欄</string>
+    <string name="sec_sidebar">程式塢</string>
     <string name="sidebar_position">顯示位置</string>
     <string name="sidebar_pos_left_long">左側（自動避開相機挖孔）</string>
     <string name="sidebar_pos_right">右側</string>
+    <string name="sidebar_pos_bottom">底部</string>
     <string name="left_short">左</string>
     <string name="right_short">右</string>
+    <string name="bottom_short">底</string>
     <string name="sidebar_align">垂直對齊</string>
     <string name="sidebar_align_center">螢幕居中</string>
     <string name="sidebar_align_bottom">靠下居中</string>
     <string name="sidebar_edit_desc">新增常用應用程式或操作按鍵，調整順序</string>
     <string name="cutout_padding">頂部額外留白</string>
     <string name="home_icon_size">主屏圖示大小</string>
-    <string name="sidebar_icon_size">側欄圖示大小</string>
+    <string name="sidebar_icon_size">程式塢圖示大小</string>
     <string name="sec_home">主螢幕</string>
     <string name="home_columns">主屏圖示列數</string>
     <string name="home_columns_desc">手機建議 4–5 列，平板可設 6–7 列</string>
     <string name="home_rows">主屏圖示行數</string>
     <string name="home_rows_desc">手機建議 5–6 行，平板可設更多</string>
-    <string name="sidebar_glass">側邊欄玻璃濃度</string>
-    <string name="sidebar_gap">側欄圖示間距</string>
+    <string name="sidebar_glass">程式塢玻璃濃度</string>
+    <string name="sidebar_gap">程式塢圖示間距</string>
     <string name="sec_now_playing">音樂膠囊</string>
     <string name="np_lyric_unavailable">當前播放器無法打開歌詞</string>
     <string name="np_favorited">已加入收藏</string>
@@ -253,7 +255,7 @@
     <string name="about">關於</string>
     <string name="add_app">新增應用程式</string>
     <string name="add_action">新增操作</string>
-    <string name="add_app_to_sidebar">新增應用程式到側邊欄</string>
+    <string name="add_app_to_sidebar">新增應用程式到程式塢</string>
     <string name="add_action_button">新增操作按鍵</string>
     <string name="hide_one_app">選擇一個應用程式隱藏</string>
     <string name="no_hidden_apps">當前沒有隱藏的應用程式</string>
@@ -335,7 +337,7 @@
     <string name="call_contact">撥號</string>
     <string name="open_contact">打開聯絡人</string>
     <!-- 侧边栏显隐 -->
-    <string name="show_sidebar">顯示側邊欄</string>
+    <string name="show_sidebar">顯示程式塢</string>
     <string name="show_sidebar_desc">關閉後主螢幕圖示將佔滿整行</string>
     <!-- 编辑主螢幕：iOS 风格「-」移除确认 -->
     <string name="remove_app_title">要移除「%1$s」嗎</string>

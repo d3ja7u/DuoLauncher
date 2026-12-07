@@ -830,11 +830,26 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             Lang.s(R.string.show_sidebar_desc),
                             DuoState.showSidebar, dark
                         ) { DuoState.showSidebar = it; DuoState.save() }
-                        SettingRow(Lang.s(R.string.sidebar_position), if (DuoState.sidebarLeft) Lang.s(R.string.sidebar_pos_left_long) else Lang.s(R.string.sidebar_pos_right), dark,
+                        // 位置三选一：左 / 右（纵向通道）+ 新增的底部（横向程序坞）
+                        SettingRow(Lang.s(R.string.sidebar_position),
+                            when {
+                                DuoState.sidebarBottom -> Lang.s(R.string.sidebar_pos_bottom)
+                                DuoState.sidebarLeft -> Lang.s(R.string.sidebar_pos_left_long)
+                                else -> Lang.s(R.string.sidebar_pos_right)
+                            }, dark,
                             trailing = {
                                 Row {
-                                    listOf(false to Lang.s(R.string.right_short), true to Lang.s(R.string.left_short)).forEach { (v, label) ->
-                                        val on = DuoState.sidebarLeft == v
+                                    listOf(
+                                        Triple(Lang.s(R.string.left_short), DuoState.sidebarLeft && !DuoState.sidebarBottom) {
+                                            DuoState.sidebarLeft = true; DuoState.sidebarBottom = false
+                                        },
+                                        Triple(Lang.s(R.string.right_short), !DuoState.sidebarLeft && !DuoState.sidebarBottom) {
+                                            DuoState.sidebarLeft = false; DuoState.sidebarBottom = false
+                                        },
+                                        Triple(Lang.s(R.string.bottom_short), DuoState.sidebarBottom) {
+                                            DuoState.sidebarBottom = true
+                                        }
+                                    ).forEach { (label, on, apply) ->
                                         Text(
                                             label,
                                             fontSize = 13.sp,
@@ -842,7 +857,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(10.dp))
                                                 .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
-                                                .clickable { DuoState.sidebarLeft = v; DuoState.save() }
+                                                .clickable { apply(); DuoState.save() }
                                                 .padding(horizontal = 14.dp, vertical = 6.dp)
                                         )
                                         Spacer(Modifier.width(6.dp))
@@ -862,6 +877,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             0.4f..2.4f, dark) { DuoState.sidebarGlass = it; DuoState.save() }
                         SettingSliderRow(Lang.s(R.string.sidebar_gap), "${DuoState.sidebarGapDp.toInt()} dp", DuoState.sidebarGapDp,
                             0f..40f, dark) { DuoState.sidebarGapDp = it; DuoState.save() }
+                        // 垂直对齐只作用于左/右纵向通道；底部程序坞横向铺开，该选项不适用故隐藏
+                        if (!DuoState.sidebarBottom) {
                         SettingRow(Lang.s(R.string.sidebar_align), Lang.s(R.string.sidebar_align), dark)
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
@@ -875,6 +892,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 selected = DuoState.sidebarAlign,
                                 dark = dark
                             ) { DuoState.sidebarAlign = it; DuoState.save() }
+                        }
                         }
                     }
                 }

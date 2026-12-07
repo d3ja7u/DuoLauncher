@@ -43,7 +43,7 @@
     <string name="uncategorized">Uncategorized</string>
     <string name="add_to_home">Add to Home Screen</string>
     <string name="add_to_folder">Move to Folder</string>
-    <string name="add_to_sidebar">Add to Sidebar</string>
+    <string name="add_to_sidebar">Add to Dock</string>
     <string name="edit_app_category">Edit App Category</string>
     <string name="change_icon">Change Icon</string>
     <string name="remove_from_home">Remove from Home Screen</string>
@@ -54,8 +54,8 @@
     <string name="new_folder">New Folder</string>
     <string name="folder_created">Folder created</string>
     <string name="create_and_add">Create &amp; Add</string>
-    <string name="edit_sidebar">Edit Sidebar</string>
-    <string name="remove_from_sidebar">Remove from Sidebar</string>
+    <string name="edit_sidebar">Edit Dock</string>
+    <string name="remove_from_sidebar">Remove from Dock</string>
     <string name="home_screen">Home Screen</string>
     <string name="done_edit">Done</string>
     <string name="edit_home">Edit Home Screen</string>
@@ -116,7 +116,7 @@
     <!-- Settings submenu: top-level groups -->
     <string name="grp_home">Home screen</string>
     <string name="grp_home_desc">Grid, status bar and page dots, page order and layout lock, batch add or remove, app library and badges</string>
-    <string name="grp_sidebar">Sidebar</string>
+    <string name="grp_sidebar">Dock</string>
     <string name="grp_sidebar_desc">Visibility, position, items, icon size and glass, cutout padding</string>
     <string name="grp_status">Status bar</string>
     <string name="grp_status_desc">Clock, battery and signal badge, position, 24-hour format and text size</string>
@@ -135,26 +135,28 @@
     <string name="reset_all_body">All settings return to their defaults. Home icons and positions, folders, categories, hidden apps, clone and letter-key bindings are kept.</string>
     <string name="reset_all_ok">Reset</string>
     <string name="reset_done">Settings restored to default</string>
-    <string name="sec_sidebar">Sidebar</string>
+    <string name="sec_sidebar">Dock</string>
     <string name="sidebar_position">Position</string>
     <string name="sidebar_pos_left_long">Left (avoids the camera cutout)</string>
     <string name="sidebar_pos_right">Right</string>
+    <string name="sidebar_pos_bottom">Bottom</string>
     <string name="left_short">Left</string>
     <string name="right_short">Right</string>
+    <string name="bottom_short">Bottom</string>
     <string name="sidebar_align">Vertical alignment</string>
     <string name="sidebar_align_center">Screen center</string>
     <string name="sidebar_align_bottom">Bottom center</string>
     <string name="sidebar_edit_desc">Add apps or actions and reorder them</string>
     <string name="cutout_padding">Extra top padding</string>
     <string name="home_icon_size">Home icon size</string>
-    <string name="sidebar_icon_size">Sidebar icon size</string>
+    <string name="sidebar_icon_size">Dock icon size</string>
     <string name="sec_home">Home Screen</string>
     <string name="home_columns">Home grid columns</string>
     <string name="home_columns_desc">4–5 columns for phones, 6–7 for tablets</string>
     <string name="home_rows">Home grid rows</string>
     <string name="home_rows_desc">5–6 rows for phones, more for tablets</string>
-    <string name="sidebar_glass">Sidebar glass opacity</string>
-    <string name="sidebar_gap">Sidebar icon spacing</string>
+    <string name="sidebar_glass">Dock glass opacity</string>
+    <string name="sidebar_gap">Dock icon spacing</string>
     <string name="sec_now_playing">Music Capsule</string>
     <string name="np_lyric_unavailable">This player could not open lyrics</string>
     <string name="np_favorited">Added to favorites</string>
@@ -253,7 +255,7 @@
     <string name="about">About</string>
     <string name="add_app">Add app</string>
     <string name="add_action">Add action</string>
-    <string name="add_app_to_sidebar">Add app to sidebar</string>
+    <string name="add_app_to_sidebar">Add app to dock</string>
     <string name="add_action_button">Add action button</string>
     <string name="hide_one_app">Select an app to hide</string>
     <string name="no_hidden_apps">No hidden apps</string>
@@ -335,7 +337,7 @@
     <string name="call_contact">Call</string>
     <string name="open_contact">Open contact</string>
     <!-- Sidebar visibility -->
-    <string name="show_sidebar">Show sidebar</string>
+    <string name="show_sidebar">Show dock</string>
     <string name="show_sidebar_desc">When off, home screen icons use the full width</string>
     <!-- Edit home screen: iOS style minus confirmation -->
     <string name="remove_app_title">Remove “%1$s”</string>

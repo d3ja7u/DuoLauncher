@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -200,6 +201,8 @@ fun HomePage(
     // 这样第一行图标贴着屏幕顶部、只避开挖孔，不再白空一大截。
     val topGap = DuoState.gridTopGapDp(landscape).dp
     val leftSide = DuoState.sidebarLeft
+    // 底部程序坞模式：坞横向排在屏幕底边，不再占用左/右纵向通道（网格两侧回到常规边距）
+    val bottomDock = DuoState.sidebarBottom
     // 侧栏改为垂直居中（见下方 GlassCard 的 align）：框始终在屏幕竖直中线，
     // 应用数量少时整条偏短、居中；数量多时对称变长，不再贴顶或贴底。
     val sidebarMaxHeight = 430.dp
@@ -208,8 +211,8 @@ fun HomePage(
     val sidebarItemGap = DuoState.sidebarGapDp.dp
     // 侧边栏隐藏后，主屏网格不再为那条玻璃通道留白，左右都回到常规边距
     val showSidebar = DuoState.showSidebar
-    val gridStart = if (!showSidebar) 14.dp else if (leftSide) lane else 14.dp
-    val gridEnd = if (!showSidebar) 14.dp else if (leftSide) 14.dp else lane
+    val gridStart = if (!showSidebar || bottomDock) 14.dp else if (leftSide) lane else 14.dp
+    val gridEnd = if (!showSidebar || bottomDock) 14.dp else if (leftSide) 14.dp else lane
 
     // 胶囊与侧栏共用同一条纵向通道：用实测高度判断两者是否撞上，
     // 撞上时把侧栏整体往下推（offset 只改摆放位置，不影响再次测量，不会死循环）
@@ -1062,9 +1065,86 @@ fun HomePage(
             }
         }
 
-        // ── 玻璃侧边栏：与状态栏同处一条纵向通道，顶部与网格对齐 ──
+        // 侧栏 / 底部程序坞共用的条目渲染器：摆放方向（Column/Row）不同，点击逻辑完全一致
+        val dockItem: @Composable (SidebarItem) -> Unit = { item ->
+            if (item.type == "app") {
+                val app = DuoState.appOf(item.value)
+                if (app != null) {
+                    AppIconCell(
+                        app = app,
+                        size = sidebarIconSize,
+                        showLabel = false,
+                        onWallpaper = true,
+                        wobble = editMode,
+                        onClick = {
+                            if (editMode) sidebarMenu = item
+                            else AppRepository.launch(ctx, item.value)
+                        },
+                        onLongClick = { sidebarMenu = item }
+                    )
+                } else {
+                    Box(Modifier.size(sidebarIconSize).clip(squircle(24)).padding(10.dp)) {
+                        Icon(Icons.Filled.QuestionMark, null, tint = glassTextColor(dark))
+                    }
+                }
+            } else {
+                val action = DuoActions.of(item.value)
+                ActionIconCell(
+                    action = action,
+                    size = sidebarIconSize,
+                    showLabel = false,
+                    onWallpaper = true,
+                    wobble = editMode,
+                    onClick = {
+                        if (editMode) sidebarMenu = item
+                        else DuoActions.perform(ctx, item.value) { key ->
+                            when (key) {
+                                "search" -> nav.openSearch()
+                                "library" -> nav.goLibrary()
+                                "today" -> nav.goPage(0)
+                                "settings" -> nav.openSettings()
+                                "recents" -> nav.openSearch()
+                            }
+                        }
+                    },
+                    onLongClick = { sidebarMenu = item }
+                )
+            }
+        }
+
+        // ── 玻璃侧边栏 / 底部程序坞 ──
         // 设置里可以整体隐藏；隐藏后状态指示器仍保留，但不再为侧栏留白
         if (showSidebar) {
+        if (bottomDock) {
+            // ── 底部程序坞：横向排在屏幕底边，条目多时横向滚动，网格不再为它留通道 ──
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                GlassCard(
+                    modifier = Modifier.widthIn(max = 340.dp),
+                    // 圆角沿用侧栏那套「跟宽度走」的比例，观感一致
+                    radius = (sidebarWidth.value * 0.29f).coerceIn(14f, 30f).dp,
+                    level = DuoState.glassLevel,
+                    fill = DuoState.sidebarGlass,
+                    dark = dark
+                ) {
+                    Row(
+                        Modifier
+                            .padding(horizontal = 8.dp, vertical = 9.dp)
+                            .widthIn(max = 320.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(sidebarItemGap),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DuoState.sidebar.toList().take(9).forEach { dockItem(it) }
+                    }
+                }
+            }
+        } else {
+
         // 桌面音乐胶囊已整体去掉（媒体统一由灵动岛显示），侧栏不再需要给它让位。
         // 「靠下居中」= 在状态块下方、直到屏幕底部这条区域里垂直居中：
         // 用一个撑满该区域的 Box 居中卡片，卡片中心 = 区域中心（因此落在屏幕中线偏下）。
@@ -1106,52 +1186,9 @@ fun HomePage(
                 verticalArrangement = Arrangement.spacedBy(sidebarItemGap),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                DuoState.sidebar.toList().take(9).forEach { item ->
-                    if (item.type == "app") {
-                        val app = DuoState.appOf(item.value)
-                        if (app != null) {
-                            AppIconCell(
-                                app = app,
-                                size = sidebarIconSize,
-                                showLabel = false,
-                                onWallpaper = true,
-                                wobble = editMode,
-                                onClick = {
-                                    if (editMode) sidebarMenu = item
-                                    else AppRepository.launch(ctx, item.value)
-                                },
-                                onLongClick = { sidebarMenu = item }
-                            )
-                        } else {
-                            Box(Modifier.size(sidebarIconSize).clip(squircle(24)).padding(10.dp)) {
-                                Icon(Icons.Filled.QuestionMark, null, tint = glassTextColor(dark))
-                            }
-                        }
-                    } else {
-                        val action = DuoActions.of(item.value)
-                        ActionIconCell(
-                            action = action,
-                            size = sidebarIconSize,
-                            showLabel = false,
-                            onWallpaper = true,
-                            wobble = editMode,
-                            onClick = {
-                                if (editMode) sidebarMenu = item
-                                else DuoActions.perform(ctx, item.value) { key ->
-                                    when (key) {
-                                        "search" -> nav.openSearch()
-                                        "library" -> nav.goLibrary()
-                                        "today" -> nav.goPage(0)
-                                        "settings" -> nav.openSettings()
-                                        "recents" -> nav.openSearch()
-                                    }
-                                }
-                            },
-                            onLongClick = { sidebarMenu = item }
-                        )
-                    }
-                }
+                DuoState.sidebar.toList().take(9).forEach { dockItem(it) }
             }
+        }
         }
         }
         }
@@ -1181,6 +1218,8 @@ fun HomePage(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 18.dp, vertical = 18.dp)
+                    // 底部程序坞开启时，页面指示点抬到坞的上方，避免被玻璃卡片盖住
+                    .then(if (showSidebar && bottomDock) Modifier.padding(bottom = sidebarIconSize + 26.dp) else Modifier)
                     .then(
                         if (dragToken != null) Modifier
                             .clip(RoundedCornerShape(16.dp))

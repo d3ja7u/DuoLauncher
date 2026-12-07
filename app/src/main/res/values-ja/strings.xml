@@ -43,7 +43,7 @@
     <string name="uncategorized">未分類</string>
     <string name="add_to_home">ホーム画面に追加</string>
     <string name="add_to_folder">フォルダに入れる</string>
-    <string name="add_to_sidebar">サイドバーに追加</string>
+    <string name="add_to_sidebar">ドックに追加</string>
     <string name="edit_app_category">アプリのカテゴリを変更</string>
     <string name="change_icon">アイコンを変更</string>
     <string name="remove_from_home">ホーム画面から削除</string>
@@ -54,8 +54,8 @@
     <string name="new_folder">新規フォルダ</string>
     <string name="folder_created">フォルダを作成しました</string>
     <string name="create_and_add">作成して追加</string>
-    <string name="edit_sidebar">サイドバーを編集</string>
-    <string name="remove_from_sidebar">サイドバーから削除</string>
+    <string name="edit_sidebar">ドックを編集</string>
+    <string name="remove_from_sidebar">ドックから削除</string>
     <string name="home_screen">ホーム画面</string>
     <string name="done_edit">編集終了</string>
     <string name="edit_home">ホーム画面を編集</string>
@@ -116,7 +116,7 @@
     <!-- 設定サブメニュー：大分類 -->
     <string name="grp_home">ホーム画面</string>
     <string name="grp_home_desc">グリッド、ステータスバーとページ点、ページ順序とレイアウトロック、一括追加・削除、アプリライブラリとバッジ</string>
-    <string name="grp_sidebar">サイドバー</string>
+    <string name="grp_sidebar">ドック</string>
     <string name="grp_sidebar_desc">表示と位置、項目編集、アイコンサイズとガラス、切り欠き回避</string>
     <string name="grp_status">ステータスバー</string>
     <string name="grp_status_desc">時刻、バッテリーと電波マーク、位置、24 時間表示と文字サイズ</string>
@@ -135,26 +135,28 @@
     <string name="reset_all_body">すべての設定が既定値に戻ります。ホームのアイコンと位置、フォルダ、カテゴリ、非表示アプリ、分身と英字キーの割り当ては保持されます。</string>
     <string name="reset_all_ok">リセット</string>
     <string name="reset_done">既定の設定に戻しました</string>
-    <string name="sec_sidebar">サイドバー</string>
+    <string name="sec_sidebar">ドック</string>
     <string name="sidebar_position">表示位置</string>
     <string name="sidebar_pos_left_long">左（カメラ穴を回避）</string>
     <string name="sidebar_pos_right">右</string>
+    <string name="sidebar_pos_bottom">下</string>
     <string name="left_short">左</string>
     <string name="right_short">右</string>
+    <string name="bottom_short">下</string>
     <string name="sidebar_align">垂直位置</string>
     <string name="sidebar_align_center">画面中央</string>
     <string name="sidebar_align_bottom">下寄せ中央</string>
     <string name="sidebar_edit_desc">アプリや操作を追加して並べ替え</string>
     <string name="cutout_padding">追加の上余白</string>
     <string name="home_icon_size">ホームアイコンのサイズ</string>
-    <string name="sidebar_icon_size">サイドバーアイコンのサイズ</string>
+    <string name="sidebar_icon_size">ドックアイコンのサイズ</string>
     <string name="sec_home">ホーム画面</string>
     <string name="home_columns">ホームの列数</string>
     <string name="home_columns_desc">スマホは4–5列、タブレットは6–7列が目安</string>
     <string name="home_rows">ホームの行数</string>
     <string name="home_rows_desc">スマホは5–6行、タブレットはさらに多め</string>
-    <string name="sidebar_glass">サイドバーのガラス濃度</string>
-    <string name="sidebar_gap">サイドバーのアイコン間隔</string>
+    <string name="sidebar_glass">ドックのガラス濃度</string>
+    <string name="sidebar_gap">ドックのアイコン間隔</string>
     <string name="sec_now_playing">ミュージックカプセル</string>
     <string name="np_lyric_unavailable">このプレーヤーでは歌詞を開けませんでした</string>
     <string name="np_favorited">お気に入りに追加しました</string>
@@ -253,7 +255,7 @@
     <string name="about">このアプリについて</string>
     <string name="add_app">アプリを追加</string>
     <string name="add_action">操作を追加</string>
-    <string name="add_app_to_sidebar">アプリをサイドバーに追加</string>
+    <string name="add_app_to_sidebar">アプリをドックに追加</string>
     <string name="add_action_button">操作ボタンを追加</string>
     <string name="hide_one_app">非表示にするアプリを選択</string>
     <string name="no_hidden_apps">非表示のアプリはありません</string>
@@ -335,7 +337,7 @@
     <string name="call_contact">発信</string>
     <string name="open_contact">連絡先を開く</string>
     <!-- サイドバーの表示 -->
-    <string name="show_sidebar">サイドバーを表示</string>
+    <string name="show_sidebar">ドックを表示</string>
     <string name="show_sidebar_desc">オフにするとホーム画面のアイコンが横幅いっぱいに並びます</string>
     <!-- ホーム画面編集：iOS 風の「−」確認 -->
     <string name="remove_app_title">「%1$s」を削除しますか</string>

@@ -184,6 +184,9 @@ object DuoState {
 
     var smartCategory by mutableStateOf(true)
     var sidebarLeft by mutableStateOf(false)
+    // 程序坞「底部」模式：为 true 时侧栏不再走左/右纵向通道，改在屏幕底部横向铺开
+    // （sidebarLeft 仍保留旧值，底部模式下不参与布局判断；旧存档没有此键 → 默认 false）
+    var sidebarBottom by mutableStateOf(false)
     // 「顶部额外留白」：0 = 只按系统状态栏 / 挖孔自动避让（推荐）。
     // 老存档里的 88 是旧版"整块让位"的默认值，load() 里已迁移成 0；
     // 新装也必须是 0，否则第一行会被顶到 120dp 以下。
@@ -526,6 +529,7 @@ object DuoState {
             }
             smartCategory = o.optBoolean("smart", true)
             sidebarLeft = o.optBoolean("left", false)
+            sidebarBottom = o.optBoolean("sbBottom", false)
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
             // 这个值只剩「额外再加多少」。旧存档里的 88（老默认，没人真调过）迁移成 0，
             // 否则第一行图标会比系统状态栏低出一大截。cutoutV2 保证迁移只做一次。
@@ -798,6 +802,7 @@ object DuoState {
             o.put("usage", usg)
             o.put("smart", smartCategory)
             o.put("left", sidebarLeft)
+            o.put("sbBottom", sidebarBottom)
             o.put("cutout", cutoutPadding)
             o.put("cutoutV2", true)
             o.put("glass", glassLevel.toDouble())
@@ -1288,7 +1293,7 @@ object DuoState {
         // 改动必须两边同步，否则网格避让跟实际绘制位置对不上。
         val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(2f)
         // 状态块画在侧栏通道里，且与侧栏同侧
-        val statusInLane = showSidebar && (sidebarLeft != statusRight)
+        val statusInLane = showSidebar && !sidebarBottom && (sidebarLeft != statusRight)
         // 顶部只避开真实的状态栏 / 挖孔：拿得到系统 inset 就用它，拿不到（隐藏状态栏、
         // 极老设备）才退回经验值。以前这里写死 88+24≈112dp，竖屏设备光这一段就吃掉
         // 小半排高度，第一行图标看着明显靠下。

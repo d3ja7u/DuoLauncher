@@ -43,7 +43,7 @@
     <string name="uncategorized">未分类</string>
     <string name="add_to_home">添加到主屏幕</string>
     <string name="add_to_folder">放入文件夹</string>
-    <string name="add_to_sidebar">添加到侧边栏</string>
+    <string name="add_to_sidebar">添加到程序坞</string>
     <string name="edit_app_category">调整应用分类</string>
     <string name="change_icon">更换图标</string>
     <string name="remove_from_home">移除主屏幕</string>
@@ -54,8 +54,8 @@
     <string name="new_folder">新建文件夹</string>
     <string name="folder_created">已创建文件夹</string>
     <string name="create_and_add">创建并加入</string>
-    <string name="edit_sidebar">编辑侧边栏</string>
-    <string name="remove_from_sidebar">从侧边栏移除</string>
+    <string name="edit_sidebar">编辑程序坞</string>
+    <string name="remove_from_sidebar">从程序坞移除</string>
     <string name="home_screen">主屏幕</string>
     <string name="done_edit">完成编辑</string>
     <string name="edit_home">编辑主屏幕</string>
@@ -116,7 +116,7 @@
     <!-- 设置二级菜单：一级分类 -->
     <string name="grp_home">主屏幕</string>
     <string name="grp_home_desc">图标行列、状态栏与页面点、翻页方向与布局锁定、批量添加或清除、应用资源库与角标</string>
-    <string name="grp_sidebar">侧边栏</string>
+    <string name="grp_sidebar">程序坞</string>
     <string name="grp_sidebar_desc">显示与位置、条目编辑、图标大小与玻璃、挖孔避让</string>
     <string name="grp_status">状态栏</string>
     <string name="grp_status_desc">时间、电量与信号徽标、位置、24 小时制与字号</string>
@@ -135,26 +135,28 @@
     <string name="reset_all_body">所有设置项会恢复为默认值。桌面图标与位置、文件夹、分类、隐藏应用、分身与字母键绑定都会保留。</string>
     <string name="reset_all_ok">重置</string>
     <string name="reset_done">已恢复默认设置</string>
-    <string name="sec_sidebar">侧边栏</string>
+    <string name="sec_sidebar">程序坞</string>
     <string name="sidebar_position">显示位置</string>
     <string name="sidebar_pos_left_long">左侧（自动避开摄像头挖孔）</string>
     <string name="sidebar_pos_right">右侧</string>
+    <string name="sidebar_pos_bottom">底部</string>
     <string name="left_short">左</string>
     <string name="right_short">右</string>
+    <string name="bottom_short">底</string>
     <string name="sidebar_align">垂直对齐</string>
     <string name="sidebar_align_center">屏幕居中</string>
     <string name="sidebar_align_bottom">靠下居中</string>
     <string name="sidebar_edit_desc">添加常用应用或操作按键，调整顺序</string>
     <string name="cutout_padding">顶部额外留白</string>
     <string name="home_icon_size">主屏图标大小</string>
-    <string name="sidebar_icon_size">侧栏图标大小</string>
+    <string name="sidebar_icon_size">程序坞图标大小</string>
     <string name="sec_home">主屏幕</string>
     <string name="home_columns">主屏图标列数</string>
     <string name="home_columns_desc">手机建议 4–5 列，平板可设 6–7 列</string>
     <string name="home_rows">主屏图标行数</string>
     <string name="home_rows_desc">手机建议 5–6 行，平板可设更多</string>
-    <string name="sidebar_glass">侧边栏玻璃浓度</string>
-    <string name="sidebar_gap">侧栏图标间距</string>
+    <string name="sidebar_glass">程序坞玻璃浓度</string>
+    <string name="sidebar_gap">程序坞图标间距</string>
     <string name="sec_now_playing">音乐胶囊</string>
     <string name="np_lyric_unavailable">当前播放器无法打开歌词</string>
     <string name="np_favorited">已加入收藏</string>
@@ -253,7 +255,7 @@
     <string name="about">关于</string>
     <string name="add_app">添加应用</string>
     <string name="add_action">添加操作</string>
-    <string name="add_app_to_sidebar">添加应用到侧边栏</string>
+    <string name="add_app_to_sidebar">添加应用到程序坞</string>
     <string name="add_action_button">添加操作按键</string>
     <string name="hide_one_app">选择一个应用隐藏</string>
     <string name="no_hidden_apps">当前没有隐藏的应用</string>
@@ -335,7 +337,7 @@
     <string name="call_contact">拨号</string>
     <string name="open_contact">打开联系人</string>
     <!-- 侧边栏显隐 -->
-    <string name="show_sidebar">显示侧边栏</string>
+    <string name="show_sidebar">显示程序坞</string>
     <string name="show_sidebar_desc">关闭后主屏幕图标将占满整行</string>
     <!-- 编辑主屏幕：iOS 风格「-」移除确认 -->
     <string name="remove_app_title">要移除「%1$s」吗</string>
