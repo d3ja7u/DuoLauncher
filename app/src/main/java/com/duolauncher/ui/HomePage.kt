@@ -937,6 +937,7 @@ fun HomePage(
                                                 val app = entry.app
                                                 AppIconCell(
                                                     app = app,
+                                                    dark = dark,
                                                     size = homeIconSize,
                                                     showLabel = true,
                                                     onWallpaper = true,
@@ -1029,6 +1030,7 @@ fun HomePage(
                 when (draggedEntry) {
                     is HomeEntry.App -> AppIconCell(
                         app = draggedEntry.app, size = homeIconSize, showLabel = true,
+                        dark = dark,
                         onWallpaper = true,
                         onClick = {}, onLongClick = {}
                     )
@@ -1082,6 +1084,7 @@ fun HomePage(
                 if (app != null) {
                     AppIconCell(
                         app = app,
+                        dark = dark,
                         size = itemSize,
                         showLabel = false,
                         onWallpaper = true,
