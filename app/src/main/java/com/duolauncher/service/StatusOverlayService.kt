@@ -68,6 +68,8 @@ class StatusOverlayService : Service() {
         wm = manager
         val o = OverlayOwner().also { it.start() }
         owner = o
+        // 替换模式：系统状态栏已被全局沉浸式隐藏，悬浮栏钉到屏幕最顶接管整条
+        val topMode = DuoState.statusReplaceSys && SysBarPolicy.hasPermission(this)
         val cv = ComposeView(this)
         // 必须先挂 ViewTree Owner 再 setContent：ComposeView 的 Recomposer / 失效调度
         // 依赖 ViewTreeLifecycleOwner。这里用等价运行时写法（ViewTreeXxx.set 的本质就是
@@ -77,7 +79,7 @@ class StatusOverlayService : Service() {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalLifecycleOwner provides o,
                 androidx.compose.ui.platform.LocalSavedStateRegistryOwner provides o
-            ) { StripContent() }
+            ) { StripContent(topMode) }
         }
         view = cv
 
@@ -91,8 +93,8 @@ class StatusOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            // 系统状态栏下沿 + 2dp 缝隙；FLAG_LAYOUT_IN_SCREEN 保证 y 从屏幕真顶算起
-            y = statusBarHeightPx() + (2 * resources.displayMetrics.density).toInt()
+            // 常规：系统状态栏下沿 + 2dp 缝隙；FLAG_LAYOUT_IN_SCREEN 保证 y 从屏幕真顶算起
+            y = if (topMode) 0 else statusBarHeightPx() + (2 * resources.displayMetrics.density).toInt()
         }
         runCatching { manager.addView(cv, p) }
     }
@@ -125,7 +127,7 @@ class StatusOverlayService : Service() {
 
 /** 玻璃胶囊 + 状态栏内容：白字配半透明黑底，任何应用背景上都看得清 */
 @Composable
-private fun StripContent() {
+private fun StripContent(topMode: Boolean) {
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.TopCenter
@@ -135,7 +137,7 @@ private fun StripContent() {
                 .fillMaxWidth(0.94f)
                 .clip(RoundedCornerShape(999.dp))
                 .background(Color(0x66000000))
-                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .padding(horizontal = 10.dp, vertical = if (topMode) 2.dp else 4.dp)
         ) {
             DuoStatusBar(
                 dark = true,
@@ -159,6 +161,8 @@ object StatusOverlayController {
 
     fun sync(ctx: Context) {
         val app = ctx.applicationContext
+        // 替换模式的全局沉浸式策略在这里兜底保证（权限可能后授 / 设置可能被系统还原）
+        SysBarPolicy.apply(app, DuoState.statusReplaceSys)
         val want = DuoState.showStatusOverlay && !homeVisible &&
                 android.provider.Settings.canDrawOverlays(app)
         if (want) {
@@ -166,5 +170,45 @@ object StatusOverlayController {
         } else {
             runCatching { app.stopService(Intent(app, StatusOverlayService::class.java)) }
         }
+    }
+
+    /** 设置变更后强制重建悬浮窗（布局参数 y 取决于替换模式） */
+    fun restart(ctx: Context) {
+        val app = ctx.applicationContext
+        runCatching { app.stopService(Intent(app, StatusOverlayService::class.java)) }
+        sync(ctx)
+    }
+}
+
+/**
+ * 「替换系统状态栏」的系统侧开关：借 WRITE_SECURE_SETTINGS（Shizuku / adb 一次性授予）
+ * 写 Settings.Global.policy_control = immersive.status=*，让所有应用进沉浸式、
+ * 系统状态栏整体隐藏 —— 免 root 能做到的上限。Shell 权限也改不了 SystemUI 的视图树，
+ * 真往系统栏里画自定义内容只有 root / 自定义 ROM 一条路。
+ *
+ * 注意：该策略写在系统设置里，卸载应用不会自动还原；关闭开关会清回 null。
+ */
+object SysBarPolicy {
+    private const val POLICY_KEY = "policy_control"
+    private const val POLICY_VAL = "immersive.status=*"
+
+    fun hasPermission(ctx: Context): Boolean =
+        ctx.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** 返回是否真正生效（无权限时返回 false，调用方提示用户） */
+    fun apply(ctx: Context, enabled: Boolean): Boolean {
+        if (!hasPermission(ctx)) return false
+        val cr = ctx.contentResolver
+        return runCatching {
+            val cur = android.provider.Settings.Global.getString(cr, POLICY_KEY)
+            if (enabled) {
+                if (cur != POLICY_VAL) android.provider.Settings.Global.putString(cr, POLICY_KEY, POLICY_VAL)
+            } else {
+                // 只清我们自己写进去的值，用户另设的策略不动
+                if (cur == POLICY_VAL) android.provider.Settings.Global.putString(cr, POLICY_KEY, null)
+            }
+            true
+        }.getOrDefault(false)
     }
 }

@@ -534,4 +534,7 @@
     <string name="status_overlay">Show in other apps</string>
     <string name="status_overlay_desc">Float the DuoLauncher status bar right below the system status bar while other apps are open (style follows status bar style; needs Display over other apps)</string>
     <string name="status_overlay_perm">Allow Display over other apps first, then turn this on again</string>
+    <string name="status_replace">Replace system status bar (Shizuku/adb)</string>
+    <string name="status_replace_desc">Hide the system status bar in ALL apps (global immersive) and pin the floating bar to the very top, so it acts as the system status bar. One-time grant needed: run in a Shizuku terminal or adb: pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="status_replace_perm">Grant WRITE_SECURE_SETTINGS via Shizuku or adb first (command in the description)</string>
 </resources>

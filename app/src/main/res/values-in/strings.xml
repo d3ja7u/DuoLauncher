@@ -524,4 +524,7 @@
     <string name="status_overlay">Tampilkan di aplikasi lain</string>
     <string name="status_overlay_desc">Menampilkan bilah status mengambang tepat di bawah bilah status sistem saat aplikasi lain berada di latar depan (gaya mengikuti pengaturan bilah status; memerlukan izin Tampilkan di atas aplikasi lain)</string>
     <string name="status_overlay_perm">Izinkan dulu Tampilkan di atas aplikasi lain, lalu aktifkan lagi sakelar ini</string>
+    <string name="status_replace">Gantikan bilah status sistem (Shizuku/adb)</string>
+    <string name="status_replace_desc">Sembunyikan bilah status sistem di SEMUA aplikasi (imersif global) dan sematkan bilah mengambang di puncak layar sebagai bilah status sistem. Perlu izin sekali: jalankan di terminal Shizuku atau adb: pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="status_replace_perm">Izinkan dulu WRITE_SECURE_SETTINGS lewat Shizuku atau adb (perintah ada di deskripsi)</string>
 </resources>

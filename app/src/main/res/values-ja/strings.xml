@@ -534,4 +534,7 @@
     <string name="status_overlay">他のアプリでも表示</string>
     <string name="status_overlay_desc">オンにすると他のアプリの前面時、システムステータスバーの真下に浮動ステータスバーを表示します（スタイルはステータスバー設定に従います。「他のアプリの上に表示」権限が必要）</string>
     <string name="status_overlay_perm">先に「他のアプリの上に表示」を許可してから、このスイッチをオンにしてください</string>
+    <string name="status_replace">システムステータスバーを置き換え（Shizuku/adb）</string>
+    <string name="status_replace_desc">オンにするとすべてのアプリでシステムステータスバーを非表示（全局没入）にし、浮動バーを画面最上部へ固定してシステムステータスバーの代わりにします。一回だけの許可が必要です：Shizuku ターミナルまたは adb で pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS を実行</string>
+    <string name="status_replace_perm">先に Shizuku または adb で WRITE_SECURE_SETTINGS を許可してください（コマンドは説明参照）</string>
 </resources>

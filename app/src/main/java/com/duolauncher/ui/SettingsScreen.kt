@@ -1131,6 +1131,14 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             }
                             com.duolauncher.service.StatusOverlayController.sync(ctx)
                         }
+                        // 替换系统状态栏：全局沉浸式 + 悬浮栏置顶，需 WRITE_SECURE_SETTINGS（Shizuku/adb 一次授权）
+                        SettingToggle(Lang.s(R.string.status_replace), Lang.s(R.string.status_replace_desc),
+                            DuoState.statusReplaceSys, dark) { on ->
+                            DuoState.statusReplaceSys = on; DuoState.save()
+                            val ok = com.duolauncher.service.SysBarPolicy.apply(ctx, on)
+                            if (on && !ok) nav.toast(Lang.s(R.string.status_replace_perm))
+                            com.duolauncher.service.StatusOverlayController.restart(ctx)
+                        }
                         SettingToggle(Lang.s(R.string.status_time_signal), Lang.s(R.string.status_time_signal_desc),
                             DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),

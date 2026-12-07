@@ -524,4 +524,7 @@
     <string name="status_overlay">Mostrar en otras apps</string>
     <string name="status_overlay_desc">Muestra una barra de estado flotante justo bajo la barra del sistema mientras otras apps están en primer plano (el estilo sigue al de la barra; requiere Mostrar sobre otras aplicaciones)</string>
     <string name="status_overlay_perm">Permite primero Mostrar sobre otras aplicaciones y vuelve a activar este interruptor</string>
+    <string name="status_replace">Sustituir la barra del sistema (Shizuku/adb)</string>
+    <string name="status_replace_desc">Oculta la barra del sistema en TODAS las apps (inmersivo global) y fija la barra flotante arriba del todo como barra de sistema. Se requiere un permiso puntual: en una terminal Shizuku o adb ejecuta pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="status_replace_perm">Concede antes WRITE_SECURE_SETTINGS con Shizuku o adb (comando en la descripción)</string>
 </resources>

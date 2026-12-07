@@ -420,6 +420,8 @@ object DuoState {
     var statusBarStyle by mutableStateOf(0)
     /** 其他应用前台时，在系统状态栏下方挂悬浮状态栏（需悬浮窗权限） */
     var showStatusOverlay by mutableStateOf(false)
+    /** 替换系统状态栏：全局沉浸式隐藏系统栏 + 悬浮栏置顶（需 WRITE_SECURE_SETTINGS） */
+    var statusReplaceSys by mutableStateOf(false)
     /**
      * 时间 + 三合一徽标的实际高度（dp）。**唯一口径**：HomePage 排版、
      * [gridTopGapDp]、胶囊与侧栏避让都读它，避免关掉其中一项后还留着空档。
@@ -653,6 +655,7 @@ object DuoState {
             showStatusBadge = o.optBoolean("stBadge", true)
             statusBarStyle = if (o.optInt("sbStyle", 0) == 1) 1 else 0
             showStatusOverlay = o.optBoolean("stOvl", false)
+            statusReplaceSys = o.optBoolean("stRepl", false)
             wallpaperRotate = o.optBoolean("wpRotate", false)
             wallpaperIntervalMin = o.optInt("wpInterval", 60).let { if (it > 0) it else 60 }
             wallpaperRandom = o.optBoolean("wpRandom", false)
@@ -878,6 +881,7 @@ object DuoState {
             o.put("stBadge", showStatusBadge)
             o.put("sbStyle", statusBarStyle)
             o.put("stOvl", showStatusOverlay)
+            o.put("stRepl", statusReplaceSys)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)
             o.put("wpRandom", wallpaperRandom)
@@ -957,7 +961,7 @@ object DuoState {
         // "isleGtDbl" 是老的「双击暂停」开关，双击手势已下线，留着是为了让「重置所有设置」能清干净
         "isleGtDbl",
         "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
-        "battNum", "stTime", "stBadge", "sbStyle", "stOvl",
+        "battNum", "stTime", "stBadge", "sbStyle", "stOvl", "stRepl",
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉
         "stNotifIcons", "stNotifNums",
         "wpRotate", "wpInterval", "wpRandom", "wpSwipe", "wpSyncLs",

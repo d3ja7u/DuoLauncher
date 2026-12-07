@@ -534,4 +534,7 @@
     <string name="status_overlay">在其他应用中显示</string>
     <string name="status_overlay_desc">开启后其他应用前台时，在系统状态栏正下方挂一条悬浮状态栏（样式跟随状态栏设置；需授予「显示在其他应用上层」权限）</string>
     <string name="status_overlay_perm">请先允许「显示在其他应用上层」，再打开此开关</string>
+    <string name="status_replace">替换系统状态栏（Shizuku/adb）</string>
+    <string name="status_replace_desc">开启后在所有应用里隐藏系统状态栏（全局沉浸式），悬浮状态栏上移贴到屏幕最顶，等效替换系统状态栏。需一次性授权：在 Shizuku 终端或 adb 执行 pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="status_replace_perm">请先用 Shizuku 或 adb 授予 WRITE_SECURE_SETTINGS 权限（命令见说明）</string>
 </resources>

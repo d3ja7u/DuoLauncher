@@ -524,4 +524,7 @@
     <string name="status_overlay">다른 앱에서도 표시</string>
     <string name="status_overlay_desc">켜면 다른 앱이 전면일 때 시스템 상태 표시줄 바로 아래에 플로팅 상태 표시줄을 표시합니다(스타일은 상태 표시줄 설정을 따름. 다른 앱 위에 표시 권한 필요)</string>
     <string name="status_overlay_perm">먼저 다른 앱 위에 표시를 허용한 후 이 스위치를 켜세요</string>
+    <string name="status_replace">시스템 상태 표시줄 대체(Shizuku/adb)</string>
+    <string name="status_replace_desc">켜면 모든 앱에서 시스템 상태 표시줄을 숨기고(전체 화면 몰입) 플로팅 바를 화면 최상단에 고정해 시스템 상태 표시줄을 대체합니다. 1회 권한 부여 필요: Shizuku 터미널 또는 adb에서 pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS 실행</string>
+    <string name="status_replace_perm">먼저 Shizuku 또는 adb로 WRITE_SECURE_SETTINGS 권한을 부여하세요(명령어는 설명 참조)</string>
 </resources>
