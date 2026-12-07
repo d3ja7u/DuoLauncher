@@ -321,10 +321,10 @@ class IslandView(c: Context) : View(c) {
         return Color.argb(a, r, g, b)
     }
 
-    /** 展开卡与胶囊同底色：透明度同样只乘在底色上 */
+    /** 展开卡的不透明度单独抬一档（最低 86%），否则胶囊调透之后卡片糊成一片看不清 */
     private fun cardBg(): Int {
         val (r, g, b) = baseRgb()
-        val a = (DuoState.islandAlpha * 255f).roundToInt().coerceIn(38, 255)
+        val a = ((0.86f + 0.14f * DuoState.islandAlpha).coerceIn(0.86f, 1f) * 255f).roundToInt()
         return Color.argb(a, r, g, b)
     }
 
