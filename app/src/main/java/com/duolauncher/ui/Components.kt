@@ -214,15 +214,6 @@ fun AppIconCell(
                     }
                 }
             }
-            if (runningDot) {
-                Box(
-                    Modifier
-                        .padding(top = 4.dp)
-                        .size(4.dp)
-                        .clip(CircleShape)
-                        .background(if (dark) Color.White.copy(alpha = 0.85f) else Color.Black.copy(alpha = 0.45f))
-                )
-            }
             if (showLabel) {
                 Spacer(Modifier.height(5.dp))
                 Text(
@@ -242,6 +233,18 @@ fun AppIconCell(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+        // 运行中小点不占布局高度：叠画在图标下缘外（坞里外框高度=图标高度），
+        // 有点/没点的图标保持同一水平线；点加大到 6dp 并靠下
+        if (runningDot) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .offset(y = 2.dp)
+                    .size(6.dp)
+                    .clip(CircleShape)
+                    .background(if (dark) Color.White.copy(alpha = 0.85f) else Color.Black.copy(alpha = 0.45f))
+            )
         }
         if (onMinusClick != null) {
             Box(
