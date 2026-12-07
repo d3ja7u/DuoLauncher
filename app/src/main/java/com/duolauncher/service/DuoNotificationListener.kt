@@ -238,6 +238,9 @@ class DuoNotificationListener : NotificationListenerService() {
         }
         val key = keyOf(sbn)
         if (!isCountable(sbn)) {
+            // QQ 之类会为同一条消息额外发一条「只显示角标」的通知（channel 名带 badge，
+            // importance 还是 HIGH，会再弹一次横幅）：直接替系统清掉，避免「收到两次、两个未读」。
+            if (isBadgeChannel(sbn)) runCatching { cancelNotification(sbn.key) }
             // 普通通知变成常驻通知（例如开始播放音乐）：不再计入角标
             if (entries.remove(key) != null) publish()
             return
@@ -351,7 +354,10 @@ class DuoNotificationListener : NotificationListenerService() {
         val liveKeys = HashSet<String>(active.size)
         var readDirty = false
         active.forEach { sbn ->
-            if (!isCountable(sbn)) return@forEach
+            if (!isCountable(sbn)) {
+                if (isBadgeChannel(sbn)) runCatching { cancelNotification(sbn.key) }
+                return@forEach
+            }
             val key = keyOf(sbn)
             val count = countOf(sbn)
             val readAt = readKeys[key]
@@ -788,6 +794,8 @@ class DuoNotificationListener : NotificationListenerService() {
         val n = sbn.notification ?: return false
         val sticky = FLAG_ONGOING or FLAG_NO_CLEAR or FLAG_GROUP_SUMMARY or FLAG_FOREGROUND_SERVICE
         if (n.flags and sticky != 0) return false
+        // 「只为显示角标」而发的通知不计入未读（QQ 的 CHANNEL_ID_SHOW_BADGE 等）
+        if (isBadgeChannel(sbn)) return false
         return when (n.category) {
             Notification.CATEGORY_TRANSPORT,   // 媒体播放控制
             Notification.CATEGORY_SERVICE,
@@ -796,6 +804,12 @@ class DuoNotificationListener : NotificationListenerService() {
             Notification.CATEGORY_SYSTEM -> false
             else -> true
         }
+    }
+
+    /** 是否「只为显示角标」而发的通知：channel id 带 badge（QQ 的 CHANNEL_ID_SHOW_BADGE） */
+    private fun isBadgeChannel(sbn: StatusBarNotification): Boolean {
+        val id = runCatching { sbn.notification?.channelId }.getOrNull() ?: return false
+        return id.contains("badge", ignoreCase = true)
     }
 
     /**

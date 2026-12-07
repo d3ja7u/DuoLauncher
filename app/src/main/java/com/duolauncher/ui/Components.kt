@@ -573,10 +573,10 @@ fun AppContextMenu(
     wallpaper: Bitmap? = null,
     onUninstall: () -> Unit,
     onRemoveHome: (() -> Unit)?,
-    onHide: () -> Unit,
+    onHide: (() -> Unit)? = null,
     onInfo: () -> Unit,
-    onCategory: () -> Unit,
-    onAddSidebar: () -> Unit,
+    onCategory: (() -> Unit)? = null,
+    onAddSidebar: (() -> Unit)? = null,
     onAddToFolder: (() -> Unit)? = null,
     onAddHome: (() -> Unit)? = null,
     onChangeIcon: (() -> Unit)? = null
@@ -584,11 +584,11 @@ fun AppContextMenu(
     IosMenuOverlay(dark = dark, onDismiss = onDismiss, wallpaper = wallpaper) {
         onAddHome?.let { IosMenuRow(Icons.Filled.AddToHomeScreen, Lang.s(R.string.add_to_home), dark = dark, onClick = { onDismiss(); it() }) }
         onAddToFolder?.let { IosMenuRow(Icons.Filled.Folder, Lang.s(R.string.add_to_folder), dark = dark, onClick = { onDismiss(); it() }) }
-        IosMenuRow(Icons.Filled.Apps, Lang.s(R.string.add_to_sidebar), dark = dark, onClick = { onDismiss(); onAddSidebar() })
-        IosMenuRow(Icons.Filled.Category, Lang.s(R.string.edit_app_category), dark = dark, onClick = { onDismiss(); onCategory() })
+        onAddSidebar?.let { cb -> IosMenuRow(Icons.Filled.Apps, Lang.s(R.string.add_to_sidebar), dark = dark, onClick = { onDismiss(); cb() }) }
+        onCategory?.let { cb -> IosMenuRow(Icons.Filled.Category, Lang.s(R.string.edit_app_category), dark = dark, onClick = { onDismiss(); cb() }) }
         onChangeIcon?.let { IosMenuRow(Icons.Filled.Palette, Lang.s(R.string.change_icon), dark = dark, onClick = { onDismiss(); it() }) }
         onRemoveHome?.let { IosMenuRow(Icons.Filled.RemoveCircleOutline, Lang.s(R.string.remove_from_home), dark = dark, onClick = { onDismiss(); it() }) }
-        IosMenuRow(Icons.Filled.VisibilityOff, Lang.s(R.string.hide_app), dark = dark, onClick = { onDismiss(); onHide() })
+        onHide?.let { cb -> IosMenuRow(Icons.Filled.VisibilityOff, Lang.s(R.string.hide_app), dark = dark, onClick = { onDismiss(); cb() }) }
         IosMenuRow(Icons.Filled.Info, Lang.s(R.string.app_info), dark = dark, onClick = { onDismiss(); onInfo() })
         IosMenuRow(Icons.Filled.Delete, Lang.s(R.string.uninstall), danger = true, dark = dark, onClick = { onDismiss(); onUninstall() })
     }

@@ -810,13 +810,15 @@ class MainActivity : ComponentActivity() {
                             onUninstall = { AppRepository.uninstall(ctx, app.id) },
                             onRemoveHome = if (menuSource == "home")
                                 ({ DuoState.removeHome(app.id) }) else null,
-                            onHide = { DuoState.hideApp(app.id) },
+                            // 添加到程序坞 / 调整应用分类 / 隐藏应用：只在资源库的长按菜单里给，
+                            // 桌面和最近常用长按菜单精简掉（用户 2026-12-07 反馈项目太多）。
+                            onHide = if (menuSource == "library") ({ DuoState.hideApp(app.id) }) else null,
                             onInfo = { AppRepository.appDetails(ctx, app.id) },
-                            onCategory = { categoryTarget = app },
-                            onAddSidebar = {
+                            onCategory = if (menuSource == "library") ({ categoryTarget = app }) else null,
+                            onAddSidebar = if (menuSource == "library") ({
                                 DuoState.sidebar.add(SidebarItem("app", app.id))
                                 DuoState.save()
-                            },
+                            }) else null,
                             onAddToFolder = { folderTarget = app },
                             onAddHome = if (menuSource != "home")
                                 ({ DuoState.addHome(app.id) }) else null,
