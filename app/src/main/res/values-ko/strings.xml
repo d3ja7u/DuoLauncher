@@ -334,6 +334,8 @@
     <string name="open_contact">연락처 열기</string>
     <string name="show_sidebar">독 표시</string>
     <string name="show_sidebar_desc">끄면 홈 화면 아이콘이 전체 너비를 사용합니다</string>
+    <string name="glass_icons">유리 아이콘</string>
+    <string name="glass_icons_desc">앱 아이콘을 반투명 유리판 + 흰색 단색 글리프로 표시(iOS 스타일)</string>
     <string name="remove_app_title">“%1$s” 제거</string>
     <string name="remove_app_desc">홈 화면에서 제거해도 앱은 앱 라이브러리에 남으며 삭제되지 않습니다.</string>
     <string name="remove_from_home_ios">홈 화면에서 제거</string>

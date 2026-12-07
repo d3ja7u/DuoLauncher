@@ -334,6 +334,8 @@
     <string name="open_contact">Buka kontak</string>
     <string name="show_sidebar">Tampilkan Dock</string>
     <string name="show_sidebar_desc">Jika nonaktif, ikon layar utama memakai seluruh lebar</string>
+    <string name="glass_icons">Ikon kaca</string>
+    <string name="glass_icons_desc">Tampilkan ikon aplikasi sebagai kaca buram semi transparan dengan glif putih (gaya iOS)</string>
     <string name="remove_app_title">Hapus “%1$s”</string>
     <string name="remove_app_desc">Menghapus dari Layar Utama akan menyimpan aplikasi di Pustaka Aplikasi; aplikasi tidak dicopot.</string>
     <string name="remove_from_home_ios">Hapus dari Layar Utama</string>

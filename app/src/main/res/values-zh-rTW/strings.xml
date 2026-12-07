@@ -339,6 +339,8 @@
     <!-- 侧边栏显隐 -->
     <string name="show_sidebar">顯示程式塢</string>
     <string name="show_sidebar_desc">關閉後主螢幕圖示將佔滿整行</string>
+    <string name="glass_icons">玻璃圖示</string>
+    <string name="glass_icons_desc">App 圖示渲染為半透明玻璃底 + 單色白圖示（iOS 透明圖示風格）</string>
     <!-- 编辑主螢幕：iOS 风格「-」移除确认 -->
     <string name="remove_app_title">要移除「%1$s」嗎</string>
     <string name="remove_app_desc">「從主螢幕移除」會將應用程式保留在 App 資源庫中，不會卸載應用程式。</string>

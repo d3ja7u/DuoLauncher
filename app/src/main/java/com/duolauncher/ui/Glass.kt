@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.PorterDuff
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -86,6 +88,25 @@ fun rememberDrawablePainter(drawable: Drawable): Painter = remember(drawable) {
  * 应用图标的统一入口：优先用手动指定的图标，其次用图标包自动匹配，最后退回系统图标。
  * 任何地方要画应用图标都走这里，切换图标包 / 单独换图标后全都会同步刷新。
  */
+/** iOS 26 透明玻璃图标用的单色 glyph：取原图 alpha 轮廓填纯白，叠在玻璃片上 */
+@Composable
+fun rememberGlassGlyph(app: AppInfo): ImageBitmap? {
+    val src = rememberAppIcon(app)
+    return remember(src) {
+        runCatching {
+            val w = src.intrinsicWidth.takeIf { it > 0 } ?: 144
+            val h = src.intrinsicHeight.takeIf { it > 0 } ?: 144
+            val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            src.setBounds(0, 0, w, h)
+            src.draw(canvas)
+            // 保留原图 alpha 轮廓、颜色统一换成白（SRC_IN 只染有像素的地方）
+            canvas.drawColor(android.graphics.Color.WHITE, PorterDuff.Mode.SRC_IN)
+            bmp.asImageBitmap()
+        }.getOrNull()
+    }
+}
+
 @Composable
 fun rememberAppIcon(app: AppInfo): Drawable {
     val ctx = LocalContext.current

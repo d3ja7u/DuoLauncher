@@ -196,11 +196,31 @@ fun AppIconCell(
                 )
         ) {
             Box(Modifier.size(size)) {
+                if (DuoState.glassIcons && overrideIcon == null) {
+                    // iOS 透明图标风格：磨砂玻璃片 + 单色白 glyph，壁纸色从半透明底里透出来
+                    val glyph = rememberGlassGlyph(app)
+                    GlassCard(
+                        Modifier.fillMaxSize(),
+                        radius = size * 0.24f,
+                        level = DuoState.glassLevel,
+                        fill = 1f,
+                        dark = dark
+                    ) {
+                        if (glyph != null) {
+                            Image(
+                                bitmap = glyph,
+                                contentDescription = app.label,
+                                modifier = Modifier.fillMaxSize().padding(size * 0.16f)
+                            )
+                        }
+                    }
+                } else {
                 Image(
                     painter = rememberDrawablePainter(overrideIcon ?: rememberAppIcon(app)),
                     contentDescription = app.label,
                     modifier = Modifier.fillMaxSize().clip(squircle(24))
                 )
+                }
                 val badge = DuoState.badgeOf(app.id)
                 if (badge > 0) {
                     Box(

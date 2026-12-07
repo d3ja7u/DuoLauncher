@@ -144,6 +144,8 @@ object DuoState {
 
     var showBadges by mutableStateOf(true)          // 图标右上角显示未读数字
     var badgeColor by mutableStateOf(IOS_RED)       // 角标底色（ARGB）
+    // 玻璃图标（iOS 透明图标风格）：所有应用图标渲染为磨砂玻璃片 + 单色白 glyph
+    var glassIcons by mutableStateOf(false)
 
     // ── 搜索 ──
     /** 搜索页「最近常用」显示数量：0 / 5 / 10 / 15 / 20，0 表示不显示 */
@@ -652,6 +654,7 @@ object DuoState {
             wallpaperOwned = o.optBoolean("wpOwned", true)
             showBadges = o.optBoolean("badgeOn", true)
             badgeColor = o.optInt("badgeColor", IOS_RED)
+            glassIcons = o.optBoolean("glassIcons", false)
             recentCount = o.optInt("recentCnt", 10).let { n ->
                 if (n in listOf(0, 5, 10, 15, 20)) n else 10
             }
@@ -875,6 +878,7 @@ object DuoState {
             o.put("wpOwned", wallpaperOwned)
             o.put("badgeOn", showBadges)
             o.put("badgeColor", badgeColor)
+            o.put("glassIcons", glassIcons)
             o.put("recentCnt", recentCount)
             o.put("searchEng", searchEngine)
             o.put("searchContacts", searchContacts)
@@ -946,7 +950,7 @@ object DuoState {
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉
         "stNotifIcons", "stNotifNums",
         "wpRotate", "wpInterval", "wpRandom", "wpSwipe", "wpSyncLs",
-        "badgeOn", "badgeColor", "recentCnt", "searchEng", "searchContacts",
+        "badgeOn", "badgeColor", "recentCnt", "searchEng", "searchContacts", "glassIcons",
         "showSb", "libOn", "searchOn", "searchBarOn", "iconPack",
         "updSrc", "updAuto", "updInt", "statOn", "statUrl"
     )

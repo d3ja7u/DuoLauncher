@@ -867,6 +867,11 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         SettingRow(Lang.s(R.string.edit_sidebar), Lang.s(R.string.sidebar_edit_desc), dark,
                             trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
                             onClick = { open("sidebar") })
+                        SettingToggle(
+                            Lang.s(R.string.glass_icons),
+                            Lang.s(R.string.glass_icons_desc),
+                            DuoState.glassIcons, dark
+                        ) { DuoState.glassIcons = it; DuoState.save() }
                         SettingSliderRow(Lang.s(R.string.home_icon_size), "${"%.1f".format(DuoState.iconScale)}×", DuoState.iconScale,
                             0.7f..1.4f, dark) { DuoState.iconScale = it; DuoState.save() }
                         SettingSliderRow(Lang.s(R.string.sidebar_icon_size), "${"%.1f".format(DuoState.sidebarIconScale)}×", DuoState.sidebarIconScale,
