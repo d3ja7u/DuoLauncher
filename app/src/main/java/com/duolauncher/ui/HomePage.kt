@@ -1257,49 +1257,7 @@ fun HomePage(
                 }
             }
         }
-    }
 
-    // 编辑态点「-」→ iOS 风格移除确认（从主屏幕移除 / 卸载应用 / 取消）
-    removeTarget?.let { app ->
-        RemoveAppDialog(
-            appLabel = app.label,
-            dark = dark,
-            onDismiss = { removeTarget = null },
-            onRemoveHome = { DuoState.removeHome(app.id) },
-            onUninstall = { AppRepository.uninstall(ctx, app.id) }
-        )
-    }
-
-    // 文件夹展开（iOS 风格：只是「看一眼里面有什么」，改名/解散在长按菜单里）
-    openFolder?.let { cached ->
-        // 用 id 重新取一次：openFolder 存的是打开那一刻的实例，
-        // 窗口开着时又移出了应用的话，直接用旧实例会导致列表不刷新
-        val folder = DuoState.folderOf(cached.id) ?: cached
-        FolderOpenDialog(
-            folder = folder,
-            dark = dark,
-            onDismiss = { openFolder = null },
-            onLaunch = { app -> AppRepository.launch(ctx, app.id); openFolder = null },
-            onRemoveApp = { pkg -> DuoState.removeAppFromFolder(folder.id, pkg) }
-        )
-    }
-
-    // 长按文件夹图标：编辑菜单
-    folderMenu?.let { folder ->
-        DuoDialog(
-            title = folder.name,
-            dark = dark,
-            onDismiss = { folderMenu = null }
-        ) {
-            MenuRow(Icons.Filled.Edit, Lang.s(R.string.rename_folder), dark = dark) {
-                folderMenu = null
-                folderRename = folder
-            }
-            MenuRow(Icons.Filled.Delete, Lang.s(R.string.disband_folder), danger = true, dark = dark) {
-                folderMenu = null
-                DuoState.deleteFolder(folder.id)
-            }
-        }
         // 侧边栏条目菜单
         sidebarMenu?.let { item ->
             IosMenuOverlay(
@@ -1347,7 +1305,49 @@ fun HomePage(
                 }
             }
         }
+    }
 
+    // 编辑态点「-」→ iOS 风格移除确认（从主屏幕移除 / 卸载应用 / 取消）
+    removeTarget?.let { app ->
+        RemoveAppDialog(
+            appLabel = app.label,
+            dark = dark,
+            onDismiss = { removeTarget = null },
+            onRemoveHome = { DuoState.removeHome(app.id) },
+            onUninstall = { AppRepository.uninstall(ctx, app.id) }
+        )
+    }
+
+    // 文件夹展开（iOS 风格：只是「看一眼里面有什么」，改名/解散在长按菜单里）
+    openFolder?.let { cached ->
+        // 用 id 重新取一次：openFolder 存的是打开那一刻的实例，
+        // 窗口开着时又移出了应用的话，直接用旧实例会导致列表不刷新
+        val folder = DuoState.folderOf(cached.id) ?: cached
+        FolderOpenDialog(
+            folder = folder,
+            dark = dark,
+            onDismiss = { openFolder = null },
+            onLaunch = { app -> AppRepository.launch(ctx, app.id); openFolder = null },
+            onRemoveApp = { pkg -> DuoState.removeAppFromFolder(folder.id, pkg) }
+        )
+    }
+
+    // 长按文件夹图标：编辑菜单
+    folderMenu?.let { folder ->
+        DuoDialog(
+            title = folder.name,
+            dark = dark,
+            onDismiss = { folderMenu = null }
+        ) {
+            MenuRow(Icons.Filled.Edit, Lang.s(R.string.rename_folder), dark = dark) {
+                folderMenu = null
+                folderRename = folder
+            }
+            MenuRow(Icons.Filled.Delete, Lang.s(R.string.disband_folder), danger = true, dark = dark) {
+                folderMenu = null
+                DuoState.deleteFolder(folder.id)
+            }
+        }
     }
 
     folderRename?.let { folder ->
