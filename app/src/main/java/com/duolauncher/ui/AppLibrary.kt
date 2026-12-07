@@ -583,7 +583,9 @@ private fun RowScope.FolderClusterCell(
 
 /** 汉字→拼音转换器（只用于分组首字母，不改显示名）。首次用到时才初始化 */
 private val HAN_LATIN by lazy {
-    runCatching { android.icu.text.Transliterator.getInstance("Han-Latin") }.getOrNull()
+    // Transliterator 是 API 29+；低版本直接 null，initialOf 归 '#'（不崩，仅拼音首字母搜索降级）
+    if (android.os.Build.VERSION.SDK_INT < 29) null
+    else runCatching { android.icu.text.Transliterator.getInstance("Han-Latin") }.getOrNull()
 }
 
 /**
@@ -596,7 +598,10 @@ private fun initialOf(label: String): Char {
     if (c in 'A'..'Z') return c
     if (c in 'a'..'z') return c.uppercaseChar()
     if (c.isDigit()) return '#'
-    val latin = HAN_LATIN?.let { runCatching { it.transliterate(c.toString()) }.getOrNull() } ?: return '#'
+    val t = HAN_LATIN
+    // transliterate 是 API 29+；HAN_LATIN 在低版本已为 null，这里再给 lint 一个同作用域显式守卫
+    val latin = if (t == null || android.os.Build.VERSION.SDK_INT < 29) return '#'
+    else runCatching { t.transliterate(c.toString()) }.getOrNull() ?: return '#'
     // "汉" → "hàn"，NFD 拆成 h + a + 组合声调，取第一个 ASCII 字母即 h
     val plain = java.text.Normalizer.normalize(latin, java.text.Normalizer.Form.NFD)
     val first = plain.firstOrNull { it in 'A'..'Z' || it in 'a'..'z' } ?: return '#'

@@ -872,6 +872,8 @@ private fun rememberDialogBlurBehind(radiusDp: Float, dim: Float): Boolean {
                 WindowManager.LayoutParams.FLAG_DIM_BEHIND
         )
         val density = view.resources.displayMetrics.density
+        // setBlurBehindRadius 是 API 31+；supported=true 已隐含 >=31，显式守卫给 lint 看
+        if (android.os.Build.VERSION.SDK_INT < 31) return@LaunchedEffect
         win.attributes = win.attributes.apply {
             setBlurBehindRadius((radiusDp * density).toInt())
             dimAmount = dim
@@ -882,7 +884,11 @@ private fun rememberDialogBlurBehind(radiusDp: Float, dim: Float): Boolean {
 
 private fun crossWindowBlurEnabled(ctx: Context): Boolean {
     val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
-    return runCatching { wm.isCrossWindowBlurEnabled }.getOrDefault(false)
+    return runCatching {
+        // isCrossWindowBlurEnabled 是 API 31+
+        if (android.os.Build.VERSION.SDK_INT < 31) return@runCatching false
+        wm.isCrossWindowBlurEnabled
+    }.getOrDefault(false)
 }
 
 /**

@@ -118,7 +118,9 @@ fun DuoSearchField(
                 setTextColor(colorNow.toArgb())
                 setHintTextColor(hintColorNow.toArgb())
                 runCatching {
-                    textCursorDrawable = textCursorDrawable?.apply { setTint(cursorNow.toArgb()) }
+                    // textCursorDrawable 是 API 29+；低版本保持系统默认光标
+                    if (android.os.Build.VERSION.SDK_INT >= 29)
+                        textCursorDrawable = textCursorDrawable?.apply { setTint(cursorNow.toArgb()) }
                 }
                 setOnFocusChangeListener { _, has -> onFocus(has) }
                 addTextChangedListener(object : TextWatcher {
@@ -143,7 +145,10 @@ fun DuoSearchField(
             et.setTextColor(textColor.toArgb())
             et.setHintTextColor(hintColor.toArgb())
             runCatching {
-                et.textCursorDrawable = et.textCursorDrawable?.apply { setTint(cursorColor.toArgb()) }
+                // textCursorDrawable 是 API 29+；低版本保持系统默认光标
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    et.textCursorDrawable = et.textCursorDrawable?.apply { setTint(cursorColor.toArgb()) }
+                }
             }
             if (autoFocus && !autoDone) {
                 autoDone = true

@@ -46,7 +46,13 @@ object WallpaperRotator {
     /** 真实屏幕尺寸（含系统栏）。壁纸裁剪框必须按这个比例，不能用 desiredMinimum*（那可能是正方形）。 */
     private fun screenSize(ctx: Context): Pair<Int, Int> {
         val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val b = wm.maximumWindowMetrics.bounds
+        // maximumWindowMetrics 是 API 30+；低版本用旧版 getRealMetrics（已废弃但可用）
+        val b = if (android.os.Build.VERSION.SDK_INT >= 30) wm.maximumWindowMetrics.bounds
+        else {
+            val m = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION") wm.defaultDisplay.getRealMetrics(m)
+            android.graphics.Rect(0, 0, m.widthPixels, m.heightPixels)
+        }
         return b.width().coerceAtLeast(1) to b.height().coerceAtLeast(1)
     }
 

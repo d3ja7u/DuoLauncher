@@ -298,6 +298,8 @@ object IslandTriggers {
         if (DuoState.homeForeground) return false
         val svc = DuoLockService.current() ?: return false
         return runCatching {
+            // currentWindowMetrics 是 API 30+；低版本判「不全屏」（宁可多显示一次也不漏）
+            if (android.os.Build.VERSION.SDK_INT < 30) return@runCatching false
             val wm = svc.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
             val ins = wm.currentWindowMetrics.windowInsets
             val sb = ins.getInsets(android.view.WindowInsets.Type.statusBars()).top

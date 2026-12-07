@@ -148,7 +148,9 @@ class MainActivity : ComponentActivity() {
      */
     private fun topRightCornerRadiusPx(): Int {
         return runCatching {
-            display?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_RIGHT)?.radius ?: 0
+            // getRoundedCorner 是 API 31+；低版本返回 0（调用方按无圆角处理）
+            if (android.os.Build.VERSION.SDK_INT < 31) 0
+            else display?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_RIGHT)?.radius ?: 0
         }.getOrDefault(0)
     }
 

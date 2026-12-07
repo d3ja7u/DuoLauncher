@@ -196,7 +196,8 @@ object IslandOverlay {
         bind(draw)
         // 系统「强制所有应用深色」会在合成层把自绘悬浮窗反色（白胶囊变黑，2026-12-07 实机踩到），
         // 胶囊颜色是用户显式选的，不允许被系统改写。
-        draw.isForceDarkAllowed = false
+        // isForceDarkAllowed 是 API 29+；低版本系统没有强制深色机制，跳过即正确
+        if (android.os.Build.VERSION.SDK_INT >= 29) draw.isForceDarkAllowed = false
         val added = runCatching { manager.addView(draw, drawParams(context)) }
         if (added.isFailure) {
             android.util.Log.w("IslandOverlay", "addView(draw) failed", added.exceptionOrNull())
@@ -205,7 +206,8 @@ object IslandOverlay {
 
         // 触摸层：透明，先按胶囊大小挂上
         val t = IslandView(context)
-        t.isForceDarkAllowed = false
+        // isForceDarkAllowed 是 API 29+；低版本系统没有强制深色机制，跳过即正确
+        if (android.os.Build.VERSION.SDK_INT >= 29) { t.isForceDarkAllowed = false }
         t.render = false
         // 展开进度跟着绘制层走，两层不再各记一份（见 IslandView.mirrorExpand）
         t.mirrorExpand = draw

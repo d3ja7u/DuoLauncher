@@ -42,16 +42,23 @@ object NetworkLabelResolver {
         val app = ctx.applicationContext ?: return
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.READ_PHONE_STATE)
             != PackageManager.PERMISSION_GRANTED) return
-        runCatching {
-            val tm = app.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-            val cb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
-                override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
-                    overrideType = info.overrideNetworkType
-                }
+        // TelephonyCallback / TelephonyDisplayInfo 是 API 31+；低版本不注册常驻回调，
+        // overrideType 保持 0，制式判断降级为只看 dataNetworkType（老设备本无 5G 细分标识需求）
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        runCatching { registerDisplayListener(app) }
+    }
+
+    /** 常驻回调注册本身是 API 31+：孤立成 @RequiresApi 函数，调用方先做版本守卫 */
+    @androidx.annotation.RequiresApi(31)
+    private fun registerDisplayListener(app: Context) {
+        val tm = app.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+        val cb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
+            override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
+                overrideType = info.overrideNetworkType
             }
-            tm.registerTelephonyCallback(app.mainExecutor, cb)
-            registered = cb
         }
+        tm.registerTelephonyCallback(app.mainExecutor, cb)
+        registered = cb
     }
 
     /** 返回当前应显示的制式文字；[lteText] 由设置里的 LTE / 4G 开关决定 */
@@ -60,7 +67,10 @@ object NetworkLabelResolver {
                 PackageManager.PERMISSION_GRANTED
         if (!granted) return "5G"
         val type = runCatching {
-            (ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).dataNetworkType
+            val tm = ctx.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            // dataNetworkType 是 API 30+；低版本回退旧版 networkType（已废弃但可用）
+            if (android.os.Build.VERSION.SDK_INT >= 30) tm.dataNetworkType
+            else @Suppress("DEPRECATION") tm.networkType
         }.getOrDefault(TelephonyManager.NETWORK_TYPE_UNKNOWN)
         val ov = overrideType
         return when {

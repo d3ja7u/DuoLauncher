@@ -14,10 +14,11 @@ android {
 
     defaultConfig {
         applicationId = "com.duolauncher"
-        // 2026-12-07：minSdk 28 → 31。代码里已用 Transliterator(29)、getOverrideNetworkType(30)、
-        // getAudioDeviceInfo(31) 等 API，minSdk 28 时在低版本设备会崩；实际目标机型全是
-        // Android 14+，直接抬到 31，把 minSdk 承诺做实（同时清掉一批恒真的版本判断）。
-        minSdk = 31
+        // 2026-12-07：minSdk 曾 28 → 31（代码裸调 Transliterator(29)/overrideNetworkType(30)/
+        // audioDeviceInfo(31)，低版本会崩）。当晚用户反馈仍有 Android 11 以下设备在用，
+        // 31 → 28 恢复兼容：三处高版本 API 全部加版本守卫 + 回退（低版本降级为
+        // 拼音首字母搜索失效 / 5G 细分标识没有 / 播放设备感知走旧接口），无崩溃风险。测试包 356。
+        minSdk = 28
         targetSdk = 34
         // 版本号铁律（2026-11-30 齐老师明确）：
         //   正式版没发布前，versionName 一律沿用线上正式版，只递增 versionCode。
@@ -68,7 +69,8 @@ android {
         // 2026-12-07：桌面/最近常用长按菜单精简：添加到程序坞、调整应用分类、隐藏应用仅资源库保留 测试包 354。
         // 2026-12-07：清掉 QQ 等「只显示角标」的重复通知（channel 带 badge），修一条消息收到两次/两个未读 测试包 355。
         // 2026-12-07：用户指定下一版本号为 1.8.2，versionName 自此进入 1.8.2 周期（测试包号继续从 356 递增）。
-        versionCode = 355
+        // 2026-12-07：minSdk 回 28 兼容 Android 11 以下老设备（三处 API 守卫 + 回退）测试包 356。
+        versionCode = 356
         versionName = "1.8.2"
     }
 

@@ -1328,6 +1328,11 @@ class DuoNotificationListener : NotificationListenerService() {
         /** 当前实际出声的是不是扬声器：扬声器用灰色默认输出图标，其它设备高亮。 */
         fun activeOutputIsSpeaker(ctx: Context): Boolean {
             val am = ctx.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return true
+            // audioDeviceInfo 是 API 31+（34 stub 里旧 getAudioDevice 已移除）；
+            // 低版本降级为「接了外接输出就算非扬声器」，用已有的 outputDevices 判断
+            if (android.os.Build.VERSION.SDK_INT < 31) {
+                return outputDevices(ctx).all { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            }
             return runCatching {
                 val active = am.activePlaybackConfigurations
                     .mapNotNull { it.audioDeviceInfo }

@@ -479,6 +479,8 @@ class IslandView(c: Context) : View(c) {
         if (cachedCornerPx > 0f) return cachedCornerPx
         var r = 0f
         runCatching {
+            // getRoundedCorner 是 API 31+；低版本直接走 28dp 兜底半径
+            if (android.os.Build.VERSION.SDK_INT < 31) return@runCatching
             val dm = context.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
             val display = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY)
             if (display != null) {
@@ -517,7 +519,14 @@ class IslandView(c: Context) : View(c) {
         var r = 0f
         runCatching {
             val wm = context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
-            val cutout = wm.currentWindowMetrics.windowInsets.displayCutout
+            // currentWindowMetrics 是 API 30+；低版本用旧版 defaultDisplay.cutout（API 28）
+            var cutout: android.view.DisplayCutout? = null
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                cutout = wm.currentWindowMetrics.windowInsets.displayCutout
+            } else if (android.os.Build.VERSION.SDK_INT >= 29) {
+                // Display.getCutout 是 API 29；28 上拿不到挖孔，靠弹窗左右留白兜底
+                @Suppress("DEPRECATION") cutout = wm.defaultDisplay?.cutout
+            }
             val w = screenW()
             cutout?.boundingRects?.forEach { rect ->
                 if (rect.width() <= 0 || rect.height() <= 0) return@forEach

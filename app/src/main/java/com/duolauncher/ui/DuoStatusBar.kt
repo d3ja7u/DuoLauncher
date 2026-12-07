@@ -173,8 +173,11 @@ private fun readCellularLevel(app: Context): Int {
         readAny = true
         best = maxOf(best, ss.level)
         runCatching {
-            ss.cellSignalStrengths.forEach { c ->
-                best = maxOf(best, c.level, levelFromDbm(c.dbm))
+            // cellSignalStrengths 是 API 29+；低版本只保留 ss.level
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                ss.cellSignalStrengths.forEach { c ->
+                    best = maxOf(best, c.level, levelFromDbm(c.dbm))
+                }
             }
         }
     }
@@ -196,10 +199,15 @@ private fun readCellularLevel(app: Context): Int {
     }
     if (best < 4) {
         runCatching {
-            val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            val dbm = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }?.signalStrength
-            if (dbm != null && dbm != Int.MIN_VALUE && dbm < 0) {
-                best = maxOf(best, levelFromDbm(dbm))
+            // NetworkCapabilities.signalStrength 是 API 29+；低版本不读
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                val an = cm.activeNetwork
+                val caps = if (an == null) null else cm.getNetworkCapabilities(an)
+                val dbm = caps?.signalStrength
+                if (dbm != null && dbm != Int.MIN_VALUE && dbm < 0) {
+                    best = maxOf(best, levelFromDbm(dbm))
+                }
             }
         }
     }
@@ -228,7 +236,8 @@ private fun readSimLevels(app: Context): List<Int> {
                     .createForSubscriptionId(info.subscriptionId)
                 val ss = tm.signalStrength
                 var best = ss?.level ?: 0
-                ss?.cellSignalStrengths?.forEach { c ->
+                // cellSignalStrengths 是 API 29+
+                if (android.os.Build.VERSION.SDK_INT >= 29) ss?.cellSignalStrengths?.forEach { c ->
                     best = maxOf(best, c.level, levelFromDbm(c.dbm))
                 }
                 best.coerceIn(0, 4)
