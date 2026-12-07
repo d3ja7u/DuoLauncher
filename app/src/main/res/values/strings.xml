@@ -117,7 +117,7 @@
     <string name="grp_home">Home screen</string>
     <string name="grp_home_desc">Grid, status bar and page dots, page order and layout lock, batch add or remove, app library and badges</string>
     <string name="grp_sidebar">Dock</string>
-    <string name="grp_sidebar_desc">Visibility, position, items, icon size and glass, cutout padding</string>
+    <string name="grp_sidebar_desc">Visibility, position, items, icon size and glass</string>
     <string name="grp_status">Status bar</string>
     <string name="grp_status_desc">Clock, battery and signal badge, position, 24-hour format and text size</string>
     <string name="grp_gesture">Gestures</string>
@@ -145,7 +145,7 @@
     <string name="bottom_short">Bottom</string>
     <string name="sidebar_align">Vertical alignment</string>
     <string name="sidebar_align_center">Screen center</string>
-    <string name="sidebar_align_bottom">Bottom center</string>
+    <string name="sidebar_align_bottom">Bottom-aligned</string>
     <string name="sidebar_edit_desc">Add apps or actions and reorder them</string>
     <string name="cutout_padding">Extra top padding</string>
     <string name="home_icon_size">Home icon size</string>

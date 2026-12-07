@@ -117,7 +117,7 @@
     <string name="grp_home">ホーム画面</string>
     <string name="grp_home_desc">グリッド、ステータスバーとページ点、ページ順序とレイアウトロック、一括追加・削除、アプリライブラリとバッジ</string>
     <string name="grp_sidebar">ドック</string>
-    <string name="grp_sidebar_desc">表示と位置、項目編集、アイコンサイズとガラス、切り欠き回避</string>
+    <string name="grp_sidebar_desc">表示と位置、項目編集、アイコンサイズとガラス</string>
     <string name="grp_status">ステータスバー</string>
     <string name="grp_status_desc">時刻、バッテリーと電波マーク、位置、24 時間表示と文字サイズ</string>
     <string name="grp_gesture">ジェスチャー</string>
@@ -145,7 +145,7 @@
     <string name="bottom_short">下</string>
     <string name="sidebar_align">垂直位置</string>
     <string name="sidebar_align_center">画面中央</string>
-    <string name="sidebar_align_bottom">下寄せ中央</string>
+    <string name="sidebar_align_bottom">下端揃え</string>
     <string name="sidebar_edit_desc">アプリや操作を追加して並べ替え</string>
     <string name="cutout_padding">追加の上余白</string>
     <string name="home_icon_size">ホームアイコンのサイズ</string>

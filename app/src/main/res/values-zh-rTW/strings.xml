@@ -117,7 +117,7 @@
     <string name="grp_home">主螢幕</string>
     <string name="grp_home_desc">圖示行列、狀態列與頁面點、翻頁方向與佈局鎖定、批次新增或清除、應用程式資源庫與角標</string>
     <string name="grp_sidebar">程式塢</string>
-    <string name="grp_sidebar_desc">顯示與位置、項目編輯、圖示大小與玻璃、挖孔避讓</string>
+    <string name="grp_sidebar_desc">顯示與位置、項目編輯、圖示大小與玻璃</string>
     <string name="grp_status">狀態列</string>
     <string name="grp_status_desc">時間、電量與訊號徽標、位置、24 小時制與字級</string>
     <string name="grp_gesture">手勢</string>
@@ -145,7 +145,7 @@
     <string name="bottom_short">底</string>
     <string name="sidebar_align">垂直對齊</string>
     <string name="sidebar_align_center">螢幕居中</string>
-    <string name="sidebar_align_bottom">靠下居中</string>
+    <string name="sidebar_align_bottom">靠底</string>
     <string name="sidebar_edit_desc">新增常用應用程式或操作按鍵，調整順序</string>
     <string name="cutout_padding">頂部額外留白</string>
     <string name="home_icon_size">主屏圖示大小</string>

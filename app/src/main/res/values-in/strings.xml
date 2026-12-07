@@ -116,7 +116,7 @@
     <string name="grp_home">Layar utama</string>
     <string name="grp_home_desc">Grid, bilah status dan titik halaman, urutan halaman dan kunci tata letak, tambah atau hapus massal, pustaka aplikasi dan lencana</string>
     <string name="grp_sidebar">Dock</string>
-    <string name="grp_sidebar_desc">Tampil dan posisi, item, ukuran ikon dan kaca, jarak lekukan</string>
+    <string name="grp_sidebar_desc">Tampil dan posisi, item, ukuran ikon dan kaca</string>
     <string name="grp_status">Bilah status</string>
     <string name="grp_status_desc">Jam, baterai dan lencana sinyal, posisi, format 24 jam dan ukuran teks</string>
     <string name="grp_gesture">Gestur</string>
@@ -143,7 +143,7 @@
     <string name="bottom_short">Bawah</string>
     <string name="sidebar_align">Perataan vertikal</string>
     <string name="sidebar_align_center">Tengah layar</string>
-    <string name="sidebar_align_bottom">Tengah bawah</string>
+    <string name="sidebar_align_bottom">Rata bawah</string>
     <string name="sidebar_edit_desc">Tambahkan aplikasi atau aksi lalu urutkan</string>
     <string name="cutout_padding">Tambahan jarak atas</string>
     <string name="home_icon_size">Ukuran ikon layar utama</string>

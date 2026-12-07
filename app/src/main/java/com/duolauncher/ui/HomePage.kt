@@ -1165,7 +1165,8 @@ fun HomePage(
         // 「屏幕居中」= 区域从屏幕顶端算起，也就是整屏居中。
         // 注意：不能写成对称 padding + align(Center)，那样卡片中心仍回到屏幕中线。
         val badgeBottom = statusDrawTop + statusHeight + 14f
-        val sbRegionTop = if (DuoState.sidebarAlign == "bottom") badgeBottom.dp else 0.dp
+        val alignBottom = DuoState.sidebarAlign == "bottom"
+        val sbRegionTop = if (alignBottom) badgeBottom.dp else 0.dp
         val sbShift by remember { mutableFloatStateOf(0f) }
         Box(
             Modifier
@@ -1174,9 +1175,12 @@ fun HomePage(
                 .padding(
                     start = if (leftSide) sidebarGap else 0.dp,
                     end = if (leftSide) 0.dp else sidebarGap,
-                    top = sbRegionTop
+                    top = sbRegionTop,
+                    // 靠底：卡片底边和底部坞一样留 10dp 呼吸边，不贴死屏边
+                    bottom = if (alignBottom) 10.dp else 0.dp
                 ),
-            contentAlignment = Alignment.Center
+            // 「靠底」要把卡片真的放到区域底边；旧实现仍用 Center，卡片悬在区域中间下不去
+            contentAlignment = if (alignBottom) Alignment.BottomCenter else Alignment.Center
         ) {
         GlassCard(
             modifier = Modifier

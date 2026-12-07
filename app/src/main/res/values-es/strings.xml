@@ -116,7 +116,7 @@
     <string name="grp_home">Pantalla de inicio</string>
     <string name="grp_home_desc">Rejilla, barra de estado y puntos de página, orden de páginas y bloqueo del diseño, alta o baja por lotes, biblioteca de aplicaciones y distintivos</string>
     <string name="grp_sidebar">Dock</string>
-    <string name="grp_sidebar_desc">Visibilidad, posición, elementos, tamaño de los iconos y cristal, separación del recorte</string>
+    <string name="grp_sidebar_desc">Visibilidad, posición, elementos, tamaño de los iconos y cristal</string>
     <string name="grp_status">Barra de estado</string>
     <string name="grp_status_desc">Reloj, batería e indicador de señal, posición, formato de 24 horas y tamaño del texto</string>
     <string name="grp_gesture">Gestos</string>
@@ -143,7 +143,7 @@
     <string name="bottom_short">Abajo</string>
     <string name="sidebar_align">Alineación vertical</string>
     <string name="sidebar_align_center">Centro de la pantalla</string>
-    <string name="sidebar_align_bottom">Centro inferior</string>
+    <string name="sidebar_align_bottom">Alineado abajo</string>
     <string name="sidebar_edit_desc">Añade apps o acciones y ordénalas</string>
     <string name="cutout_padding">Espacio extra arriba</string>
     <string name="home_icon_size">Tamaño de los iconos del inicio</string>
