@@ -292,14 +292,14 @@ object DuoState {
     var gesturePanels by mutableStateOf(true)       // 下滑呼出通知栏 / 控制中心（左半屏=通知，右半屏=控制中心）
     var gestureSearch by mutableStateOf(true)       // 桌面最左页右滑打开搜索
     var iconScale by mutableStateOf(1.0f)            // 主屏图标大小
-    var sidebarIconScale by mutableStateOf(0.82f)   // 侧边栏图标相对主屏更小（参考 iPhone Duo）
+    var sidebarIconScale by mutableStateOf(1.0f)   // 2026-12-07：默认改成和主屏同尺寸（用户实机观感校准）
     /**
      * 侧边栏图标之间的纵向间距（dp）。数量多时按需自动收窄，绝不重叠。
      *
      * 默认 15dp 对应当前图标尺寸（54 × 0.82 ≈ 44dp）的约 1/3，也就是 iPhone Duo 实机上
      * 那条竖排托盘的比例（图标:间距 ≈ 106:36 px）；旧的 9dp 只有 1/5，整条挤成一根。
      */
-    var sidebarGapDp by mutableStateOf(15f)
+    var sidebarGapDp by mutableStateOf(0f)   // 2026-12-07：默认零间距（用户实机观感校准，底部坞整排更整
     /** 主屏图标每行列数：手机 4–5、平板 6–7 */
     var homeColumns by mutableStateOf(4)
     /** 主屏图标每页行数：手机 5–6、平板可更多；每页容量 = 列数 × 行数 */
@@ -489,11 +489,12 @@ object DuoState {
             folders.clear(); folders.addAll(o.optJSONArray("folders")
                 ?.let { a -> (0 until a.length()).mapNotNull { FolderItem.decode(a.optString(it)) } } ?: emptyList())
             iconPack = o.optString("iconPack", "")
-            sidebarIconScale = o.optDouble("sidebarIconScale", 0.82).toFloat()
+            sidebarIconScale = o.optDouble("sidebarIconScale", 1.0).toFloat()
             // v2（2026-11-28）：默认间距 9dp → 15dp，按 iPhone Duo 实机的托盘比例。
             // 老存档一律切到新默认（9dp 正是这次要改掉的那个旧默认值），升级后不用手动调。
+            // sbGapVer<2 是老存档（9dp 时代）的一次性迁移；其余一律读存档，缺省跟新默认 0
             sidebarGapDp = if (o.optInt("sbGapVer", 0) < 2) 15f
-            else o.optDouble("sbGap", 15.0).toFloat().coerceIn(0f, 40f)
+            else o.optDouble("sbGap", 0.0).toFloat().coerceIn(0f, 40f)
             categoryOverride.clear()
             o.optJSONObject("cats")?.let { obj ->
                 obj.keys().forEach { k -> categoryOverride[k] = obj.optString(k) }
