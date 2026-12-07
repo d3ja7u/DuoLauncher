@@ -830,6 +830,11 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             Lang.s(R.string.show_sidebar_desc),
                             DuoState.showSidebar, dark
                         ) { DuoState.showSidebar = it; DuoState.save() }
+                        SettingToggle(
+                            Lang.s(R.string.dock_run_dot),
+                            Lang.s(R.string.dock_run_dot_desc),
+                            DuoState.dockRunDot, dark
+                        ) { DuoState.dockRunDot = it; DuoState.save() }
                         // 位置三选一：左 / 右（纵向通道）+ 新增的底部（横向程序坞）
                         SettingRow(Lang.s(R.string.sidebar_position),
                             when {

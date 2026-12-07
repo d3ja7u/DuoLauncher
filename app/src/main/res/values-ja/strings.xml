@@ -339,6 +339,8 @@
     <!-- サイドバーの表示 -->
     <string name="show_sidebar">ドックを表示</string>
     <string name="show_sidebar_desc">オフにするとホーム画面のアイコンが横幅いっぱいに並びます</string>
+    <string name="dock_run_dot">起動中ドット</string>
+    <string name="dock_run_dot_desc">このセッションで開いたアプリのアイコン下に小さなドットを表示（ドックのみ）</string>
     <!-- ホーム画面編集：iOS 風の「−」確認 -->
     <string name="remove_app_title">「%1$s」を削除しますか</string>
     <string name="remove_app_desc">「ホーム画面から削除」するとアプリは App ライブラリに残り、アンインストールされません。</string>

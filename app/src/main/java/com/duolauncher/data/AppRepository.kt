@@ -172,6 +172,8 @@ object AppRepository {
             }
             val key = app?.id ?: id
             DuoState.recordUsage(key)
+            // 程序坞运行中小点的数据源：从启动器打开过即记（零权限、零耗电）
+            DuoState.noteRunning(key)
             // 打开过就算已读：清掉该应用的角标（与 iOS 一致）
             runCatching { DuoNotificationListener.dismiss(key) }
             true

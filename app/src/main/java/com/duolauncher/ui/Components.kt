@@ -173,6 +173,8 @@ fun AppIconCell(
     showLabel: Boolean = true,
     onWallpaper: Boolean = false,
     wobble: Boolean = false,
+    /** 参考 macOS Dock：图标下方的小点，表示本次会话打开过（程序坞用） */
+    runningDot: Boolean = false,
     overrideIcon: Drawable? = null,
     /** 编辑主屏幕时在左上角显示 iOS 风格「-」按钮；非编辑态传 null */
     onMinusClick: (() -> Unit)? = null,
@@ -211,6 +213,15 @@ fun AppIconCell(
                         NotificationBadge(badge, size, Color(DuoState.badgeColor))
                     }
                 }
+            }
+            if (runningDot) {
+                Box(
+                    Modifier
+                        .padding(top = 4.dp)
+                        .size(4.dp)
+                        .clip(CircleShape)
+                        .background(if (dark) Color.White.copy(alpha = 0.85f) else Color.Black.copy(alpha = 0.45f))
+                )
             }
             if (showLabel) {
                 Spacer(Modifier.height(5.dp))
