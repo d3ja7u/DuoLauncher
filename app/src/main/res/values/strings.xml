@@ -125,7 +125,7 @@
     <string name="grp_search">Search</string>
     <string name="grp_search_desc">Search engine, recent apps, search bar, search page and contacts</string>
     <string name="grp_look">Appearance &amp; wallpaper</string>
-    <string name="grp_look_desc">Notification access, glass, wallpaper rotation and icon packs</string>
+    <string name="grp_look_desc">Transparent icons, icon packs, glass blur and wallpaper rotation</string>
     <string name="grp_system">Updates &amp; about</string>
     <string name="grp_system_desc">Update check, backup and restore, privacy, default home screen and language</string>
     <!-- Reset all settings -->
@@ -337,8 +337,8 @@
     <!-- Sidebar visibility -->
     <string name="show_sidebar">Show dock</string>
     <string name="show_sidebar_desc">When off, home screen icons use the full width</string>
-    <string name="glass_icons">Glass icons</string>
-    <string name="glass_icons_desc">Render app icons as frosted glass tiles with muted translucent glyphs (iOS transparent style)</string>
+    <string name="glass_icons">Transparent Icon Effect</string>
+    <string name="glass_icons_desc">Render all app icons as translucent tiles with white glyph elements (transparent icon style)</string>
     <!-- Edit home screen: iOS style minus confirmation -->
     <string name="remove_app_title">Remove “%1$s”</string>
     <string name="remove_app_desc">Removing from Home Screen keeps the app in the App Library; it is not uninstalled.</string>

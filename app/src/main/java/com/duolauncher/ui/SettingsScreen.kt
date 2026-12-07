@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -82,8 +83,8 @@ fun SettingsScreen(
 
     BackHandler(enabled = sub != null) { sub = null }
     Box(Modifier.fillMaxSize()) {
-        // 设置页信息密度高，底板要比别处实：壁纸只留约一成透出，避免背后桌面图标透上来干扰文字和色板
-        GlassBackdrop(wallpaper, DuoState.glassLevel, dark, extraDim = 0.42f)
+        // iOS 设置风：整页实心底色 + 不透明卡片，不再透壁纸
+        Box(Modifier.fillMaxSize().background(if (dark) Color.Black else Color(0xFFF2F2F7)))
         // 平板 / 折叠屏展开 / 横屏这些大屏上，设置页不跟着拉成一条通栏：
         // 主体限宽 600dp 并水平居中，卡片和开关的视觉密度和手机上一致。
         Box(
@@ -285,10 +286,57 @@ private fun SettingsSearchField(
     }
 }
 
+/**
+ * iOS 设置风不透明卡片：实心底色 + 小圆角，无玻璃渐变/描边/高光。
+ * 参数签名与 GlassCard 对齐，设置页内调用点可整体替换；radius/level/fill 保留仅为兼容调用点。
+ */
+@Composable
+private fun SettingsCard(
+    modifier: Modifier = Modifier,
+    radius: Dp = 28.dp,
+    level: Float = 0.55f,
+    dark: Boolean = false,
+    fill: Float = 1f,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF))
+    ) { content() }
+}
+
+/** iOS 设置风顶栏：圆形返回钮 + 大标题，底板透明（页面已是实心底色） */
+@Composable
+private fun SettingsTopBar(title: String, dark: Boolean, onBack: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(34.dp).clip(RoundedCornerShape(17.dp))
+                .background(if (dark) Color(0xFF2C2C2E) else Color(0xFFE3E3E8))
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Filled.ChevronLeft, Lang.s(R.string.back),
+                tint = if (dark) Color.White else Color.Black,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+            color = if (dark) Color.White else Color.Black
+        )
+    }
+}
+
 /** 分类入口卡片：接收筛选后的分组，供主页「个性化 / 用法」两节复用 */
 @Composable
 private fun SettingsGroupCard(groups: List<SettingsGroup>, dark: Boolean, onPick: (String) -> Unit) {
-    GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
         Column(Modifier.padding(vertical = 4.dp)) {
             groups.forEachIndexed { i, g ->
                 Row(
@@ -645,7 +693,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     // 用户指南钉在首页最下面：刚装上这个桌面的人多半不知道手势和胶囊怎么用，
                     // 搜索也搜不到具体操作，所以给它一个固定位置，不进分类列表。
                     Spacer(Modifier.height(2.dp))
-                    GlassCard(
+                    SettingsCard(
                         Modifier.fillMaxWidth().wrapContentHeight(),
                         radius = 24.dp, level = 0.9f, dark = dark
                     ) {
@@ -690,7 +738,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             } else {
                 val def = SETTINGS_GROUPS.firstOrNull { it.id == cur }
-                GlassTopBar(
+                SettingsTopBar(
                     if (def != null) Lang.s(def.titleRes) else Lang.s(R.string.settings_title),
                     dark,
                     onBack = { group = null }
@@ -700,7 +748,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_island") {
             item {
                 SectionTitle(Lang.s(R.string.grp_island), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         // 只剩一个总开关：胶囊的内容已经收敛成只有「音乐胶囊」一种，
                         // 原来「启用灵动胶囊」+「显示内容」两层开关合并成这一个。
@@ -816,14 +864,29 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             DuoState.islandShowTitle = it; DuoState.save()
                             com.duolauncher.overlay.IslandOverlay.refresh()
                         }
+                        // 胶囊读歌名要的通知使用权：跟胶囊开关放同一页，不再藏在外观里
+                        SettingRow(
+                            Lang.s(R.string.notif_access),
+                            if (DuoNotificationListener.hasAccess(ctx)) Lang.s(R.string.notif_access_on) else Lang.s(R.string.notif_access_off),
+                            dark,
+                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                            divider = false,
+                            onClick = { DuoNotificationListener.openSettings(ctx) }
+                        )
                     }
                 }
+                Text(
+                    Lang.s(R.string.now_playing_note),
+                    fontSize = 11.sp,
+                    color = glassSubTextColor(dark),
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
+                )
             }
         }
         if (group == "g_sidebar") {
             item {
                 SectionTitle(Lang.s(R.string.sec_sidebar), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingToggle(
                             Lang.s(R.string.show_sidebar),
@@ -867,11 +930,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         SettingRow(Lang.s(R.string.edit_sidebar), Lang.s(R.string.sidebar_edit_desc), dark,
                             trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
                             onClick = { open("sidebar") })
-                        SettingToggle(
-                            Lang.s(R.string.glass_icons),
-                            Lang.s(R.string.glass_icons_desc),
-                            DuoState.glassIcons, dark
-                        ) { DuoState.glassIcons = it; DuoState.save() }
                         SettingSliderRow(Lang.s(R.string.home_icon_size), "${"%.1f".format(DuoState.iconScale)}×", DuoState.iconScale,
                             0.7f..1.4f, dark) { DuoState.iconScale = it; DuoState.save() }
                         SettingSliderRow(Lang.s(R.string.sidebar_icon_size), "${"%.1f".format(DuoState.sidebarIconScale)}×", DuoState.sidebarIconScale,
@@ -904,7 +962,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_home") {
             item {
                 SectionTitle(Lang.s(R.string.sec_home), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingRow(Lang.s(R.string.home_columns), Lang.s(R.string.home_columns_desc), dark)
                         Row(
@@ -976,34 +1034,10 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (group == "g_look") {
-            item {
-                SectionTitle(Lang.s(R.string.sec_now_playing), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
-                    Column(Modifier.padding(vertical = 6.dp)) {
-                        // 桌面胶囊已经去掉，媒体统一由灵动岛显示；这里只剩「读媒体要的通知使用权」。
-                        SettingRow(
-                            Lang.s(R.string.notif_access),
-                            Lang.s(R.string.notif_access_off),
-                            dark,
-                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
-                            divider = false,
-                            onClick = { DuoNotificationListener.openSettings(ctx) }
-                        )
-                    }
-                }
-                Text(
-                    Lang.s(R.string.now_playing_note),
-                    fontSize = 11.sp,
-                    color = glassSubTextColor(dark),
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
-                )
-            }
-        }
         if (group == "g_search") {
             item {
                 SectionTitle(Lang.s(R.string.sec_search), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingRow(
                             Lang.s(R.string.recent_count),
@@ -1059,7 +1093,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_status") {
             item {
                 SectionTitle(Lang.s(R.string.sec_status_bar), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingToggle(Lang.s(R.string.status_time_signal), Lang.s(R.string.status_time_signal_desc),
                             DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }
@@ -1167,7 +1201,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_gesture") {
             item {
                 SectionTitle(Lang.s(R.string.sec_gesture), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingToggle(
                             Lang.s(R.string.double_tap_lock),
@@ -1212,7 +1246,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
             //   暂停改在弹窗里的播放键上做，暂停后 5 秒胶囊自动收起）
             item {
                 SectionTitle(Lang.s(R.string.island_gesture_title), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingToggle(
                             Lang.s(R.string.island_gesture_swipe),
@@ -1237,7 +1271,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_home") {
             item {
                 SectionTitle(Lang.s(R.string.app_library), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingToggle(Lang.s(R.string.smart_category_switch), Lang.s(R.string.smart_category_desc),
                             DuoState.smartCategory, dark) { DuoState.smartCategory = it; DuoState.save() }
@@ -1255,18 +1289,36 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_look") {
             item {
                 SectionTitle(Lang.s(R.string.sec_appearance), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
+                        SettingRow(
+                            Lang.s(R.string.current_icon_pack),
+                            if (DuoState.iconPack.isBlank()) Lang.s(R.string.system_default) else packs.firstOrNull { it.pkg == DuoState.iconPack }?.label ?: DuoState.iconPack,
+                            dark,
+                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                            onClick = { pickIconPack = true }
+                        )
+                        SettingToggle(
+                            Lang.s(R.string.glass_icons),
+                            Lang.s(R.string.glass_icons_desc),
+                            DuoState.glassIcons, dark
+                        ) { DuoState.glassIcons = it; DuoState.save() }
                         SettingSliderRow(Lang.s(R.string.glass_blur), "${(DuoState.glassLevel * 100).toInt()}%",
                             DuoState.glassLevel, 0f..1f, dark) { DuoState.glassLevel = it; DuoState.save() }
                     }
                 }
+                Text(
+                    Lang.s(R.string.icon_pack_hint),
+                    fontSize = 11.sp,
+                    color = glassSubTextColor(dark),
+                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
+                )
             }
         }
         if (group == "g_look") {
             item {
                 SectionTitle(Lang.s(R.string.sec_wallpaper_rotate), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingToggle(
                             Lang.s(R.string.wp_rotate), Lang.s(R.string.wp_rotate_desc),
@@ -1346,33 +1398,10 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (group == "g_look") {
-            item {
-                SectionTitle(Lang.s(R.string.sec_icon_pack), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
-                    Column(Modifier.padding(vertical = 6.dp)) {
-                        SettingRow(
-                            Lang.s(R.string.current_icon_pack),
-                            if (DuoState.iconPack.isBlank()) Lang.s(R.string.system_default) else packs.firstOrNull { it.pkg == DuoState.iconPack }?.label ?: DuoState.iconPack,
-                            dark,
-                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
-                            divider = false,
-                            onClick = { pickIconPack = true }
-                        )
-                    }
-                }
-                Text(
-                    Lang.s(R.string.icon_pack_hint),
-                    fontSize = 11.sp,
-                    color = glassSubTextColor(dark),
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
-                )
-            }
-        }
         if (group == "g_home") {
             item {
                 SectionTitle(Lang.s(R.string.sec_badges), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingToggle(
                             Lang.s(R.string.show_badge),
@@ -1412,7 +1441,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_system") {
             item {
                 SectionTitle(Lang.s(R.string.sec_update), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         val hasNew = DuoState.lastSeenVersion.isNotBlank() &&
                                 UpdateChecker.isNewer(DuoState.lastSeenVersion, ver)
@@ -1483,7 +1512,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_system") {
             item {
                 SectionTitle(Lang.s(R.string.sec_privacy), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingToggle(
                             Lang.s(R.string.stats_toggle),
@@ -1521,7 +1550,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_system") {
             item {
                 SectionTitle(Lang.s(R.string.sec_backup), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingRow(
                             Lang.s(R.string.backup_export), Lang.s(R.string.backup_export_desc), dark,
@@ -1554,7 +1583,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         if (group == "g_system") {
             item {
                 SectionTitle(Lang.s(R.string.sec_system), dark)
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingRow(
                             Lang.s(R.string.language),
@@ -1582,7 +1611,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
                 // 「重置所有设置」单独一张卡：与日常项分开，避免手滑
                 Spacer(Modifier.height(14.dp))
-                GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingRow(
                             Lang.s(R.string.reset_all_settings),
@@ -1694,7 +1723,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
 
     if (showWpInterval) {
         Dialog(onDismissRequest = { showWpInterval = false }) {
-            GlassCard(Modifier.fillMaxWidth(), radius = 26.dp, level = 0.9f, dark = dark) {
+            SettingsCard(Modifier.fillMaxWidth(), radius = 26.dp, level = 0.9f, dark = dark) {
                 Column(Modifier.padding(18.dp)) {
                     Text(Lang.s(R.string.wp_interval), fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold, color = glassTextColor(dark))
@@ -1725,7 +1754,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
 
     if (pickIconPack) {
         Dialog(onDismissRequest = { pickIconPack = false }) {
-            GlassCard(Modifier.fillMaxWidth().heightIn(max = 540.dp), radius = 26.dp, level = 0.9f, dark = dark) {
+            SettingsCard(Modifier.fillMaxWidth().heightIn(max = 540.dp), radius = 26.dp, level = 0.9f, dark = dark) {
                 Column(Modifier.padding(18.dp)) {
                     Text(Lang.s(R.string.choose_icon_pack), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = glassTextColor(dark))
                     Spacer(Modifier.height(12.dp))
@@ -2118,7 +2147,7 @@ private fun SettingSliderRow(
 private fun SubPageFrame(title: String, dark: Boolean, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.height((DuoState.cutoutPadding.coerceAtLeast(56)).dp))
-        GlassTopBar(title, dark, onBack)
+        SettingsTopBar(title, dark, onBack)
         content()
     }
 }
@@ -2186,7 +2215,7 @@ private fun GuideScreen(dark: Boolean, onBack: () -> Unit) {
 
 @Composable
 private fun GuideSectionCard(s: GuideSection, dark: Boolean) {
-    GlassCard(
+    SettingsCard(
         Modifier.fillMaxWidth().wrapContentHeight(),
         radius = 22.dp, level = 0.9f, dark = dark
     ) {
@@ -2244,7 +2273,7 @@ private fun SidebarEditorScreen(dark: Boolean, onBack: () -> Unit) {
                 val index = items.indexOf(item)
                 val label = if (item.type == "app") DuoState.appOf(item.value)?.label ?: item.value
                 else DuoActions.of(item.value).label
-                GlassCard(Modifier.fillMaxWidth().height(62.dp), radius = 18.dp, level = 0.85f, dark = darkFlag) {
+                SettingsCard(Modifier.fillMaxWidth().height(62.dp), radius = 18.dp, level = 0.85f, dark = darkFlag) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${index + 1}", fontSize = 13.sp, color = glassSubTextColor(darkFlag), modifier = Modifier.width(24.dp))
                         Text(label, fontSize = 15.sp, color = glassTextColor(darkFlag), maxLines = 1,
@@ -2303,11 +2332,11 @@ private fun AppPickerDialog(
         query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true)
     }
     Dialog(onDismissRequest = onDismiss) {
-        GlassCard(Modifier.fillMaxWidth().heightIn(max = 520.dp), radius = 26.dp, level = 0.9f, dark = dark) {
+        SettingsCard(Modifier.fillMaxWidth().heightIn(max = 520.dp), radius = 26.dp, level = 0.9f, dark = dark) {
             Column(Modifier.padding(18.dp)) {
                 Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = glassTextColor(dark))
                 Spacer(Modifier.height(12.dp))
-                GlassCard(Modifier.fillMaxWidth().height(40.dp), radius = 12.dp, level = 0.8f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().height(40.dp), radius = 12.dp, level = 0.8f, dark = dark) {
                     Box(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) Text(Lang.s(R.string.search_apps), fontSize = 13.sp, color = glassSubTextColor(dark))
                         BasicTextField(
@@ -2384,7 +2413,7 @@ private fun CategoryEditorScreen(dark: Boolean, onBack: () -> Unit) {
             }
 
             items(cats, key = { "cat_" + it.first }) { (id, name) ->
-                GlassCard(Modifier.fillMaxWidth().height(52.dp), radius = 14.dp, level = 0.8f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().height(52.dp), radius = 14.dp, level = 0.8f, dark = dark) {
                     Row(
                         Modifier.fillMaxSize().padding(start = 14.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -2442,7 +2471,7 @@ private fun CategoryEditorScreen(dark: Boolean, onBack: () -> Unit) {
             }
 
             item(key = "search") {
-                GlassCard(Modifier.fillMaxWidth().height(42.dp), radius = 14.dp, level = 0.85f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().height(42.dp), radius = 14.dp, level = 0.85f, dark = dark) {
                     Box(Modifier.fillMaxSize().padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) Text(Lang.s(R.string.search_apps), fontSize = 13.sp, color = glassSubTextColor(dark))
                         BasicTextField(
@@ -2455,7 +2484,7 @@ private fun CategoryEditorScreen(dark: Boolean, onBack: () -> Unit) {
             }
 
             items(apps, key = { it.id }) { app ->
-                GlassCard(Modifier.fillMaxWidth().height(58.dp), radius = 16.dp, level = 0.8f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().height(58.dp), radius = 16.dp, level = 0.8f, dark = dark) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Image(rememberDrawablePainter(rememberAppIcon(app)), null, Modifier.size(34.dp).clip(squircle(24)))
                         Spacer(Modifier.width(12.dp))
@@ -2565,7 +2594,7 @@ private fun HiddenEditorScreen(dark: Boolean, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(DuoState.hidden.toList(), key = { it }) { pkg ->
                 val app = DuoState.appOf(pkg)
-                GlassCard(Modifier.fillMaxWidth().height(58.dp), radius = 16.dp, level = 0.8f, dark = dark) {
+                SettingsCard(Modifier.fillMaxWidth().height(58.dp), radius = 16.dp, level = 0.8f, dark = dark) {
                     Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (app != null) Image(rememberDrawablePainter(rememberAppIcon(app)), null, Modifier.size(32.dp).clip(squircle(24)))
                         Spacer(Modifier.width(12.dp))
@@ -2659,7 +2688,7 @@ private fun BatchEditScreen(mode: BatchMode, nav: Nav, dark: Boolean, onBack: ()
             ) {
                 items(candidates, key = { it.id }) { app ->
                     val checked = active.contains(app.id)
-                    GlassCard(
+                    SettingsCard(
                         Modifier.fillMaxWidth().height(60.dp),
                         radius = 16.dp, level = 0.8f, dark = dark
                     ) {
@@ -2845,12 +2874,12 @@ private fun ShortcutSettingsScreen(nav: Nav, dark: Boolean, onBack: () -> Unit) 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp).padding(bottom = 28.dp)
     ) {
-        GlassTopBar(Lang.s(R.string.shortcut_settings), dark, onBack)
+        SettingsTopBar(Lang.s(R.string.shortcut_settings), dark, onBack)
 
         // ① 系统原生设置（只有带 Agui 系统快捷键的机型才有这一页）
         if (hasSysShortcuts) {
             Spacer(Modifier.height(6.dp))
-            GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 22.dp, level = 0.9f, dark = dark) {
+            SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 22.dp, level = 0.9f, dark = dark) {
                 Column(Modifier.padding(16.dp)) {
                     Text(
                         Lang.s(R.string.shortcut_native_title),
@@ -2877,7 +2906,7 @@ private fun ShortcutSettingsScreen(nav: Nav, dark: Boolean, onBack: () -> Unit) 
         // ② 桌面字母键：短按 / 长按分开设置，目标可以是应用或系统动作
         SectionTitle(Lang.s(R.string.letter_keys_title), dark)
         var press by remember { mutableStateOf(LetterKeys.Press.LONG) }
-        GlassCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 22.dp, level = 0.9f, dark = dark) {
+        SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 22.dp, level = 0.9f, dark = dark) {
             Column(Modifier.padding(vertical = 12.dp)) {
                 Text(
                     Lang.s(R.string.letter_keys_desc),

@@ -124,7 +124,7 @@
     <string name="grp_search">Pencarian</string>
     <string name="grp_search_desc">Mesin pencari, aplikasi terbaru, bilah pencarian, halaman pencarian dan kontak</string>
     <string name="grp_look">Tampilan &amp; wallpaper</string>
-    <string name="grp_look_desc">Akses notifikasi, kaca, rotasi wallpaper dan paket ikon</string>
+    <string name="grp_look_desc">Ikon transparan, paket ikon, intensitas blur, dan rotasi wallpaper</string>
     <string name="grp_system">Pembaruan &amp; tentang</string>
     <string name="grp_system_desc">Pemeriksaan pembaruan, cadangan dan pemulihan, privasi, layar utama bawaan dan bahasa</string>
     <string name="reset_all_settings">Setel ulang semua pengaturan</string>
@@ -332,8 +332,8 @@
     <string name="open_contact">Buka kontak</string>
     <string name="show_sidebar">Tampilkan Dock</string>
     <string name="show_sidebar_desc">Jika nonaktif, ikon layar utama memakai seluruh lebar</string>
-    <string name="glass_icons">Ikon kaca</string>
-    <string name="glass_icons_desc">Tampilkan ikon aplikasi sebagai kaca buram semi transparan dengan ikon warna redup (gaya iOS)</string>
+    <string name="glass_icons">Efek Ikon Transparan</string>
+    <string name="glass_icons_desc">Render semua ikon aplikasi sebagai dasar semi transparan dengan elemen glif putih (gaya ikon transparan)</string>
     <string name="remove_app_title">Hapus “%1$s”</string>
     <string name="remove_app_desc">Menghapus dari Layar Utama akan menyimpan aplikasi di Pustaka Aplikasi; aplikasi tidak dicopot.</string>
     <string name="remove_from_home_ios">Hapus dari Layar Utama</string>

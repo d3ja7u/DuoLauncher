@@ -125,7 +125,7 @@
     <string name="grp_search">検索</string>
     <string name="grp_search_desc">検索エンジン、最近使ったアプリ、検索バー、検索ページと連絡先</string>
     <string name="grp_look">外観と壁紙</string>
-    <string name="grp_look_desc">通知アクセス、ガラス、壁紙のローテーションとアイコンパック</string>
+    <string name="grp_look_desc">透明アイコン、アイコンパック、ガラスぼかし強度と壁紙ローテーション</string>
     <string name="grp_system">更新と情報</string>
     <string name="grp_system_desc">更新確認、バックアップと復元、プライバシー、既定のホーム画面と言語</string>
     <!-- すべての設定をリセット -->
@@ -337,8 +337,8 @@
     <!-- サイドバーの表示 -->
     <string name="show_sidebar">ドックを表示</string>
     <string name="show_sidebar_desc">オフにするとホーム画面のアイコンが横幅いっぱいに並びます</string>
-    <string name="glass_icons">ガラスアイコン</string>
-    <string name="glass_icons_desc">アプリアイコンを半透明ガラス＋すりガラス調の減彩アイコンで描画（iOS 風）</string>
+    <string name="glass_icons">透明アイコン効果</string>
+    <string name="glass_icons_desc">すべてのアプリアイコンを半透明ベース＋白いグリフ要素で描画（透明アイコンスタイル）</string>
     <!-- ホーム画面編集：iOS 風の「−」確認 -->
     <string name="remove_app_title">「%1$s」を削除しますか</string>
     <string name="remove_app_desc">「ホーム画面から削除」するとアプリは App ライブラリに残り、アンインストールされません。</string>

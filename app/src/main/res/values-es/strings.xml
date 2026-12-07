@@ -124,7 +124,7 @@
     <string name="grp_search">Búsqueda</string>
     <string name="grp_search_desc">Motor de búsqueda, recientes, barra de búsqueda, página de búsqueda y contactos</string>
     <string name="grp_look">Apariencia &amp; fondo de pantalla</string>
-    <string name="grp_look_desc">Acceso a notificaciones, cristal, rotación del fondo e iconos</string>
+    <string name="grp_look_desc">Iconos transparentes, paquetes de iconos, desenfoque y rotación del fondo</string>
     <string name="grp_system">Actualizaciones &amp; acerca de</string>
     <string name="grp_system_desc">Comprobar actualizaciones, copia y restauración, privacidad, pantalla de inicio predeterminada e idioma</string>
     <string name="reset_all_settings">Restablecer todos los ajustes</string>
@@ -332,8 +332,8 @@
     <string name="open_contact">Abrir contacto</string>
     <string name="show_sidebar">Mostrar el Dock</string>
     <string name="show_sidebar_desc">Cuando está desactivada, los iconos del inicio ocupan todo el ancho</string>
-    <string name="glass_icons">Iconos de cristal</string>
-    <string name="glass_icons_desc">Muestra los iconos como baldosas de cristal esmerilado con glifos translúcidos (estilo iOS)</string>
+    <string name="glass_icons">Efecto de iconos transparentes</string>
+    <string name="glass_icons_desc">Muestra todos los iconos como bases translúcidas con glifos blancos (estilo de iconos transparentes)</string>
     <string name="remove_app_title">Quitar “%1$s”</string>
     <string name="remove_app_desc">Quitarlo de la pantalla de inicio mantiene la app en la biblioteca; no se desinstala.</string>
     <string name="remove_from_home_ios">Quitar de la pantalla de inicio</string>

@@ -124,7 +124,7 @@
     <string name="grp_search">검색</string>
     <string name="grp_search_desc">검색 엔진, 최근 앱, 검색창, 검색 페이지와 연락처</string>
     <string name="grp_look">외관 &amp; 배경화면</string>
-    <string name="grp_look_desc">알림 접근, 유리 효과, 배경화면 전환과 아이콘 팩</string>
+    <string name="grp_look_desc">투명 아이콘, 아이콘 팩, 유리 흐림 강도와 배경화면 전환</string>
     <string name="grp_system">업데이트 &amp; 정보</string>
     <string name="grp_system_desc">업데이트 확인, 백업과 복원, 개인정보, 기본 홈 화면과 언어</string>
     <string name="reset_all_settings">모든 설정 초기화</string>
@@ -332,8 +332,8 @@
     <string name="open_contact">연락처 열기</string>
     <string name="show_sidebar">독 표시</string>
     <string name="show_sidebar_desc">끄면 홈 화면 아이콘이 전체 너비를 사용합니다</string>
-    <string name="glass_icons">유리 아이콘</string>
-    <string name="glass_icons_desc">앱 아이콘을 반투명 유리판 + 프로스트 처리된 저채도 아이콘으로 표시(iOS 스타일)</string>
+    <string name="glass_icons">투명 아이콘 효과</string>
+    <string name="glass_icons_desc">모든 앱 아이콘을 반투명 바탕 + 흰색 글리프 요소로 표시(투명 아이콘 스타일)</string>
     <string name="remove_app_title">“%1$s” 제거</string>
     <string name="remove_app_desc">홈 화면에서 제거해도 앱은 앱 라이브러리에 남으며 삭제되지 않습니다.</string>
     <string name="remove_from_home_ios">홈 화면에서 제거</string>

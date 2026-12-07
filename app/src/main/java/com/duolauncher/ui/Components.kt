@@ -638,10 +638,9 @@ private fun RemoveDialogButton(
 fun SectionTitle(text: String, dark: Boolean) {
     Text(
         text,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = glassSubTextColor(dark),
-        modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 8.dp)
+        fontSize = 13.sp,
+        color = if (dark) Color(0xFF8E8E93) else Color(0xFF6D6D6E),
+        modifier = Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp)
     )
 }
 
