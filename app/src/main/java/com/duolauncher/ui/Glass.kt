@@ -125,15 +125,16 @@ fun rememberGlassGlyph(app: AppInfo): ImageBitmap? {
             for (l in 0..255) if (hist[l] > 0) { if (l < mn) mn = l; if (l > mx) mx = l }
             val lightGlyph = (mx - med) >= (med - mn)
             val t0: Float; val span: Float
-            if (lightGlyph) { t0 = med + (mx - med) * 0.25f; span = maxOf(24f, (mx - med) * 0.55f) }
-            else { t0 = med - (med - mn) * 0.25f; span = maxOf(24f, (med - mn) * 0.55f) }
+            // 337：阈值放宽（0.25→0.12、展幅 0.55→0.38），低对比的图标元素也能进掩膜，更接近墨水屏的完整轮廓
+            if (lightGlyph) { t0 = med + (mx - med) * 0.12f; span = maxOf(18f, (mx - med) * 0.38f) }
+            else { t0 = med - (med - mn) * 0.12f; span = maxOf(18f, (med - mn) * 0.38f) }
             for (i in px.indices) {
                 val l = lums[i]
                 if (l < 0) { px[i] = 0; continue }
                 val d = if (lightGlyph) (l - t0) else (t0 - l)
                 var k = (d / span).coerceIn(0f, 1f)
                 k = k * k * (3f - 2f * k)
-                px[i] = ((k * 235).toInt() shl 24) or 0x00FFFFFF
+                px[i] = ((k * 255).toInt() shl 24) or 0x00FFFFFF   // 337：纯白不透明，墨水屏式高对比
             }
             bmp.setPixels(px, 0, w, 0, 0, w, h)
             bmp.asImageBitmap()

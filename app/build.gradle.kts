@@ -49,7 +49,8 @@ android {
         // 2026-12-07：玻璃 glyph 改亮度掩膜提取（中位数底色+极性判定+smoothstep），清晰度对齐 iOS；
         //   App 资源库大图标/文件夹簇/列表行接统一渲染入口 测试包 335。
         // 2026-12-07：玻璃 glyph 居中修复（fillMaxSize(0.78) 未 align 被贴到左上角）测试包 336。
-        versionCode = 336
+        // 2026-12-07：glyph 更墨水屏：纯白不透明 + 掩膜阈值放宽（图标元素更完整）测试包 337。
+        versionCode = 337
         versionName = "1.8.1"
     }
 
