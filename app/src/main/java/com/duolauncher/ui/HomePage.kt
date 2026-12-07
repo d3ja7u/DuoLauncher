@@ -129,9 +129,10 @@ fun HomePage(
     val sidebarItemN = DuoState.sidebar.size.coerceAtMost(9)
     val sidebarBaseSize = 54f * DuoState.sidebarIconScale
     val sbGapF = DuoState.sidebarGapDp
-    // 间距的视觉修正：同样的 dp，竖直叠放比横向排开更显挤（图标透明边距方向不同）。
-    // 左/右纵向通道加 15dp 下限（实机验证「刚刚好」的那档），底部横坞按设置原值走
-    val sbGapV = sbGapF.coerceAtLeast(15f)
+    // 间距的视觉基线：同样的 dp，竖直叠放比横向排开更显挤（图标透明边距方向不同）。
+    // 左/右纵向通道在设置值之上加 15dp 基线（实机校准：设置 0 就是「刚刚好」那档），
+    // 滑杆从 0 往上调时间距从基线接着涨、没有死区；底部横坞按设置原值走
+    val sbGapV = sbGapF + 15f
     val sbAvail = 430f - 18f - (sidebarItemN - 1).coerceAtLeast(0) * sbGapV
     val sbMaxByH = if (sidebarItemN > 0) sbAvail / sidebarItemN else sidebarBaseSize
     // 间距上限放到 40dp 后，9 个图标纯按高度算会被压到 10dp 左右（比一个字母还小）。
