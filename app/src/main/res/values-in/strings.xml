@@ -199,8 +199,6 @@
     <string name="edit_category_desc">Tetapkan kategori untuk setiap aplikasi secara manual</string>
     <string name="sec_appearance">Tampilan</string>
     <string name="glass_blur">Tingkat blur kaca</string>
-    <string name="dark_glass">Kaca gelap</string>
-    <string name="dark_glass_desc">Lebih jelas pada wallpaper gelap</string>
     <string name="sec_icon_pack">Paket Ikon</string>
     <string name="current_icon_pack">Paket ikon saat ini</string>
     <string name="system_default">Bawaan sistem</string>
@@ -335,7 +333,7 @@
     <string name="show_sidebar">Tampilkan Dock</string>
     <string name="show_sidebar_desc">Jika nonaktif, ikon layar utama memakai seluruh lebar</string>
     <string name="glass_icons">Ikon kaca</string>
-    <string name="glass_icons_desc">Tampilkan ikon aplikasi sebagai kaca buram semi transparan dengan glif putih (gaya iOS)</string>
+    <string name="glass_icons_desc">Tampilkan ikon aplikasi sebagai kaca buram semi transparan dengan ikon warna redup (gaya iOS)</string>
     <string name="remove_app_title">Hapus “%1$s”</string>
     <string name="remove_app_desc">Menghapus dari Layar Utama akan menyimpan aplikasi di Pustaka Aplikasi; aplikasi tidak dicopot.</string>
     <string name="remove_from_home_ios">Hapus dari Layar Utama</string>

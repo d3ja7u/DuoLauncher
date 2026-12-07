@@ -201,8 +201,6 @@
     <string name="edit_category_desc">手动为每个应用指定分类</string>
     <string name="sec_appearance">外观</string>
     <string name="glass_blur">玻璃模糊强度</string>
-    <string name="dark_glass">深色玻璃</string>
-    <string name="dark_glass_desc">深色壁纸上更清晰</string>
     <string name="sec_icon_pack">图标包</string>
     <string name="current_icon_pack">当前图标包</string>
     <string name="system_default">系统默认</string>
@@ -340,7 +338,7 @@
     <string name="show_sidebar">显示程序坞</string>
     <string name="show_sidebar_desc">关闭后主屏幕图标将占满整行</string>
     <string name="glass_icons">玻璃图标</string>
-    <string name="glass_icons_desc">应用图标渲染为半透明玻璃底 + 单色白图标（iOS 透明图标风格）</string>
+    <string name="glass_icons_desc">应用图标渲染为半透明玻璃底 + 磨砂降饱和图标（iOS 透明图标风格）</string>
     <!-- 编辑主屏幕：iOS 风格「-」移除确认 -->
     <string name="remove_app_title">要移除「%1$s」吗</string>
     <string name="remove_app_desc">「从主屏幕移除」会将应用保留在 App 资源库中，不会卸载应用。</string>

@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -164,6 +166,15 @@ private fun rememberWobble(enabled: Boolean): State<Float> {
     )
 }
 
+// 玻璃图标用的磨砂矩阵：降饱和 + 整体提亮，让原图变成「霜化」ghost 叠在玻璃片上。
+// Android 图标没有独立 glyph 层（整张不透明底），取 alpha 做单色白只会得到白块。
+private val GRAY_GLASS_MATRIX = ColorMatrix(floatArrayOf(
+    0.33f, 0.33f, 0.33f, 0f, 40f,
+    0.33f, 0.33f, 0.33f, 0f, 40f,
+    0.33f, 0.33f, 0.33f, 0f, 40f,
+    0f, 0f, 0f, 1f, 0f
+))
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppIconCell(
@@ -197,8 +208,7 @@ fun AppIconCell(
         ) {
             Box(Modifier.size(size)) {
                 if (DuoState.glassIcons && overrideIcon == null) {
-                    // iOS 透明图标风格：磨砂玻璃片 + 单色白 glyph，壁纸色从半透明底里透出来
-                    val glyph = rememberGlassGlyph(app)
+                    // iOS 透明图标风格：磨砂玻璃片 + 降饱和半透明的霜化原图，壁纸色从半透明底里透出来
                     GlassCard(
                         Modifier.fillMaxSize(),
                         radius = size * 0.24f,
@@ -206,13 +216,13 @@ fun AppIconCell(
                         fill = 1f,
                         dark = dark
                     ) {
-                        if (glyph != null) {
-                            Image(
-                                bitmap = glyph,
-                                contentDescription = app.label,
-                                modifier = Modifier.fillMaxSize().padding(size * 0.16f)
-                            )
-                        }
+                        Image(
+                            painter = rememberDrawablePainter(rememberAppIcon(app)),
+                            contentDescription = app.label,
+                            modifier = Modifier.fillMaxSize().padding(size * 0.10f),
+                            alpha = 0.55f,
+                            colorFilter = ColorFilter.colorMatrix(GRAY_GLASS_MATRIX)
+                        )
                     }
                 } else {
                 Image(

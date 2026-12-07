@@ -199,8 +199,6 @@
     <string name="edit_category_desc">Asigna una categoría a cada app manualmente</string>
     <string name="sec_appearance">Apariencia</string>
     <string name="glass_blur">Intensidad del desenfoque del cristal</string>
-    <string name="dark_glass">Cristal oscuro</string>
-    <string name="dark_glass_desc">Más claro sobre fondos oscuros</string>
     <string name="sec_icon_pack">Pack de iconos</string>
     <string name="current_icon_pack">Pack de iconos actual</string>
     <string name="system_default">Predeterminado del sistema</string>
@@ -335,7 +333,7 @@
     <string name="show_sidebar">Mostrar el Dock</string>
     <string name="show_sidebar_desc">Cuando está desactivada, los iconos del inicio ocupan todo el ancho</string>
     <string name="glass_icons">Iconos de cristal</string>
-    <string name="glass_icons_desc">Muestra los iconos como baldosas de cristal esmerilado con glifos blancos (estilo iOS)</string>
+    <string name="glass_icons_desc">Muestra los iconos como baldosas de cristal esmerilado con glifos translúcidos (estilo iOS)</string>
     <string name="remove_app_title">Quitar “%1$s”</string>
     <string name="remove_app_desc">Quitarlo de la pantalla de inicio mantiene la app en la biblioteca; no se desinstala.</string>
     <string name="remove_from_home_ios">Quitar de la pantalla de inicio</string>

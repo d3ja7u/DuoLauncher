@@ -311,7 +311,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun DuoRoot() {
         val ctx = this@MainActivity
-        val dark = DuoState.darkGlass
+        val dark = true   // 334：深色玻璃开关移除，玻璃统一深色（白色玻璃不通透）
         val wallpaper = rememberWallpaperBitmap()
 
         // 主屏分页：页数必须和 HomePage 用**同一个**分页函数算（含系统小组件占整行的情况），

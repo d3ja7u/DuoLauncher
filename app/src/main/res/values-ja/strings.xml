@@ -201,8 +201,6 @@
     <string name="edit_category_desc">アプリごとにカテゴリを手動指定</string>
     <string name="sec_appearance">外観</string>
     <string name="glass_blur">ガラスのぼかし強度</string>
-    <string name="dark_glass">ダークガラス</string>
-    <string name="dark_glass_desc">暗い壁紙で見やすい</string>
     <string name="sec_icon_pack">アイコンパック</string>
     <string name="current_icon_pack">現在のアイコンパック</string>
     <string name="system_default">システム既定</string>
@@ -340,7 +338,7 @@
     <string name="show_sidebar">ドックを表示</string>
     <string name="show_sidebar_desc">オフにするとホーム画面のアイコンが横幅いっぱいに並びます</string>
     <string name="glass_icons">ガラスアイコン</string>
-    <string name="glass_icons_desc">アプリアイコンを半透明ガラス＋白い単色グリフで描画（iOS 風）</string>
+    <string name="glass_icons_desc">アプリアイコンを半透明ガラス＋すりガラス調の減彩アイコンで描画（iOS 風）</string>
     <!-- ホーム画面編集：iOS 風の「−」確認 -->
     <string name="remove_app_title">「%1$s」を削除しますか</string>
     <string name="remove_app_desc">「ホーム画面から削除」するとアプリは App ライブラリに残り、アンインストールされません。</string>

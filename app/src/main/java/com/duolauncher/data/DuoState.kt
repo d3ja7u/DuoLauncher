@@ -235,7 +235,6 @@ object DuoState {
     }
 
     var glassLevel by mutableStateOf(0.55f)
-    var darkGlass by mutableStateOf(true)   // 新装默认深色玻璃；已有配置仍按用户保存的值
     var hideStatusBar by mutableStateOf(true)
     var showPageDots by mutableStateOf(true)
     var reversePages by mutableStateOf(false)
@@ -543,7 +542,6 @@ object DuoState {
                 if (old <= 88) 0 else (old - 88).coerceIn(0, 120)
             }
             glassLevel = o.optDouble("glass", 0.55).toFloat()
-            darkGlass = o.optBoolean("dark", true)
             hideStatusBar = o.optBoolean("hideStatus", true)
             showPageDots = o.optBoolean("dots", true)
             reversePages = o.optBoolean("reverse", false)
@@ -810,7 +808,6 @@ object DuoState {
             o.put("cutout", cutoutPadding)
             o.put("cutoutV2", true)
             o.put("glass", glassLevel.toDouble())
-            o.put("dark", darkGlass)
             o.put("hideStatus", hideStatusBar)
             o.put("dots", showPageDots)
             o.put("reverse", reversePages)
@@ -932,7 +929,7 @@ object DuoState {
 
     /** 由用户主动决定、可被「重置所有设置」清零的字段（key 与 [save] 里的一致） */
     private val SETTING_KEYS = listOf(
-        "smart", "left", "cutout", "glass", "dark", "hideStatus", "dots", "reverse",
+        "smart", "left", "cutout", "glass", "hideStatus", "dots", "reverse",
         "dblSleep", "lockLayout", "gsPanels", "gsSearch", "iconScale", "sidebarIconScale", "sbGap",
         "homeCols", "homeRows", "autoNew", "sbGlass", "sbAlign",
         "npOn", "npPos", "npLyric", "isleOn", "isleTop", "isleW", "isleH", "isleR",

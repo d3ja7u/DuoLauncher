@@ -1259,9 +1259,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     Column(Modifier.padding(vertical = 6.dp)) {
                         SettingSliderRow(Lang.s(R.string.glass_blur), "${(DuoState.glassLevel * 100).toInt()}%",
                             DuoState.glassLevel, 0f..1f, dark) { DuoState.glassLevel = it; DuoState.save() }
-                        SettingToggle(Lang.s(R.string.dark_glass), Lang.s(R.string.dark_glass_desc), DuoState.darkGlass, dark, divider = false) {
-                            DuoState.darkGlass = it; DuoState.save()
-                        }
                     }
                 }
             }
