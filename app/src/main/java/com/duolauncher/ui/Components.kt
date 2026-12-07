@@ -37,6 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -481,12 +487,92 @@ fun MenuRow(icon: ImageVector, label: String, danger: Boolean = false, dark: Boo
     }
 }
 
+/**
+ * iOS 上下文菜单风弹窗：窗口级背景模糊 + 低透磨砂大圆角卡，无标题、行直接铺。
+ * 长按图标 / 长按桌面两个菜单共用（参考 iOS 主屏长按菜单）。
+ */
+@Composable
+fun IosMenuDialog(
+    dark: Boolean,
+    onDismiss: () -> Unit,
+    wallpaper: Bitmap? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        val shape = RoundedCornerShape(30.dp)
+        val view = LocalView.current
+        LaunchedEffect(Unit) {
+            // 对话框窗口拉全屏并去掉系统默认 dim：背景压暗程度只由我们自己那层 0.22 决定
+            (view.parent as? DialogWindowProvider)?.window?.let { w ->
+                w.setDimAmount(0f)
+                w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+            }
+        }
+        Box(
+            Modifier
+                .fillMaxSize()
+                // 壁纸保持清晰，只轻微压暗；模糊只发生在菜单卡片区域
+                .background(Color.Black.copy(alpha = 0.22f))
+                .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+            contentAlignment = Alignment.Center
+        ) {
+            val density = LocalDensity.current
+            var cardH by remember { mutableStateOf(0) }
+            Box(Modifier.fillMaxWidth(0.62f).wrapContentHeight().clip(shape)) {
+                // 卡片内铺一层按卡片尺寸裁切糊化的壁纸当磨砂底，模糊被严格限制在圆角里
+                if (wallpaper != null && cardH > 0) {
+                    Image(
+                        bitmap = wallpaper.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(with(density) { cardH.toDp() })
+                            .blur(30.dp)
+                    )
+                }
+                Box(
+                    Modifier.matchParentSize().background(
+                        if (wallpaper != null) (if (dark) Color(0x8C1C1C1E) else Color(0xA6FFFFFF))
+                        else (if (dark) Color(0xE61C1C1E) else Color(0xF2FFFFFF))
+                    )
+                )
+                Column(
+                    Modifier
+                        .pointerInput(Unit) { detectTapGestures { } }
+                        .padding(vertical = 12.dp)
+                        .onSizeChanged { cardH = it.height },
+                    content = content
+                )
+            }
+        }
+    }
+}
+
+/** iOS 上下文菜单行：高行距、大字号，删除类操作用系统红 */
+@Composable
+fun IosMenuRow(icon: ImageVector, label: String, danger: Boolean = false, dark: Boolean, onClick: () -> Unit) {
+    val fg = if (danger) Color(0xFFFF453A) else if (dark) Color.White else Color.Black
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(16.dp))
+        Text(label, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = fg)
+    }
+}
+
 /** 长按图标菜单 */
 @Composable
 fun AppContextMenu(
     app: AppInfo,
     dark: Boolean,
     onDismiss: () -> Unit,
+    wallpaper: Bitmap? = null,
     onUninstall: () -> Unit,
     onRemoveHome: (() -> Unit)?,
     onHide: () -> Unit,
@@ -497,16 +583,16 @@ fun AppContextMenu(
     onAddHome: (() -> Unit)? = null,
     onChangeIcon: (() -> Unit)? = null
 ) {
-    DuoDialog(title = app.label, dark = dark, onDismiss = onDismiss) {
-        onAddHome?.let { MenuRow(Icons.Filled.AddToHomeScreen, Lang.s(R.string.add_to_home), dark = dark, onClick = { onDismiss(); it() }) }
-        onAddToFolder?.let { MenuRow(Icons.Filled.Folder, Lang.s(R.string.add_to_folder), dark = dark, onClick = { onDismiss(); it() }) }
-        MenuRow(Icons.Filled.Apps, Lang.s(R.string.add_to_sidebar), dark = dark, onClick = { onDismiss(); onAddSidebar() })
-        MenuRow(Icons.Filled.Category, Lang.s(R.string.edit_app_category), dark = dark, onClick = { onDismiss(); onCategory() })
-        onChangeIcon?.let { MenuRow(Icons.Filled.Palette, Lang.s(R.string.change_icon), dark = dark, onClick = { onDismiss(); it() }) }
-        onRemoveHome?.let { MenuRow(Icons.Filled.RemoveCircleOutline, Lang.s(R.string.remove_from_home), dark = dark, onClick = { onDismiss(); it() }) }
-        MenuRow(Icons.Filled.VisibilityOff, Lang.s(R.string.hide_app), dark = dark, onClick = { onDismiss(); onHide() })
-        MenuRow(Icons.Filled.Info, Lang.s(R.string.app_info), dark = dark, onClick = { onDismiss(); onInfo() })
-        MenuRow(Icons.Filled.Delete, Lang.s(R.string.uninstall), danger = true, dark = dark, onClick = { onDismiss(); onUninstall() })
+    IosMenuDialog(dark = dark, onDismiss = onDismiss, wallpaper = wallpaper) {
+        onAddHome?.let { IosMenuRow(Icons.Filled.AddToHomeScreen, Lang.s(R.string.add_to_home), dark = dark, onClick = { onDismiss(); it() }) }
+        onAddToFolder?.let { IosMenuRow(Icons.Filled.Folder, Lang.s(R.string.add_to_folder), dark = dark, onClick = { onDismiss(); it() }) }
+        IosMenuRow(Icons.Filled.Apps, Lang.s(R.string.add_to_sidebar), dark = dark, onClick = { onDismiss(); onAddSidebar() })
+        IosMenuRow(Icons.Filled.Category, Lang.s(R.string.edit_app_category), dark = dark, onClick = { onDismiss(); onCategory() })
+        onChangeIcon?.let { IosMenuRow(Icons.Filled.Palette, Lang.s(R.string.change_icon), dark = dark, onClick = { onDismiss(); it() }) }
+        onRemoveHome?.let { IosMenuRow(Icons.Filled.RemoveCircleOutline, Lang.s(R.string.remove_from_home), dark = dark, onClick = { onDismiss(); it() }) }
+        IosMenuRow(Icons.Filled.VisibilityOff, Lang.s(R.string.hide_app), dark = dark, onClick = { onDismiss(); onHide() })
+        IosMenuRow(Icons.Filled.Info, Lang.s(R.string.app_info), dark = dark, onClick = { onDismiss(); onInfo() })
+        IosMenuRow(Icons.Filled.Delete, Lang.s(R.string.uninstall), danger = true, dark = dark, onClick = { onDismiss(); onUninstall() })
     }
 }
 

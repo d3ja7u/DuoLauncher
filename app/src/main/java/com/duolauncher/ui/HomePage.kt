@@ -1316,21 +1316,21 @@ fun HomePage(
 
     // 侧边栏条目菜单
     sidebarMenu?.let { item ->
-        DuoDialog(
-            title = if (item.type == "app") DuoState.appOf(item.value)?.label ?: Lang.s(R.string.app) else DuoActions.of(item.value).label,
+        IosMenuDialog(
             dark = dark,
-            onDismiss = { sidebarMenu = null }
+            onDismiss = { sidebarMenu = null },
+            wallpaper = wallpaper
         ) {
-            MenuRow(Icons.Filled.Edit, Lang.s(R.string.edit_sidebar), dark = dark) {
+            IosMenuRow(Icons.Filled.Edit, Lang.s(R.string.edit_sidebar), dark = dark) {
                 sidebarMenu = null; nav.openSidebarEditor()
             }
-            MenuRow(Icons.Filled.RemoveCircleOutline, Lang.s(R.string.remove_from_sidebar), dark = dark) {
+            IosMenuRow(Icons.Filled.RemoveCircleOutline, Lang.s(R.string.remove_from_sidebar), dark = dark) {
                 DuoState.setSidebar(DuoState.sidebar.filterNot { it.key == item.key })
                 sidebarMenu = null
             }
             if (item.type == "app") {
                 DuoState.appOf(item.value)?.let {
-                    MenuRow(Icons.Filled.Info, Lang.s(R.string.app_info), dark = dark) {
+                    IosMenuRow(Icons.Filled.Info, Lang.s(R.string.app_info), dark = dark) {
                         AppRepository.appDetails(ctx, it.id); sidebarMenu = null
                     }
                 }
@@ -1421,23 +1421,23 @@ fun HomePage(
 
     // 主屏菜单（长按空白处弹出）
     if (showHomeMenu) {
-        DuoDialog(title = Lang.s(R.string.home_screen), dark = dark, onDismiss = { showHomeMenu = false }) {
-            MenuRow(
+        IosMenuDialog(dark = dark, onDismiss = { showHomeMenu = false }, wallpaper = wallpaper) {
+            IosMenuRow(
                 if (editMode) Icons.Filled.Check else Icons.Filled.Edit,
                 if (editMode) Lang.s(R.string.done_edit) else Lang.s(R.string.edit_home), dark = dark
             ) { editMode = !editMode; showHomeMenu = false }
             // 以前只是跳到 App 资源库，用户还得再长按图标找「添加到主屏幕」，很容易以为没生效。
             // 现在直接弹一个可搜索的应用选择器，点一下就加到桌面。
-            MenuRow(Icons.Filled.AddToHomeScreen, Lang.s(R.string.add_app_to_home), dark = dark) {
+            IosMenuRow(Icons.Filled.AddToHomeScreen, Lang.s(R.string.add_app_to_home), dark = dark) {
                 showHomeMenu = false; appPickerOpen = true
             }
-            MenuRow(Icons.Filled.Widgets, Lang.s(R.string.add_system_widget), dark = dark) {
+            IosMenuRow(Icons.Filled.Widgets, Lang.s(R.string.add_system_widget), dark = dark) {
                 showHomeMenu = false; nav.addHomeWidget()
             }
-            MenuRow(Icons.Filled.Tune, Lang.s(R.string.launcher_settings), dark = dark) {
+            IosMenuRow(Icons.Filled.Tune, Lang.s(R.string.launcher_settings), dark = dark) {
                 showHomeMenu = false; nav.openSettings()
             }
-            MenuRow(Icons.Filled.Wallpaper, Lang.s(R.string.change_wallpaper), dark = dark) {
+            IosMenuRow(Icons.Filled.Wallpaper, Lang.s(R.string.change_wallpaper), dark = dark) {
                 AppRepository.wallpaper(ctx); showHomeMenu = false
             }
         }

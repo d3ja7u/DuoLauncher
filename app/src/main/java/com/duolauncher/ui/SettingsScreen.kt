@@ -301,7 +301,8 @@ private fun SettingsCard(
 ) {
     Box(
         modifier
-            .clip(RoundedCornerShape(12.dp))
+            // iOS 分组卡的弧度比系统默认更圆：16dp 贴近参考图观感（原 12dp 偏方正）
+            .clip(RoundedCornerShape(16.dp))
             .background(if (dark) Color(0xFF1C1C1E) else Color(0xFFFFFFFF))
     ) { content() }
 }

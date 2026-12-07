@@ -806,6 +806,7 @@ class MainActivity : ComponentActivity() {
                             app = app,
                             dark = dark,
                             onDismiss = { menuApp = null },
+                            wallpaper = wallpaper,
                             onUninstall = { AppRepository.uninstall(ctx, app.id) },
                             onRemoveHome = if (menuSource == "home")
                                 ({ DuoState.removeHome(app.id) }) else null,
