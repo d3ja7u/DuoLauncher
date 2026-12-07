@@ -1,6 +1,7 @@
 package com.duolauncher.ui
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import android.view.WindowManager
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -33,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -494,66 +496,53 @@ fun MenuRow(icon: ImageVector, label: String, danger: Boolean = false, dark: Boo
  * 长按图标 / 长按桌面两个菜单共用（参考 iOS 主屏长按菜单）。
  */
 @Composable
-fun IosMenuDialog(
+fun IosMenuOverlay(
     dark: Boolean,
     onDismiss: () -> Unit,
     wallpaper: Bitmap? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    // 不开独立 Dialog 窗口：独立窗口要先按默认参数建窗画一帧、再被改成全屏居中，
+    // 首帧会先偏在一边再跳位置，还会把系统状态栏顶回来；同窗口覆盖层没这些问题。
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier
+            .fillMaxSize()
+            // 同窗口覆盖层要靠 zIndex 压过壁纸/拖拽等后合成的兄弟节点（HomePage 里菜单块不在最末）
+            .zIndex(50f)
+            // 背景不加任何遮罩：壁纸原样清晰，模糊只发生在菜单卡片区域
+            .pointerInput(Unit) { detectTapGestures { onDismiss() } },
+        contentAlignment = Alignment.Center
+    ) {
         val shape = RoundedCornerShape(30.dp)
-        val view = LocalView.current
-        LaunchedEffect(Unit) {
-            // 对话框窗口拉全屏并去掉系统默认 dim：背景压暗程度只由我们自己那层 0.22 决定
-            (view.parent as? DialogWindowProvider)?.window?.let { w ->
-                w.setDimAmount(0f)
-                w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
-                // 菜单是独立窗口，不跟着主窗口沉浸的话一获焦系统状态栏就「回来」，
-                // 和左上角自制时钟并排很难看；按主窗口同一开关同步隐藏
-                if (DuoState.hideStatusBar) {
-                    val c = WindowInsetsControllerCompat(w, w.decorView)
-                    c.hide(WindowInsetsCompat.Type.statusBars())
-                    c.systemBarsBehavior =
-                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                }
-            }
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                // 背景不加任何遮罩：壁纸原样清晰，模糊只发生在菜单卡片区域
-                .pointerInput(Unit) { detectTapGestures { onDismiss() } },
-            contentAlignment = Alignment.Center
-        ) {
-            val density = LocalDensity.current
-            var cardH by remember { mutableStateOf(0) }
-            Box(Modifier.fillMaxWidth(0.62f).wrapContentHeight().clip(shape)) {
-                // 卡片内铺一层按卡片尺寸裁切糊化的壁纸当磨砂底，模糊被严格限制在圆角里
-                if (wallpaper != null && cardH > 0) {
-                    Image(
-                        bitmap = wallpaper.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(with(density) { cardH.toDp() })
-                            .blur(30.dp)
-                    )
-                }
-                Box(
-                    Modifier.matchParentSize().background(
-                        if (wallpaper != null) (if (dark) Color(0x8C1C1C1E) else Color(0xA6FFFFFF))
-                        else (if (dark) Color(0xE61C1C1E) else Color(0xF2FFFFFF))
-                    )
-                )
-                Column(
-                    Modifier
-                        .pointerInput(Unit) { detectTapGestures { } }
-                        .padding(vertical = 12.dp)
-                        .onSizeChanged { cardH = it.height },
-                    content = content
+        val density = LocalDensity.current
+        var cardH by remember { mutableStateOf(0) }
+        Box(Modifier.fillMaxWidth(0.62f).wrapContentHeight().clip(shape)) {
+            // 卡片内铺一层按卡片尺寸裁切糊化的壁纸当磨砂底，模糊被严格限制在圆角里
+            if (wallpaper != null && cardH > 0) {
+                Image(
+                    bitmap = wallpaper.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(with(density) { cardH.toDp() })
+                        .blur(30.dp)
                 )
             }
+            Box(
+                Modifier.matchParentSize().background(
+                    if (wallpaper != null) (if (dark) Color(0x8C1C1C1E) else Color(0xA6FFFFFF))
+                    else (if (dark) Color(0xE61C1C1E) else Color(0xF2FFFFFF))
+                )
+            )
+            Column(
+                Modifier
+                    .pointerInput(Unit) { detectTapGestures { } }
+                    .padding(vertical = 12.dp)
+                    .onSizeChanged { cardH = it.height },
+                content = content
+            )
         }
     }
 }
@@ -592,7 +581,7 @@ fun AppContextMenu(
     onAddHome: (() -> Unit)? = null,
     onChangeIcon: (() -> Unit)? = null
 ) {
-    IosMenuDialog(dark = dark, onDismiss = onDismiss, wallpaper = wallpaper) {
+    IosMenuOverlay(dark = dark, onDismiss = onDismiss, wallpaper = wallpaper) {
         onAddHome?.let { IosMenuRow(Icons.Filled.AddToHomeScreen, Lang.s(R.string.add_to_home), dark = dark, onClick = { onDismiss(); it() }) }
         onAddToFolder?.let { IosMenuRow(Icons.Filled.Folder, Lang.s(R.string.add_to_folder), dark = dark, onClick = { onDismiss(); it() }) }
         IosMenuRow(Icons.Filled.Apps, Lang.s(R.string.add_to_sidebar), dark = dark, onClick = { onDismiss(); onAddSidebar() })
