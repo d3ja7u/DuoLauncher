@@ -9,7 +9,6 @@ class DuoApp : Application() {
     override fun onCreate() {
         super.onCreate()
         // 工具类 Lang 从这里拿到全局 Context，进程起来后任何地方都能取当前语言的文案。
-        // 状态仍由 MainActivity 的 DuoState.init 负责，这里不提前读盘。
         //
         // 这里不再 override attachBaseContext 去换 Locale：Android 17 上系统在
         // handleBindApplication 里会立刻拿 Application 的 baseContext 取 Resources，
@@ -18,6 +17,12 @@ class DuoApp : Application() {
         //   · Lang.init 用一个本地化后的 Application Context 取文案（Lang.s）；
         //   · MainActivity.attachBaseContext 给界面资源套 Locale。
         Lang.init(this)
+        // 状态必须在这里读盘，不能只等 MainActivity：进程可能被无障碍服务 / 通知监听
+        // 单独拉起（灭屏、开机、覆盖安装后系统重绑服务），那条路径上不经过任何 Activity，
+        // DuoState 就停在字段默认值 —— 音乐胶囊会拿默认主题（深灰）去画，
+        // 和用户存档里选的黑 / 白对不上（2026-12-07 实机复现：存档 isleTheme=2 却画深灰）。
+        // init 内部有 ready 守卫，MainActivity 再调一次是空操作。
+        com.duolauncher.data.DuoState.init(this)
         // 清掉早期测试版注册过、但代码里早已删除的动态快捷方式（系统会把它们一直缓存下来，
         // 在「系统键盘快捷方式 → 所有快捷方式」里显示为 DuoLauncher 的「小窗测试」）。
         runCatching {

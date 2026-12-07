@@ -312,18 +312,20 @@ class IslandView(c: Context) : View(c) {
     }
 
     private fun pillBg(): Int {
-        // 底色永远画不透明纯色：透明度只管「整块胶囊透不透」，不参与混色。
-        // 以前把 islandAlpha 乘进颜色里（Color.argb(alpha, r,g,b)），半透明的黑
-        // 叠在浅壁纸上会混成灰——用户要的是「黑就是黑、白就是白」。
-        // 图层透明度由 IslandOverlay 统一加在 View.alpha 上（硬件合成，不逐帧混色）。
+        // 透明度只乘在底色上（原设计）：封面、文字、频谱保持不透明，
+        // 展开卡在半透明底色上依然读得清。整块 View.alpha 会把内容一起 fade 掉，弃用。
+        // 黑/白的纯度由 baseRgb 的纯色保证，系统「强制深色」对悬浮窗的反色
+        // 由 IslandOverlay 里的 setForceDarkAllowed(false) 挡掉。
         val (r, g, b) = baseRgb()
-        return Color.argb(255, r, g, b)
+        val a = (DuoState.islandAlpha * 255f).roundToInt().coerceIn(38, 255)
+        return Color.argb(a, r, g, b)
     }
 
-    /** 展开卡与胶囊同底色：整块卡片的透明度同样交给 View.alpha，层内不再各掺一档 */
+    /** 展开卡与胶囊同底色：透明度同样只乘在底色上 */
     private fun cardBg(): Int {
         val (r, g, b) = baseRgb()
-        return Color.argb(255, r, g, b)
+        val a = (DuoState.islandAlpha * 255f).roundToInt().coerceIn(38, 255)
+        return Color.argb(a, r, g, b)
     }
 
     /**

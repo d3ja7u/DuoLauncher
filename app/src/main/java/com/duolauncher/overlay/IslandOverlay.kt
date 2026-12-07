@@ -194,8 +194,9 @@ object IslandOverlay {
         // 绘制层：整屏宽 × 固定高，位置固定 (0,0)，不吃触摸
         val draw = IslandView(context)
         bind(draw)
-        // 透明度挂在 View.alpha 上（硬件合成）：颜色画纯色，透明只透整块
-        draw.alpha = DuoState.islandAlpha
+        // 系统「强制所有应用深色」会在合成层把自绘悬浮窗反色（白胶囊变黑，2026-12-07 实机踩到），
+        // 胶囊颜色是用户显式选的，不允许被系统改写。
+        draw.isForceDarkAllowed = false
         val added = runCatching { manager.addView(draw, drawParams(context)) }
         if (added.isFailure) {
             android.util.Log.w("IslandOverlay", "addView(draw) failed", added.exceptionOrNull())
@@ -204,6 +205,7 @@ object IslandOverlay {
 
         // 触摸层：透明，先按胶囊大小挂上
         val t = IslandView(context)
+        t.isForceDarkAllowed = false
         t.render = false
         // 展开进度跟着绘制层走，两层不再各记一份（见 IslandView.mirrorExpand）
         t.mirrorExpand = draw
@@ -238,7 +240,6 @@ object IslandOverlay {
         }
         val v = view ?: return
         // 透明度 / 配色变化：图层透明度直接同步，底色重画即可
-        v.alpha = DuoState.islandAlpha
         // 绘制层几何不动，只重画；只有「内容比画布还高」这种极端设置才补一次高度
         val need = canvasHeightPx(context)
         val lp = v.layoutParams as? WindowManager.LayoutParams
