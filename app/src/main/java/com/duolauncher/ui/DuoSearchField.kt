@@ -118,9 +118,7 @@ fun DuoSearchField(
                 setTextColor(colorNow.toArgb())
                 setHintTextColor(hintColorNow.toArgb())
                 runCatching {
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        textCursorDrawable = textCursorDrawable?.apply { setTint(cursorNow.toArgb()) }
-                    }
+                    textCursorDrawable = textCursorDrawable?.apply { setTint(cursorNow.toArgb()) }
                 }
                 setOnFocusChangeListener { _, has -> onFocus(has) }
                 addTextChangedListener(object : TextWatcher {
@@ -145,9 +143,7 @@ fun DuoSearchField(
             et.setTextColor(textColor.toArgb())
             et.setHintTextColor(hintColor.toArgb())
             runCatching {
-                if (Build.VERSION.SDK_INT >= 29) {
-                    et.textCursorDrawable = et.textCursorDrawable?.apply { setTint(cursorColor.toArgb()) }
-                }
+                et.textCursorDrawable = et.textCursorDrawable?.apply { setTint(cursorColor.toArgb()) }
             }
             if (autoFocus && !autoDone) {
                 autoDone = true

@@ -111,7 +111,7 @@ object AppRepository {
                                     if (userId == 0) "" else Lang.s(R.string.app_clone_suffix),
                                 packageName = cn.packageName,
                                 icon = icon,
-                                systemCategory = if (Build.VERSION.SDK_INT >= 26) ai.category else -1,
+                                systemCategory = ai.category,
                                 activityClass = cn.className,
                                 userId = userId,
                                 userHandle = uh
@@ -140,7 +140,7 @@ object AppRepository {
                         label = ri.loadLabel(pm).toString(),
                         packageName = ri.activityInfo.packageName,
                         icon = icon,
-                        systemCategory = if (Build.VERSION.SDK_INT >= 26) ai.category else -1,
+                        systemCategory = ai.category,
                         activityClass = ri.activityInfo.name
                     )
                 }.getOrNull()

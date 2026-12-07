@@ -1,7 +1,6 @@
 package com.duolauncher.ui
 
 import android.content.Context
-import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -763,7 +762,6 @@ private fun rememberDialogBlurBehind(radiusDp: Float, dim: Float): Boolean {
 }
 
 private fun crossWindowBlurEnabled(ctx: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
     val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return false
     return runCatching { wm.isCrossWindowBlurEnabled }.getOrDefault(false)
 }

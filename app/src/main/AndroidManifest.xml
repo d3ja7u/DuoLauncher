@@ -1,20 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- 在线更新：下载完 APK 后由用户确认安装，需系统「安装未知来源应用」开关 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- 灵动岛「录音机」触发项：查询系统当前活跃的录音配置 -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- 灵动岛：屏蔽系统来电界面时，用来自己接掉响铃中的电话（不接，系统就会画它自己的界面） -->
+    <!-- 三合一状态徽标的手电筒快捷入口 -->
     <uses-permission android:name="android.permission.FLASHLIGHT" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 搜索页检索通讯录联系人；运行时按需申请，未授权时不影响其它搜索功能 -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <uses-permission android:name="android.permission.BIND_APPWIDGET" />
+    <uses-permission
+        android:name="android.permission.BIND_APPWIDGET"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!--
@@ -25,9 +30,12 @@
             adb shell pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS
         未授权时设置页会给出这条命令并允许复制，功能不报错、只是写不进去。
     -->
-    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <!-- 状态徽标里的蜂窝信号格 / 双卡双排：读取真实信号强度（首次启动弹一次授权框；
          拒绝后可在「设置 → iOS 风格状态栏 → 电话权限」重新开启，未授权时回退为单卡满格） -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- 壁纸自动切换：设置系统主屏壁纸（安装即授予的普通权限，图片来自用户本机选择） -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- 展开通知栏 / 快捷开关（下滑手势）。多数 ROM 上是 normal 权限，安装即授予 -->

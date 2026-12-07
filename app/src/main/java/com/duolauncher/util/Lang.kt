@@ -14,7 +14,7 @@ import java.util.Locale
  * - 不指定时完全交给系统：values/ 是英文兜底，其它语言在 values-xx/ 里，由资源系统按设备语言匹配；
  *   系统语言没有对应资源时按 Android 规则回退到 values/，也就是英文。
  * - 在设置里手动指定后，用 createConfigurationContext 给 Application / Activity 套一层 Locale，
- *   再 recreate() 重建界面。比 AppCompatDelegate 少一个依赖，minSdk 28 也能用。
+ *   再 recreate() 重建界面。比 AppCompatDelegate 少一个依赖。
  * - [s] 是普通函数，在 Composable、onClick lambda、Service、工具类中都能直接取到当前语言的文案。
  */
 object Lang {

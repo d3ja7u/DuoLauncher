@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  项目级 Lint 豁免清单。
+  ObsoleteSdkInt：minSdk 已是 31，但 mipmap-anydpi-v26 目录名带 v26 限定符是自适应图标的
+  标准写法；改成 mipmap-anydpi 后本 AGP 版本 AAPT 反而解析不到资源，保留目录、豁免警告。
+-->
+<lint>
+    <issue id="ObsoleteSdkInt">
+        <ignore path="res/mipmap-anydpi-v26" />
+    </issue>
+</lint>

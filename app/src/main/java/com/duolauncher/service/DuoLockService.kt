@@ -8,7 +8,6 @@ import android.content.Intent
 import android.content.Context
 import android.graphics.Path
 import android.graphics.Rect
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -172,11 +171,7 @@ class DuoLockService : AccessibilityService() {
                 if (ok) {
                     runCatching {
                         val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            v.vibrate(VibrationEffect.createOneShot(18, 90))
-                        } else {
-                            @Suppress("DEPRECATION") v.vibrate(18)
-                        }
+                        v.vibrate(VibrationEffect.createOneShot(18, 90))
                     }
                 }
                 return true

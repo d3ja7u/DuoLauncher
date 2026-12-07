@@ -1,5 +1,6 @@
 package com.duolauncher.ui
 
+import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -37,6 +38,7 @@ import kotlin.math.roundToInt
 
 /** 取当前系统壁纸作为毛玻璃的模糊底图（动态壁纸时返回 null，自动降级为纯色玻璃） */
 @Composable
+@SuppressLint("MissingPermission") // 同上：读到就用，读不到 runCatching 降级为纯色底，不申请存储权限
 fun rememberWallpaperBitmap(): Bitmap? {
     val ctx = LocalContext.current
     // 壁纸自动切换后 version 递增，强制重新取一次系统壁纸，避免毛玻璃底图还是旧图

@@ -208,6 +208,10 @@ class IslandView(c: Context) : View(c) {
     private val path = Path()
     private val rectA = RectF()
     private val rectB = RectF()
+    // onDraw 里插值用的起止矩形与圆角数组：预分配复用，避免每帧分配触发 GC
+    private val rectFrom = RectF()
+    private val rectTo = RectF()
+    private val radiiArr = FloatArray(8)
     private val tmpRect = Rect()
 
     private var marqueeStart = SystemClock.uptimeMillis()
@@ -308,16 +312,18 @@ class IslandView(c: Context) : View(c) {
     }
 
     private fun pillBg(): Int {
+        // 底色永远画不透明纯色：透明度只管「整块胶囊透不透」，不参与混色。
+        // 以前把 islandAlpha 乘进颜色里（Color.argb(alpha, r,g,b)），半透明的黑
+        // 叠在浅壁纸上会混成灰——用户要的是「黑就是黑、白就是白」。
+        // 图层透明度由 IslandOverlay 统一加在 View.alpha 上（硬件合成，不逐帧混色）。
         val (r, g, b) = baseRgb()
-        val a = (DuoState.islandAlpha * 255f).roundToInt().coerceIn(38, 255)
-        return Color.argb(a, r, g, b)
+        return Color.argb(255, r, g, b)
     }
 
-    /** 展开卡的不透明度单独抬一档，否则胶囊调透之后卡片糊成一片 */
+    /** 展开卡与胶囊同底色：整块卡片的透明度同样交给 View.alpha，层内不再各掺一档 */
     private fun cardBg(): Int {
         val (r, g, b) = baseRgb()
-        val a = ((0.86f + 0.14f * DuoState.islandAlpha).coerceIn(0.86f, 1f) * 255f).roundToInt()
-        return Color.argb(a, r, g, b)
+        return Color.argb(255, r, g, b)
     }
 
     /**
@@ -470,16 +476,14 @@ class IslandView(c: Context) : View(c) {
     private fun screenCornerPx(): Float {
         if (cachedCornerPx > 0f) return cachedCornerPx
         var r = 0f
-        if (android.os.Build.VERSION.SDK_INT >= 31) {
-            runCatching {
-                val dm = context.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
-                val display = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY)
-                if (display != null) {
-                    // 四个角都要看：有的机型只报其中两个，取最大那个
-                    for (i in 0..3) {
-                        val c = display.getRoundedCorner(i) ?: continue
-                        if (c.radius > r) r = c.radius.toFloat()
-                    }
+        runCatching {
+            val dm = context.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager
+            val display = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY)
+            if (display != null) {
+                // 四个角都要看：有的机型只报其中两个，取最大那个
+                for (i in 0..3) {
+                    val c = display.getRoundedCorner(i) ?: continue
+                    if (c.radius > r) r = c.radius.toFloat()
                 }
             }
         }
@@ -509,18 +513,16 @@ class IslandView(c: Context) : View(c) {
         if (cachedCutL >= 0f) return cachedCutL to cachedCutR
         var l = 0f
         var r = 0f
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            runCatching {
-                val wm = context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
-                val cutout = wm.currentWindowMetrics.windowInsets.displayCutout
-                val w = screenW()
-                cutout?.boundingRects?.forEach { rect ->
-                    if (rect.width() <= 0 || rect.height() <= 0) return@forEach
-                    // 只认贴着左右边缘、且在上半屏的挖孔
-                    if (rect.top > resources.displayMetrics.heightPixels / 3) return@forEach
-                    if (rect.left <= 2) l = max(l, rect.right.toFloat())
-                    if (rect.right >= w - 2) r = max(r, w - rect.left.toFloat())
-                }
+        runCatching {
+            val wm = context.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
+            val cutout = wm.currentWindowMetrics.windowInsets.displayCutout
+            val w = screenW()
+            cutout?.boundingRects?.forEach { rect ->
+                if (rect.width() <= 0 || rect.height() <= 0) return@forEach
+                // 只认贴着左右边缘、且在上半屏的挖孔
+                if (rect.top > resources.displayMetrics.heightPixels / 3) return@forEach
+                if (rect.left <= 2) l = max(l, rect.right.toFloat())
+                if (rect.right >= w - 2) r = max(r, w - rect.left.toFloat())
             }
         }
         cachedCutL = l
@@ -812,9 +814,9 @@ class IslandView(c: Context) : View(c) {
         val card = card()
         val px = pillX()
         val py = pillY()
-        val from = RectF(px, py, px + pillW(), py + pillH())
+        val from = rectFrom.apply { set(px, py, px + pillW(), py + pillH()) }
         // 展开后是一块悬浮圆角卡（居中、宽度有上限、离顶 6dp），不是整屏贴边的板子
-        val to = RectF(cardL(), d(6f), cardL() + cardW(), card.h)
+        val to = rectTo.apply { set(cardL(), d(6f), cardL() + cardW(), card.h) }
         val cur = rectA
         cur.set(
             lerp(from.left, to.left, t), lerp(from.top, to.top, t),
@@ -824,12 +826,9 @@ class IslandView(c: Context) : View(c) {
         // 圆角：胶囊四角全圆 → 卡片圆角跟屏幕边缘一致（设置里可调），看着才是一整块
         val pr = d(DuoState.islandRadiusDp).coerceAtMost(pillH() / 2f)
         val cr = cardCorner(card.h)
-        val radii = floatArrayOf(
-            lerp(pr, cr, t), lerp(pr, cr, t),
-            lerp(pr, cr, t), lerp(pr, cr, t),
-            lerp(pr, cr, t), lerp(pr, cr, t),
-            lerp(pr, cr, t), lerp(pr, cr, t)
-        )
+        val radii = radiiArr
+        val rc = lerp(pr, cr, t)
+        for (i in radii.indices) radii[i] = rc
 
         path.reset()
         path.addRoundRect(cur, radii, Path.Direction.CW)

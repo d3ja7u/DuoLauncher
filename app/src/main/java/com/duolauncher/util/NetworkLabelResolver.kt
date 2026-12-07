@@ -3,8 +3,6 @@ package com.duolauncher.util
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
-import android.telephony.PhoneStateListener
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
@@ -40,29 +38,19 @@ object NetworkLabelResolver {
      * （跟启动器进程同生共死），拿着 Activity 会让整个 Activity 一直不能回收。
      */
     fun attach(ctx: Context) {
-        if (Build.VERSION.SDK_INT < 30 || registered != null) return
+        if (registered != null) return
         val app = ctx.applicationContext ?: return
         if (ContextCompat.checkSelfPermission(app, Manifest.permission.READ_PHONE_STATE)
             != PackageManager.PERMISSION_GRANTED) return
         runCatching {
             val tm = app.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-            if (Build.VERSION.SDK_INT >= 31) {
-                val cb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
-                    override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
-                        overrideType = info.overrideNetworkType
-                    }
+            val cb = object : TelephonyCallback(), TelephonyCallback.DisplayInfoListener {
+                override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
+                    overrideType = info.overrideNetworkType
                 }
-                tm.registerTelephonyCallback(app.mainExecutor, cb)
-                registered = cb
-            } else {
-                val listener = object : PhoneStateListener(app.mainExecutor) {
-                    override fun onDisplayInfoChanged(info: TelephonyDisplayInfo) {
-                        overrideType = info.overrideNetworkType
-                    }
-                }
-                tm.listen(listener, PhoneStateListener.LISTEN_DISPLAY_INFO_CHANGED)
-                registered = listener
             }
+            tm.registerTelephonyCallback(app.mainExecutor, cb)
+            registered = cb
         }
     }
 

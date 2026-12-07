@@ -79,13 +79,11 @@ object InstallStats {
 
     private fun versionCode(ctx: Context): Long = runCatching {
         val pi = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
-        if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode
-        else @Suppress("DEPRECATION") pi.versionCode.toLong()
+        pi.longVersionCode
     }.getOrDefault(0L)
 
     private fun language(ctx: Context): String = runCatching {
-        if (Build.VERSION.SDK_INT >= 24) ctx.resources.configuration.locales[0].language
-        else @Suppress("DEPRECATION") ctx.resources.configuration.locale.language
+        ctx.resources.configuration.locales[0].language
     }.getOrDefault(Lang.get(ctx)).take(8)
 
     /**

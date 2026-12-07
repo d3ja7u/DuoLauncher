@@ -3,7 +3,6 @@ package com.duolauncher.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.duolauncher.R
@@ -39,10 +38,9 @@ object ApkUpdater {
         data class Failed(val reason: String) : State()
     }
 
-    /** Android 8+ 需要用户手动授予「安装未知来源应用」 */
+    /** 安装更新需要用户手动授予「安装未知来源应用」 */
     fun canInstall(ctx: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-                ctx.packageManager.canRequestPackageInstalls()
+        ctx.packageManager.canRequestPackageInstalls()
 
     fun permissionIntent(ctx: Context): Intent =
         Intent(

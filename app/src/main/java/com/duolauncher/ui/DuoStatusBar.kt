@@ -1,6 +1,7 @@
 package com.duolauncher.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -161,7 +162,6 @@ private fun levelFromDbm(dbm: Int): Int = when {
  *  ③ 双卡时逐张活跃 SIM 再取一遍，外加 NetworkCapabilities 里的 dBm 兜底。
  */
 private fun readCellularLevel(app: Context): Int {
-    if (Build.VERSION.SDK_INT < 28) return 4
     val granted = app.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) ==
             PackageManager.PERMISSION_GRANTED
     if (!granted) return 4
@@ -172,11 +172,9 @@ private fun readCellularLevel(app: Context): Int {
         ss ?: return
         readAny = true
         best = maxOf(best, ss.level)
-        if (Build.VERSION.SDK_INT >= 30) {
-            runCatching {
-                ss.cellSignalStrengths.forEach { c ->
-                    best = maxOf(best, c.level, levelFromDbm(c.dbm))
-                }
+        runCatching {
+            ss.cellSignalStrengths.forEach { c ->
+                best = maxOf(best, c.level, levelFromDbm(c.dbm))
             }
         }
     }
@@ -196,7 +194,7 @@ private fun readCellularLevel(app: Context): Int {
             }
         }
     }
-    if (best < 4 && Build.VERSION.SDK_INT >= 29) {
+    if (best < 4) {
         runCatching {
             val cm = app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             val dbm = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }?.signalStrength
@@ -217,7 +215,6 @@ private fun readCellularLevel(app: Context): Int {
  * 读不到（无权限 / ROM 限制）时留空，绝不凭空造出第二张卡。
  */
 private fun readSimLevels(app: Context): List<Int> {
-    if (Build.VERSION.SDK_INT < 28) return emptyList()
     val granted = app.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) ==
             PackageManager.PERMISSION_GRANTED
     if (!granted) return emptyList()
@@ -231,10 +228,8 @@ private fun readSimLevels(app: Context): List<Int> {
                     .createForSubscriptionId(info.subscriptionId)
                 val ss = tm.signalStrength
                 var best = ss?.level ?: 0
-                if (Build.VERSION.SDK_INT >= 30) {
-                    ss?.cellSignalStrengths?.forEach { c ->
-                        best = maxOf(best, c.level, levelFromDbm(c.dbm))
-                    }
+                ss?.cellSignalStrengths?.forEach { c ->
+                    best = maxOf(best, c.level, levelFromDbm(c.dbm))
                 }
                 best.coerceIn(0, 4)
             }.getOrDefault(4)   // 单卡读不到时不如显示满格，避免误报「无信号」
@@ -1150,6 +1145,7 @@ private fun regionStats(bmp: Bitmap, bounds: Rect?, sw: Int, sh: Int): RegionSta
  * ② 用户从图库手动设置的静态壁纸：系统壁纸 drawable。
  * 读不到位图时返回 null（保持上一次结论），不为此申请额外权限。
  */
+@SuppressLint("MissingPermission") // 读系统壁纸无需专门权限时直接成功；个别 ROM 拒绝时 runCatching 降级为纯色，不申请 MANAGE_EXTERNAL_STORAGE
 private fun computeRegionStats(ctx: Context, bounds: Rect?): RegionStats? {
     if (bounds == null) return null
     val dm = ctx.resources.displayMetrics
@@ -1319,22 +1315,20 @@ private fun rememberWallpaperInk(bounds: Rect?): State<Boolean> {
             }
             lifecycleOwner.lifecycle.addObserver(observer)
             inkObserver = observer
-            if (Build.VERSION.SDK_INT >= 24) {
-                val listener = WallpaperManager.OnColorsChangedListener { _, _ ->
-                    if (inkBooted) inkSchedule(app, inkBounds)
-                }
-                WallpaperManager.getInstance(app).addOnColorsChangedListener(
-                    listener, Handler(Looper.getMainLooper())
-                )
-                inkListener = listener
+            val listener = WallpaperManager.OnColorsChangedListener { _, _ ->
+                if (inkBooted) inkSchedule(app, inkBounds)
             }
+            WallpaperManager.getInstance(app).addOnColorsChangedListener(
+                listener, Handler(Looper.getMainLooper())
+            )
+            inkListener = listener
         }
         onDispose {
             if (--inkRefs == 0) {
                 inkObserver?.let { inkLifecycle?.removeObserver(it) }
                 inkObserver = null
                 inkLifecycle = null
-                if (Build.VERSION.SDK_INT >= 24) inkListener?.let { l ->
+                inkListener?.let { l ->
                     runCatching {
                         WallpaperManager.getInstance(inkApp ?: app)
                             .removeOnColorsChangedListener(l)

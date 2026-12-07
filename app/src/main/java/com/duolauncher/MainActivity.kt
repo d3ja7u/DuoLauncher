@@ -91,10 +91,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         DuoState.init(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        if (Build.VERSION.SDK_INT >= 28) {
-            window.attributes = window.attributes.apply {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-            }
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         // 顶部占用高度交给 DuoState 统一记录：取「状态栏高度」与「挖孔包围盒下沿」的较大值。
         // 有的机型（Titan 2 Elite）挖孔开在左上角，statusBars.top 很小甚至为 0，
@@ -149,7 +147,6 @@ class MainActivity : ComponentActivity() {
      * TT2 与 TT2 Elite 用同一套设置，角半径不同，表现就不一样。读不到时返回 0。
      */
     private fun topRightCornerRadiusPx(): Int {
-        if (Build.VERSION.SDK_INT < 31) return 0
         return runCatching {
             display?.getRoundedCorner(android.view.RoundedCorner.POSITION_TOP_RIGHT)?.radius ?: 0
         }.getOrDefault(0)
@@ -157,7 +154,6 @@ class MainActivity : ComponentActivity() {
 
     /** 首次启动申请一次「电话状态」权限，用于显示真实蜂窝信号格与双卡双排；拒绝后可在设置页重新开启 */
     private fun maybeAskPhonePermission() {
-        if (Build.VERSION.SDK_INT < 28) return
         val granted = ContextCompat.checkSelfPermission(
             this, android.Manifest.permission.READ_PHONE_STATE
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED

@@ -604,8 +604,8 @@ object DuoState {
                 if (it > 0 && it <= android.os.SystemClock.elapsedRealtime()) it else 0L
             }
             islandCardRadiusDp = o.optDouble("isleCardR", 0.0).toFloat().coerceIn(0f, 48f)
-            islandTheme = o.optInt("isleTheme", 0).coerceIn(0, 2)
-            islandAlpha = o.optDouble("isleAlpha", 1.0).toFloat().coerceIn(0.15f, 1f)
+            islandTheme = o.optInt("isleTheme", 1).coerceIn(0, 2)
+            islandAlpha = o.optDouble("isleAlpha", 0.6).toFloat().coerceIn(0.15f, 1f)
             islandShowTitle = o.optBoolean("isleTitle", false)
             // 胶囊手势：两项各自独立开关。老存档没这些键 → 用默认值。
             islandGestureSwipe = o.optBoolean("isleGtSwipe", true)

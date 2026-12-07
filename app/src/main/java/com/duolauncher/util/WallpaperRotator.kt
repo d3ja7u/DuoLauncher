@@ -9,7 +9,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
 import android.net.Uri
-import android.os.Build
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.WindowManager
@@ -47,15 +46,8 @@ object WallpaperRotator {
     /** 真实屏幕尺寸（含系统栏）。壁纸裁剪框必须按这个比例，不能用 desiredMinimum*（那可能是正方形）。 */
     private fun screenSize(ctx: Context): Pair<Int, Int> {
         val wm = ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val b = wm.maximumWindowMetrics.bounds
-            b.width().coerceAtLeast(1) to b.height().coerceAtLeast(1)
-        } else {
-            val dm = DisplayMetrics()
-            @Suppress("DEPRECATION")
-            wm.defaultDisplay.getRealMetrics(dm)
-            dm.widthPixels.coerceAtLeast(1) to dm.heightPixels.coerceAtLeast(1)
-        }
+        val b = wm.maximumWindowMetrics.bounds
+        return b.width().coerceAtLeast(1) to b.height().coerceAtLeast(1)
     }
 
     /** 文件名带时间戳，按名称排序即导入顺序 */

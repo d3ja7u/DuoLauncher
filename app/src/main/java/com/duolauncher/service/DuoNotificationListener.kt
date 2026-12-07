@@ -17,7 +17,6 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.net.Uri
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -806,7 +805,6 @@ class DuoNotificationListener : NotificationListenerService() {
     private fun appKeyOf(sbn: StatusBarNotification): String {
         val pkg = sbn.packageName ?: return ""
         val serial = runCatching {
-            if (Build.VERSION.SDK_INT < 29) return@runCatching -1L
             val uh = sbn.user ?: return@runCatching -1L
             if (uh == Process.myUserHandle()) return@runCatching -1L
             // 按 UserHandle 缓存：序列号在进程生命周期内不会变，而通知回调是每条都走一遍

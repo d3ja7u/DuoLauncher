@@ -194,6 +194,8 @@ object IslandOverlay {
         // 绘制层：整屏宽 × 固定高，位置固定 (0,0)，不吃触摸
         val draw = IslandView(context)
         bind(draw)
+        // 透明度挂在 View.alpha 上（硬件合成）：颜色画纯色，透明只透整块
+        draw.alpha = DuoState.islandAlpha
         val added = runCatching { manager.addView(draw, drawParams(context)) }
         if (added.isFailure) {
             android.util.Log.w("IslandOverlay", "addView(draw) failed", added.exceptionOrNull())
@@ -235,6 +237,8 @@ object IslandOverlay {
             return
         }
         val v = view ?: return
+        // 透明度 / 配色变化：图层透明度直接同步，底色重画即可
+        v.alpha = DuoState.islandAlpha
         // 绘制层几何不动，只重画；只有「内容比画布还高」这种极端设置才补一次高度
         val need = canvasHeightPx(context)
         val lp = v.layoutParams as? WindowManager.LayoutParams
@@ -735,13 +739,8 @@ object IslandOverlay {
     }
 
     private fun WindowManager.LayoutParams.applyCutoutMode() {
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        } else if (android.os.Build.VERSION.SDK_INT >= 28) {
-            layoutInDisplayCutoutMode =
-                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        }
+        layoutInDisplayCutoutMode =
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
     }
 
 

@@ -14,7 +14,10 @@ android {
 
     defaultConfig {
         applicationId = "com.duolauncher"
-        minSdk = 28
+        // 2026-12-07：minSdk 28 → 31。代码里已用 Transliterator(29)、getOverrideNetworkType(30)、
+        // getAudioDeviceInfo(31) 等 API，minSdk 28 时在低版本设备会崩；实际目标机型全是
+        // Android 14+，直接抬到 31，把 minSdk 承诺做实（同时清掉一批恒真的版本判断）。
+        minSdk = 31
         targetSdk = 34
         // 版本号铁律（2026-11-30 齐老师明确）：
         //   正式版没发布前，versionName 一律沿用线上正式版，只递增 versionCode。
@@ -24,7 +27,8 @@ android {
         // 2026-12-01：v1.8.0 正式发布，versionCode 289（高于所有测试包）。
         // 2026-12-02：权限引导测试包 290；封面切换动画测试包 291；封面左右翻转测试包 292-296。
         // 2026-12-02：v1.8.1 正式发布，versionCode 315（高于所有已发出的测试包）。
-        versionCode = 315
+        // 2026-12-07：权限恢复 + 胶囊配色解耦 + minSdk 31 测试包 316。
+        versionCode = 316
         versionName = "1.8.1"
     }
 

@@ -296,7 +296,6 @@ object IslandTriggers {
     private fun detectFullscreen(): Boolean {
         forcedFullscreen?.let { return it }
         if (DuoState.homeForeground) return false
-        if (Build.VERSION.SDK_INT < 30) return false
         val svc = DuoLockService.current() ?: return false
         return runCatching {
             val wm = svc.getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
