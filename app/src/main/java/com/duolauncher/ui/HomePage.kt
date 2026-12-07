@@ -1212,14 +1212,22 @@ fun HomePage(
         if (DuoState.showDuoStatus) {
             DuoStatusBar(
                 dark = dark,
-                modifier = Modifier
-                    .align(if (DuoState.statusRight) Alignment.TopEnd else Alignment.TopStart)
-                    .padding(
-                        top = statusDrawTop.dp,
-                        start = sidebarGap,
-                        end = sidebarGap
-                    )
-                    .width(sidebarWidth)
+                // iOS 风格是整行横排（左时间、右图标），铺满宽度；三合一保持原来的左/右窄列
+                modifier = if (DuoState.statusBarStyle == 1) {
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(top = statusDrawTop.dp, start = 16.dp, end = 16.dp)
+                } else {
+                    Modifier
+                        .align(if (DuoState.statusRight) Alignment.TopEnd else Alignment.TopStart)
+                        .padding(
+                            top = statusDrawTop.dp,
+                            start = sidebarGap,
+                            end = sidebarGap
+                        )
+                        .width(sidebarWidth)
+                }
             )
         }
 

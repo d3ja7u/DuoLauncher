@@ -989,14 +989,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         }
                         // 主屏自身的显示与操作：从「手势」分组搬过来的，它们作用于桌面本身，
                         // 与图标行列同属一类；「手势」只留真正的全局手势。
-                        SettingToggle(
-                            Lang.s(R.string.show_sys_status),
-                            Lang.s(R.string.show_sys_status_desc),
-                            !DuoState.hideStatusBar, dark
-                        ) {
-                            DuoState.hideStatusBar = !it; DuoState.save()
-                            nav.toast(Lang.s(R.string.toast_restart_launcher))
-                        }
                         SettingToggle(Lang.s(R.string.show_page_dots), null, DuoState.showPageDots, dark) { DuoState.showPageDots = it; DuoState.save() }
                         SettingToggle(Lang.s(R.string.reverse_pages), Lang.s(R.string.reverse_pages_desc),
                             DuoState.reversePages, dark) { DuoState.reversePages = it; DuoState.save() }
@@ -1096,6 +1088,32 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 SectionTitle(Lang.s(R.string.sec_status_bar), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
+                        // 状态栏样式：三合一徽标（默认）/ iOS 风格整行（左时间、右信号·WiFi·电池）
+                        SettingRow(Lang.s(R.string.status_style), Lang.s(R.string.status_style_desc), dark,
+                            trailing = {
+                                Row {
+                                    listOf(0 to Lang.s(R.string.status_style_tri), 1 to Lang.s(R.string.status_style_ios)).forEach { (v, label) ->
+                                        val on = DuoState.statusBarStyle == v
+                                        Text(
+                                            label,
+                                            fontSize = 13.sp,
+                                            color = if (on) Color.White else glassTextColor(dark),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
+                                                .clickable { DuoState.statusBarStyle = v; DuoState.save() }
+                                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                }
+                            })
+                        // 原「显示系统状态栏」开关搬到这里，改成正向表述：隐藏其他系统图标
+                        SettingToggle(Lang.s(R.string.hide_sys_icons), Lang.s(R.string.hide_sys_icons_desc),
+                            DuoState.hideStatusBar, dark) {
+                            DuoState.hideStatusBar = it; DuoState.save()
+                            nav.toast(Lang.s(R.string.toast_restart_launcher))
+                        }
                         SettingToggle(Lang.s(R.string.status_time_signal), Lang.s(R.string.status_time_signal_desc),
                             DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),

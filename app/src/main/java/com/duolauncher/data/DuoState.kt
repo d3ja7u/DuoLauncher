@@ -416,6 +416,8 @@ object DuoState {
     var showStatusTime by mutableStateOf(true)
     /** 右上角是否显示三合一徽标（电量环 + WiFi / 信号点） */
     var showStatusBadge by mutableStateOf(true)
+    /** 状态栏样式：0=三合一徽标（时间+电量环），1=iOS 风格（左时间、右信号/WiFi/横电池） */
+    var statusBarStyle by mutableStateOf(0)
     /**
      * 时间 + 三合一徽标的实际高度（dp）。**唯一口径**：HomePage 排版、
      * [gridTopGapDp]、胶囊与侧栏避让都读它，避免关掉其中一项后还留着空档。
@@ -423,6 +425,12 @@ object DuoState {
     fun statusBlockHeightDp(): Float {
         if (!showDuoStatus) return 0f
         val scale = statusScale.coerceIn(0.55f, 1.8f)
+        // iOS 风格是横排一行（左时间、右图标）：行高固定 18dp×scale，
+        // 时间 / 徽标两个开关在这里只决定「是否整条都不显示」
+        if (statusBarStyle == 1) {
+            if (!showStatusTime && !showStatusBadge) return 0f
+            return 18f * scale
+        }
         val timeH = 18f * 1.35f * scale
         val badgeH = 50f * scale
         val gap = if (showStatusTime && showStatusBadge) 2f * scale else 0f
@@ -641,6 +649,7 @@ object DuoState {
             showBatteryNumber = o.optBoolean("battNum", true)
             showStatusTime = o.optBoolean("stTime", true)
             showStatusBadge = o.optBoolean("stBadge", true)
+            statusBarStyle = if (o.optInt("sbStyle", 0) == 1) 1 else 0
             wallpaperRotate = o.optBoolean("wpRotate", false)
             wallpaperIntervalMin = o.optInt("wpInterval", 60).let { if (it > 0) it else 60 }
             wallpaperRandom = o.optBoolean("wpRandom", false)
@@ -864,6 +873,7 @@ object DuoState {
             o.put("battNum", showBatteryNumber)
             o.put("stTime", showStatusTime)
             o.put("stBadge", showStatusBadge)
+            o.put("sbStyle", statusBarStyle)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)
             o.put("wpRandom", wallpaperRandom)
@@ -943,7 +953,7 @@ object DuoState {
         // "isleGtDbl" 是老的「双击暂停」开关，双击手势已下线，留着是为了让「重置所有设置」能清干净
         "isleGtDbl",
         "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
-        "battNum", "stTime", "stBadge",
+        "battNum", "stTime", "stBadge", "sbStyle",
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉
         "stNotifIcons", "stNotifNums",
         "wpRotate", "wpInterval", "wpRandom", "wpSwipe", "wpSyncLs",

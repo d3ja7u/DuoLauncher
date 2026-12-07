@@ -25,11 +25,15 @@ import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -51,6 +55,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -643,7 +648,10 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier) {
                 if (w <= fitPx || w <= 0) base else (base * fitPx / w).coerceAtLeast(base * 0.62f)
             }
         }
-        Column(
+        if (DuoState.statusBarStyle == 1) {
+            // iOS 风格：整行横排，左时间、右信号/WiFi/横电池
+            IosStatusRow(status, scale, inkColor, shade, fillColor, measurer)
+        } else Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (DuoState.showStatusTime) {
@@ -806,6 +814,132 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier) {
         }
         }
     }
+    }
+}
+
+/**
+ * iOS 风格状态栏（参考用户截图）：时间居左，右侧「蜂窝信号条 + WiFi 扇 + 横电池（百分比嵌在胶囊内）」。
+ * 双卡画两组信号条；连 WiFi 时信号条与电池之间加 WiFi 扇。颜色与三合一徽标同一套
+ * 壁纸明暗自适应（inkColor / shade / fillColor），任何壁纸上都看得清。
+ */
+@Composable
+private fun IosStatusRow(
+    status: DuoStatus,
+    scale: Float,
+    inkColor: Color,
+    shade: Color,
+    fillColor: Color,
+    measurer: androidx.compose.ui.text.TextMeasurer
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        if (DuoState.showStatusTime) {
+            Text(
+                text = status.time,
+                fontSize = (15f * scale).sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.3.sp,
+                color = inkColor,
+                maxLines = 1,
+                softWrap = false,
+                style = TextStyle(shadow = Shadow(shade, Offset(0f, 1.6f * scale), 3.5f * scale))
+            )
+        } else {
+            Spacer(Modifier.width(1.dp))
+        }
+        if (DuoState.showStatusBadge) {
+            val sims = if (status.simLevels.size >= 2) status.simLevels else listOf(status.level)
+            val showWifi = status.wifi
+            // 排版常量（dp，进 Canvas 后乘 scale×density）
+            val barW = 3.0f * scale; val barGap = 1.6f * scale
+            val groupW = 4 * barW + 3 * barGap
+            val wifiW = 13f * scale
+            val pillW = 25f * scale; val pillH = 12f * scale
+            val gap = 5.5f * scale
+            var w = sims.size * groupW + (sims.size - 1) * gap + pillW
+            if (showWifi) w += wifiW + gap
+            val h = 14f * scale
+            Canvas(Modifier.size(w.dp, h.dp)) {
+                val u = scale * density   // 1dp 对应的像素（含缩放）
+                var x = 0f
+                // ── 蜂窝信号条：iOS 的 4 根升序圆头条，每张卡一组 ──
+                val heights = floatArrayOf(4.5f, 7f, 9.5f, 12f)
+                sims.forEachIndexed { si, lv ->
+                    for (i in 0..3) {
+                        val bh = heights[i] * u
+                        val bx = x + i * (barW * u + barGap * u)
+                        drawRoundRect(
+                            color = if (i < lv) inkColor else inkColor.copy(alpha = 0.35f),
+                            topLeft = Offset(bx, size.height - bh),
+                            size = Size(barW * u, bh),
+                            cornerRadius = CornerRadius(1.2f * u)
+                        )
+                    }
+                    x += groupW * u
+                    if (si < sims.size - 1 || showWifi) x += gap * u
+                }
+                // ── WiFi 扇：圆点 + 三段实心弧 ──
+                if (showWifi) {
+                    val cxw = x + wifiW * u / 2f
+                    val cyw = size.height - 1.6f * u
+                    drawCircle(inkColor, radius = 1.7f * u, center = Offset(cxw, cyw))
+                    listOf(4.6f, 7.6f, 10.6f).forEach { r ->
+                        drawArc(
+                            color = inkColor, startAngle = 225f, sweepAngle = 90f, useCenter = false,
+                            topLeft = Offset(cxw - r * u, cyw - r * u),
+                            size = Size(r * u * 2, r * u * 2),
+                            style = Stroke(width = 2.4f * u, cap = StrokeCap.Round)
+                        )
+                    }
+                    x += wifiW * u + gap * u
+                }
+                // ── 横电池：百分比嵌在胶囊里（参考图样式），填充色跟随电量/充电状态 ──
+                val px = x
+                val py = (size.height - pillH * u) / 2f
+                drawRoundRect(
+                    color = inkColor.copy(alpha = 0.35f),
+                    topLeft = Offset(px, py),
+                    size = Size(pillW * u, pillH * u),
+                    cornerRadius = CornerRadius(3.6f * u),
+                    style = Stroke(width = 1.1f * u)
+                )
+                drawRoundRect(
+                    color = inkColor.copy(alpha = 0.35f),
+                    topLeft = Offset(px + pillW * u + 1.2f * u, py + pillH * u * 0.3f),
+                    size = Size(1.6f * u, pillH * u * 0.4f),
+                    cornerRadius = CornerRadius(0.8f * u)
+                )
+                val inset = 1.8f * u
+                val fw = (pillW * u - inset * 2) * status.battery.coerceIn(0, 100) / 100f
+                if (fw > 0.5f) {
+                    drawRoundRect(
+                        color = fillColor,
+                        topLeft = Offset(px + inset, py + inset),
+                        size = Size(fw, pillH * u - inset * 2),
+                        cornerRadius = CornerRadius(2.2f * u)
+                    )
+                }
+                // 数字：填充过半时换成与填充对比的颜色（参考图白底深字），否则跟内容同色
+                val numColor = if (status.battery >= 50) {
+                    if (inkColor == Color.White) Color.Black else Color.White
+                } else inkColor
+                val numStyle = TextStyle(
+                    color = numColor,
+                    fontSize = (9.5f * u).toSp(),
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = (-0.5).sp,
+                    shadow = Shadow(shade, Offset(0f, 0.8f * u), 1.6f * u)
+                )
+                val num = measurer.measure(AnnotatedString("${status.battery}"), numStyle)
+                drawText(
+                    num,
+                    topLeft = Offset(px + (pillW * u - num.size.width) / 2f, py + (pillH * u - num.size.height) / 2f)
+                )
+            }
+        }
     }
 }
 
