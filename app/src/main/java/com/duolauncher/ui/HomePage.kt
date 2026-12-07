@@ -203,6 +203,14 @@ fun HomePage(
     val leftSide = DuoState.sidebarLeft
     // 底部程序坞模式：坞横向排在屏幕底边，不再占用左/右纵向通道（网格两侧回到常规边距）
     val bottomDock = DuoState.sidebarBottom
+    // 底部坞整条左右到边：图标先按可用宽度自动收敛（和纵向侧栏同一个思路，保底 30dp），
+    // 收敛后仍排不下才横向滚动，避免图标被卡片边缘切一半
+    val dockAvailW = cfg.screenWidthDp - 2 * 8 - 2 * 10   // 卡片外边距 + 内 padding 两侧
+    val dockMaxByW = if (sidebarItemN > 0)
+        (dockAvailW - (sidebarItemN - 1).coerceAtLeast(0) * sbGapF) / sidebarItemN
+    else sidebarBaseSize
+    val dockIconSize = minOf(sidebarBaseSize, dockMaxByW)
+        .coerceAtLeast(if (sidebarItemN > 1) 30f else 0f).dp
     // 侧栏改为垂直居中（见下方 GlassCard 的 align）：框始终在屏幕竖直中线，
     // 应用数量少时整条偏短、居中；数量多时对称变长，不再贴顶或贴底。
     val sidebarMaxHeight = 430.dp
@@ -1066,13 +1074,13 @@ fun HomePage(
         }
 
         // 侧栏 / 底部程序坞共用的条目渲染器：摆放方向（Column/Row）不同，点击逻辑完全一致
-        val dockItem: @Composable (SidebarItem) -> Unit = { item ->
+        val dockItem: @Composable (SidebarItem, Dp) -> Unit = { item, itemSize ->
             if (item.type == "app") {
                 val app = DuoState.appOf(item.value)
                 if (app != null) {
                     AppIconCell(
                         app = app,
-                        size = sidebarIconSize,
+                        size = itemSize,
                         showLabel = false,
                         onWallpaper = true,
                         wobble = editMode,
@@ -1083,7 +1091,7 @@ fun HomePage(
                         onLongClick = { sidebarMenu = item }
                     )
                 } else {
-                    Box(Modifier.size(sidebarIconSize).clip(squircle(24)).padding(10.dp)) {
+                    Box(Modifier.size(itemSize).clip(squircle(24)).padding(10.dp)) {
                         Icon(Icons.Filled.QuestionMark, null, tint = glassTextColor(dark))
                     }
                 }
@@ -1091,7 +1099,7 @@ fun HomePage(
                 val action = DuoActions.of(item.value)
                 ActionIconCell(
                     action = action,
-                    size = sidebarIconSize,
+                    size = itemSize,
                     showLabel = false,
                     onWallpaper = true,
                     wobble = editMode,
@@ -1120,26 +1128,28 @@ fun HomePage(
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 10.dp)
             ) {
                 GlassCard(
-                    modifier = Modifier.widthIn(max = 340.dp),
-                    // 圆角沿用侧栏那套「跟宽度走」的比例，观感一致
-                    radius = (sidebarWidth.value * 0.29f).coerceIn(14f, 30f).dp,
+                    modifier = Modifier.fillMaxWidth(),
+                    // 整条到边的横坞用固定大圆角，接近系统 Dock 的观感
+                    radius = 26.dp,
                     level = DuoState.glassLevel,
                     fill = DuoState.sidebarGlass,
                     dark = dark
                 ) {
-                    Row(
-                        Modifier
-                            .padding(horizontal = 8.dp, vertical = 9.dp)
-                            .widthIn(max = 320.dp)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(sidebarItemGap),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        DuoState.sidebar.toList().take(9).forEach { dockItem(it) }
+                    // 条目少时整排水平居中；排不下才横向滚动（滚动边界在卡片内，不再切图标）
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Row(
+                            Modifier
+                                .padding(horizontal = 10.dp, vertical = 9.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(sidebarItemGap),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DuoState.sidebar.toList().take(9).forEach { dockItem(it, dockIconSize) }
+                        }
                     }
                 }
             }
@@ -1186,7 +1196,7 @@ fun HomePage(
                 verticalArrangement = Arrangement.spacedBy(sidebarItemGap),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                DuoState.sidebar.toList().take(9).forEach { dockItem(it) }
+                DuoState.sidebar.toList().take(9).forEach { dockItem(it, sidebarIconSize) }
             }
         }
         }
@@ -1219,7 +1229,7 @@ fun HomePage(
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 18.dp, vertical = 18.dp)
                     // 底部程序坞开启时，页面指示点抬到坞的上方，避免被玻璃卡片盖住
-                    .then(if (showSidebar && bottomDock) Modifier.padding(bottom = sidebarIconSize + 26.dp) else Modifier)
+                    .then(if (showSidebar && bottomDock) Modifier.padding(bottom = dockIconSize + 26.dp) else Modifier)
                     .then(
                         if (dragToken != null) Modifier
                             .clip(RoundedCornerShape(16.dp))
