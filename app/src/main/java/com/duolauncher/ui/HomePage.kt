@@ -129,7 +129,10 @@ fun HomePage(
     val sidebarItemN = DuoState.sidebar.size.coerceAtMost(9)
     val sidebarBaseSize = 54f * DuoState.sidebarIconScale
     val sbGapF = DuoState.sidebarGapDp
-    val sbAvail = 430f - 18f - (sidebarItemN - 1).coerceAtLeast(0) * sbGapF
+    // 间距的视觉修正：同样的 dp，竖直叠放比横向排开更显挤（图标透明边距方向不同）。
+    // 左/右纵向通道加 15dp 下限（实机验证「刚刚好」的那档），底部横坞按设置原值走
+    val sbGapV = sbGapF.coerceAtLeast(15f)
+    val sbAvail = 430f - 18f - (sidebarItemN - 1).coerceAtLeast(0) * sbGapV
     val sbMaxByH = if (sidebarItemN > 0) sbAvail / sidebarItemN else sidebarBaseSize
     // 间距上限放到 40dp 后，9 个图标纯按高度算会被压到 10dp 左右（比一个字母还小）。
     // 保底 30dp，多出来的高度交给下面 Column 的 verticalScroll —— 宁可滑一下，也不缩成小点。
@@ -1193,7 +1196,7 @@ fun HomePage(
                     .widthIn(max = 120.dp)
                     .heightIn(max = sidebarMaxHeight)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(sidebarItemGap),
+                verticalArrangement = Arrangement.spacedBy(sbGapV.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 DuoState.sidebar.toList().take(9).forEach { dockItem(it, sidebarIconSize) }
