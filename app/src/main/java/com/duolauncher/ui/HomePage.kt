@@ -1131,27 +1131,27 @@ fun HomePage(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 10.dp)
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
             ) {
                 GlassCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    // 整条到边的横坞用固定大圆角，接近系统 Dock 的观感
+                    // 卡片宽度随内容收拢：应用少时只包住图标、水平居中，
+                    // 只有排不下才撑到可用宽度并横向滚动（不再整条拉满）
+                    modifier = Modifier,
                     radius = 26.dp,
                     level = DuoState.glassLevel,
                     fill = DuoState.sidebarGlass,
                     dark = dark
                 ) {
-                    // 条目少时整排水平居中；排不下才横向滚动（滚动边界在卡片内，不再切图标）
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Row(
-                            Modifier
-                                .padding(horizontal = 10.dp, vertical = 9.dp)
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(sidebarItemGap),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            DuoState.sidebar.toList().take(9).forEach { dockItem(it, dockIconSize) }
-                        }
+                    // 条目少时卡片随内容收宽；排不下才横向滚动（滚动边界在卡片内，不再切图标）
+                    Row(
+                        Modifier
+                            .padding(horizontal = 10.dp, vertical = 9.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(sidebarItemGap),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DuoState.sidebar.toList().take(9).forEach { dockItem(it, dockIconSize) }
                     }
                 }
             }
