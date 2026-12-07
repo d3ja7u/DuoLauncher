@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import android.graphics.drawable.Drawable
@@ -506,6 +508,14 @@ fun IosMenuDialog(
             (view.parent as? DialogWindowProvider)?.window?.let { w ->
                 w.setDimAmount(0f)
                 w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
+                // 菜单是独立窗口，不跟着主窗口沉浸的话一获焦系统状态栏就「回来」，
+                // 和左上角自制时钟并排很难看；按主窗口同一开关同步隐藏
+                if (DuoState.hideStatusBar) {
+                    val c = WindowInsetsControllerCompat(w, w.decorView)
+                    c.hide(WindowInsetsCompat.Type.statusBars())
+                    c.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                }
             }
         }
         Box(
