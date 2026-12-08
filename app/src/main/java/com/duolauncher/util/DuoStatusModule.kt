@@ -63,12 +63,55 @@ object DuoStatusModule {
 
     /** 释放内置模块 APK 到私有缓存并交给系统安装器 */
     fun installBundled(ctx: Context): Boolean = runCatching {
+        ApkUpdater.install(ctx, extractBundled(ctx))
+    }.getOrDefault(false)
+
+    /** 378：释放内置模块 APK 到缓存（手动更新与静默自动更新共用） */
+    private fun extractBundled(ctx: Context): File {
         val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
         val out = File(dir, "duostatus.apk")
         ctx.assets.open("duostatus.apk").use { input ->
             FileOutputStream(out).use { o -> input.copyTo(o) }
         }
-        ApkUpdater.install(ctx, out)
+        return out
+    }
+
+    private const val PKG = "com.duolauncher.duostatus"
+
+    /** 378：已装模块 versionCode；未安装 -1 */
+    fun installedVersionCode(ctx: Context): Int = runCatching {
+        @Suppress("DEPRECATION")
+        ctx.packageManager.getPackageInfo(PKG, 0).versionCode
+    }.getOrDefault(-1)
+
+    /** 378：内置模块 APK 的 versionCode */
+    fun bundledVersionCode(ctx: Context): Int = runCatching {
+        val info = ctx.packageManager.getPackageArchiveInfo(extractBundled(ctx).absolutePath, 0)
+        @Suppress("DEPRECATION")
+        info?.versionCode ?: -1
+    }.getOrDefault(-1)
+
+    private fun rootAvailable(): Boolean = runCatching {
+        val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
+        p.waitFor() == 0 && p.inputStream.bufferedReader().readText().contains("uid=0")
+    }.getOrDefault(false)
+
+    /**
+     * 378：模块静默自动更新——内置包比已装版本新且设备有 root 时，直接 pm install -r
+     * 并重启 SystemUI 让新模块代码注入生效；无 root / 版本已新 / 未安装返回 false
+     * （未安装走设置里的引导安装，无 root 走手动更新行）。
+     */
+    fun autoUpdateIfNeeded(ctx: Context): Boolean = runCatching {
+        val inst = installedVersionCode(ctx)
+        if (inst < 0) return@runCatching false
+        val bun = bundledVersionCode(ctx)
+        if (bun <= inst) return@runCatching false
+        if (!rootAvailable()) return@runCatching false
+        val out = extractBundled(ctx)
+        val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "pm install -r " + out.absolutePath))
+        if (p.waitFor() != 0) return@runCatching false
+        restartSystemUi()
+        true
     }.getOrDefault(false)
 
     /** 372：root 重启 SystemUI（勾选 scope 后让 LSPosed hook 重新注入）；无 root 权限返回 false */

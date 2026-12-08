@@ -116,6 +116,16 @@ class MainActivity : ComponentActivity() {
         ViewCompat.requestApplyInsets(window.decorView)
         reloadApps()
 
+        // 378：内置模块比已装版本新且有 root 时静默更新并重启 SystemUI，
+        // 让模块侧修复随启动器包直接生效，不再需要手动更新模块
+        Thread {
+            runCatching {
+                if (com.duolauncher.util.DuoStatusModule.autoUpdateIfNeeded(applicationContext)) {
+                    com.duolauncher.util.DuoStatusModule.sync(applicationContext)
+                }
+            }
+        }.start()
+
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
