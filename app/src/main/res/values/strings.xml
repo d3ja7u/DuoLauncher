@@ -530,7 +530,7 @@
     <string name="status_style_tri">Arc badge</string>
     <string name="status_style_ios">iOS style</string>
     <string name="hide_sys_icons">Hide other system icons</string>
-    <string name="hide_sys_icons_desc">Hide the system status bar (notification, carrier, alarm icons); only DuoLauncher\'s status bar remains</string>
+    <string name="hide_sys_icons_desc">Hides secondary status bar icons (silent/vibrate, Bluetooth, alarm, carrier) while keeping notifications and signal/WiFi/battery; on some ROMs the system shows an extra placeholder icon, so the launcher skips writing there</string>
     <string name="status_overlay">Show in other apps</string>
     <string name="status_overlay_desc">Float the DuoLauncher status bar right below the system status bar while other apps are open (style follows status bar style; needs Display over other apps)</string>
     <string name="status_overlay_perm">Allow Display over other apps first, then turn this on again</string>

@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.WindowManager
@@ -216,12 +217,27 @@ object SysBarPolicy {
     private const val BLACKLIST_KEY = "icon_blacklist"
     private const val BLACKLIST_VAL = "volume,bluetooth,alarm_clock,cdma_eri"
 
+    /** 已知问题厂商：这些 ROM 上 icon_blacklist 一旦非空，SystemUI 会额外强加一个
+     * 空心手机占位图标（Unihertz Titan 2 / AGUI 2026-12-08 实机复现：藏蓝牙 glyph 本身
+     * 生效，但「藏一个多一个」，占位图标无法用 blacklist 去掉，且改值需重启 SystemUI 才生效）。
+     * 这些厂商直接跳过写入，只清理自己写过的残留值。 */
+    private fun blacklistBrokenVendor(): Boolean = runCatching {
+        val m = Build.MANUFACTURER.orEmpty()
+        val f = Build.FINGERPRINT.orEmpty()
+        m.equals("Unihertz", ignoreCase = true) || f.contains("Unihertz", ignoreCase = true)
+    }.getOrDefault(false)
+
     /** 返回是否真正生效（无权限时返回 false，调用方提示用户） */
     fun applyIconBlacklist(ctx: Context, enabled: Boolean): Boolean {
         if (!hasPermission(ctx)) return false
         val cr = ctx.contentResolver
         return runCatching {
             val cur = android.provider.Settings.Secure.getString(cr, BLACKLIST_KEY)
+            if (blacklistBrokenVendor()) {
+                // 受影响 ROM 不写新值（写了就出占位图标），只清理自己写过的残留
+                if (cur == BLACKLIST_VAL) android.provider.Settings.Secure.putString(cr, BLACKLIST_KEY, null)
+                return@runCatching true
+            }
             if (enabled) {
                 if (cur != BLACKLIST_VAL) android.provider.Settings.Secure.putString(cr, BLACKLIST_KEY, BLACKLIST_VAL)
             } else {

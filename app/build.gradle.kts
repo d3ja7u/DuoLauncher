@@ -70,7 +70,9 @@ android {
         // 2026-12-07：清掉 QQ 等「只显示角标」的重复通知（channel 带 badge），修一条消息收到两次/两个未读 测试包 355。
         // 2026-12-07：用户指定下一版本号为 1.8.2，versionName 自此进入 1.8.2 周期（测试包号继续从 356 递增）。
         // 2026-12-08：修复悬浮状态栏进程冷启动不挂载（DuoApp 启动补 sync）。测试包 361。
-        versionCode = 366
+        // 2026-12-08：icon_blacklist 在 Unihertz/AGUI 触发空心手机占位图标 vendor bug，
+        //   启动器在该厂商自动跳过写入（只清残留）；开关说明同步更新。测试包 367。
+        versionCode = 367
         versionName = "1.8.2"
     }
 
