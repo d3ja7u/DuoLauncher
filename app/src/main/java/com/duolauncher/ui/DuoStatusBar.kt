@@ -943,12 +943,11 @@ private fun IosStatusRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        // 383：左组 = 通知镜像图标 + 时间
+        // 383/385：左组 = 时间 + 通知镜像图标（图标在时间右侧）
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy((4 * scale).dp)
         ) {
-            NotifIconRow(scale)
             if (DuoState.showStatusTime) {
                 Text(
                     text = status.time,
@@ -963,6 +962,7 @@ private fun IosStatusRow(
             } else {
                 Spacer(Modifier.width(1.dp))
             }
+            NotifIconRow(scale)
         }
         if (DuoState.showStatusBadge) {
             val sims = if (status.simLevels.size >= 2) status.simLevels else listOf(status.level)
