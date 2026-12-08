@@ -24,8 +24,10 @@ object DuoStatusModule {
         } ?: false
     }.getOrDefault(false)
 
-    /** 373/375：已装模块是否旧版（缺 hide_icons 或 time_side 列 = 早于对应版本，需更新内置包） */
+    /** 373/375/384：已装模块是否旧版——直接比 versionCode（缺列判定保留兜底） */
     fun isOutdated(ctx: Context): Boolean = runCatching {
+        val inst = installedVersionCode(ctx)
+        if (inst in 0 until bundledVersionCode(ctx)) return@runCatching true
         ctx.contentResolver.query(URI, null, null, null, null)?.use { c ->
             c.moveToFirst() &&
                     (c.getColumnIndex("hide_icons") < 0 || c.getColumnIndex("time_side") < 0 ||

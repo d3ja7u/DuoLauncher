@@ -343,6 +343,11 @@ private fun readStatus(ctx: Context, use24h: Boolean): DuoStatus {
     var battery = 0
     var charging = false
     var full = false
+    // 384：AGUI 广播不可信，sysfs 为准
+    val sys = runCatching {
+        val f = java.io.File("/sys/class/power_supply/battery/status")
+        if (f.canRead()) f.readText().trim() else null
+    }.getOrDefault(null)
     runCatching {
         val sticky = app.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         if (sticky != null) {
@@ -350,8 +355,12 @@ private fun readStatus(ctx: Context, use24h: Boolean): DuoStatus {
             val scale = sticky.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
             battery = ((levelRaw * 100f) / scale).toInt().coerceIn(0, 100)
             val status = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-            charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-                    status == BatteryManager.BATTERY_STATUS_FULL
+            charging = (status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL)
+            when {
+                sys.equals("Charging", true) || sys.equals("Full", true) -> charging = true
+                sys.equals("Discharging", true) || sys.equals("Not charging", true) -> charging = false
+            }
             full = status == BatteryManager.BATTERY_STATUS_FULL
         }
     }
