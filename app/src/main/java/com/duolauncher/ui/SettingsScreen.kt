@@ -1164,19 +1164,37 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         SettingToggle(Lang.s(R.string.status_replace), Lang.s(R.string.status_replace_desc),
                             DuoState.statusReplaceSys, dark) { on ->
                             DuoState.statusReplaceSys = on; DuoState.save()
-                            var ok = com.duolauncher.service.SysBarPolicy.apply(ctx, on)
-                            if (on && !ok) {
-                                if (DuoState.sysPrivSource == 1) {
-                                    // Root 方式：应用内自动 su 授权后重试，不再要求手动命令
-                                    if (com.duolauncher.service.SysBarPolicy.tryRootGrant(ctx)) {
-                                        ok = com.duolauncher.service.SysBarPolicy.apply(ctx, true)
-                                    }
-                                    nav.toast(Lang.s(if (ok) R.string.root_grant_ok else R.string.root_grant_fail))
+                            // su / Provider 回读都走 binder，放后台线程避免卡主线程
+                            Thread {
+                                val sp = com.duolauncher.service.SysBarPolicy
+                                var toast: String? = null
+                                if (sp.moduleInstalled(ctx)) {
+                                    // 有 duo_statusbar 模块优先联动：它在 SystemUI 内整体接管
+                                    // （隐藏原生栏 + 自绘 iOS 栏），比 policy_control 彻底得多
+                                    var ok = sp.setModuleEnabled(ctx, on)
+                                    if (on && !ok && sp.tryRootGrant(ctx)) ok = sp.setModuleEnabled(ctx, true)
+                                    DuoState.statusReplModule = on && ok
+                                    DuoState.save()
+                                    if (on && !ok) toast = Lang.s(R.string.repl_module_fail)
                                 } else {
-                                    nav.toast(Lang.s(R.string.status_replace_perm))
+                                    DuoState.statusReplModule = false; DuoState.save()
+                                    var ok = sp.apply(ctx, on)
+                                    if (on && !ok) {
+                                        if (DuoState.sysPrivSource == 1) {
+                                            // Root 方式：应用内自动 su 授权后重试，不再要求手动命令
+                                            if (sp.tryRootGrant(ctx)) ok = sp.apply(ctx, true)
+                                            toast = Lang.s(if (ok) R.string.root_grant_ok else R.string.root_grant_fail)
+                                        } else {
+                                            toast = Lang.s(R.string.status_replace_perm)
+                                        }
+                                    }
                                 }
-                            }
-                            com.duolauncher.service.StatusOverlayController.restart(ctx)
+                                val t = toast
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    t?.let { nav.toast(it) }
+                                    com.duolauncher.service.StatusOverlayController.restart(ctx)
+                                }
+                            }.start()
                         }
                         SettingToggle(Lang.s(R.string.status_time_signal), Lang.s(R.string.status_time_signal_desc),
                             DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }

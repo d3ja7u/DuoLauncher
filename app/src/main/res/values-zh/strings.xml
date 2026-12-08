@@ -543,4 +543,5 @@
     <string name="sys_priv_root">Root</string>
     <string name="root_grant_ok">Root 授权成功</string>
     <string name="root_grant_fail">Root 授权失败，请检查 su 授权弹窗</string>
+    <string name="repl_module_fail">模块联动失败，请确认已给 DuoLauncher 授予 Root 权限</string>
 </resources>

@@ -543,4 +543,5 @@
     <string name="sys_priv_root">Root</string>
     <string name="root_grant_ok">Root privilege granted</string>
     <string name="root_grant_fail">Root grant failed — check the su permission prompt</string>
+    <string name="repl_module_fail">Module link failed. Check that DuoLauncher has been granted Root access</string>
 </resources>

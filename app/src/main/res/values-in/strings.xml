@@ -533,4 +533,5 @@
     <string name="sys_priv_root">Root</string>
     <string name="root_grant_ok">Izin Root berhasil diberikan</string>
     <string name="root_grant_fail">Gagal memberi izin Root, periksa dialog izin su</string>
+    <string name="repl_module_fail">Gagal menautkan modul; pastikan DuoLauncher diberi izin Root</string>
 </resources>

@@ -424,6 +424,8 @@ object DuoState {
     var statusReplaceSys by mutableStateOf(false)
     /** 系统权限获取方式：0=Shizuku/adb 手动命令，1=Root 应用内自动授权 */
     var sysPrivSource by mutableStateOf(0)
+    /** 替换模式走了外部模块（duo_statusbar）联动，模块总开关由我们打开 */
+    var statusReplModule by mutableStateOf(false)
     /**
      * 时间 + 三合一徽标的实际高度（dp）。**唯一口径**：HomePage 排版、
      * [gridTopGapDp]、胶囊与侧栏避让都读它，避免关掉其中一项后还留着空档。
@@ -659,6 +661,7 @@ object DuoState {
             showStatusOverlay = o.optBoolean("stOvl", false)
             statusReplaceSys = o.optBoolean("stRepl", false)
             sysPrivSource = o.optInt("sysPriv", 0)
+            statusReplModule = o.optBoolean("stReplMod", false)
             wallpaperRotate = o.optBoolean("wpRotate", false)
             wallpaperIntervalMin = o.optInt("wpInterval", 60).let { if (it > 0) it else 60 }
             wallpaperRandom = o.optBoolean("wpRandom", false)
@@ -886,6 +889,7 @@ object DuoState {
             o.put("stOvl", showStatusOverlay)
             o.put("stRepl", statusReplaceSys)
             o.put("sysPriv", sysPrivSource)
+            o.put("stReplMod", statusReplModule)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)
             o.put("wpRandom", wallpaperRandom)

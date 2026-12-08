@@ -533,4 +533,5 @@
     <string name="sys_priv_root">Root</string>
     <string name="root_grant_ok">Root 권한 부여 성공</string>
     <string name="root_grant_fail">Root 권한 부여 실패, su 승인 팝업을 확인하세요</string>
+    <string name="repl_module_fail">모듈 연동 실패. DuoLauncher에 Root 권한이 부여됐는지 확인하세요</string>
 </resources>

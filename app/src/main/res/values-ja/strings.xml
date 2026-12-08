@@ -543,4 +543,5 @@
     <string name="sys_priv_root">Root</string>
     <string name="root_grant_ok">Root 認可に成功しました</string>
     <string name="root_grant_fail">Root 認可に失敗しました。su の許可ダイアログを確認してください</string>
+    <string name="repl_module_fail">モジュール連携に失敗しました。DuoLauncher への Root 権限付与を確認してください</string>
 </resources>

@@ -533,4 +533,5 @@
     <string name="sys_priv_root">Root</string>
     <string name="root_grant_ok">Permiso Root concedido</string>
     <string name="root_grant_fail">Fallo al conceder Root; revisa el diálogo de su</string>
+    <string name="repl_module_fail">Fallo al enlazar el módulo; comprueba que DuoLauncher tenga permiso Root</string>
 </resources>

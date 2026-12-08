@@ -472,6 +472,8 @@ private object StatusBus {
         val should = subscribers > 0 && visible && screenOn
         if (should == enabled) return
         enabled = should
+        android.util.Log.i("DuoStatusBus",
+            "gate: sub=$subscribers visible=$visible screenOn=$screenOn enabled=$should")
         if (should) startLocked() else stopLocked()
     }
 
@@ -566,6 +568,24 @@ private object StatusBus {
             }
         }
     }
+    /** 兜底采集：不看 enabled 门控，直接读一次写 state（悬浮栏整分 ticker 用） */
+    fun forceRefresh() {
+        val ctx: Context
+        val h24: Boolean
+        synchronized(gate) {
+            ctx = app ?: return
+            h24 = use24h
+        }
+        scope.launch {
+            val s = runCatching { readStatus(ctx, h24) }.getOrNull() ?: return@launch
+            stateRef?.value = s
+        }
+    }
+}
+
+/** 悬浮栏整分兜底刷新入口（绕过可见性门控，只读写一次） */
+object StatusBusForce {
+    fun refresh() = StatusBus.forceRefresh()
 }
 
 /** 所有页面共享同一份状态；广播与轮询只在界面可见时运行（见 StatusBus）。 */

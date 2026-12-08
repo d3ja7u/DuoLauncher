@@ -128,6 +128,15 @@ class StatusOverlayService : Service() {
 /** 玻璃胶囊 + 状态栏内容：白字配半透明黑底，任何应用背景上都看得清 */
 @Composable
 private fun StripContent(topMode: Boolean) {
+    // 时钟停摆兜底：个别 ROM 灭屏 / 唤醒后采集总线漏掉开关广播，悬浮栏时间会停
+    // （2026-12-08 实机复现）。这里独立按整分主动强刷一次，不依赖总线门控。
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        while (true) {
+            val ms = 60_000L - System.currentTimeMillis() % 60_000L
+            kotlinx.coroutines.delay(ms.coerceIn(500L, 60_000L))
+            com.duolauncher.ui.StatusBusForce.refresh()
+        }
+    }
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.TopCenter
@@ -161,9 +170,12 @@ object StatusOverlayController {
 
     fun sync(ctx: Context) {
         val app = ctx.applicationContext
-        // 替换模式的全局沉浸式策略在这里兜底保证（权限可能后授 / 设置可能被系统还原）
-        SysBarPolicy.apply(app, DuoState.statusReplaceSys)
-        val want = DuoState.showStatusOverlay && !homeVisible &&
+        // 替换模式优先走外部模块联动（模块在 SystemUI 内整体接管，含隐藏原生栏）；
+        // 没有模块时才写 policy_control 全局沉浸式兜底。
+        val moduleDriven = SysBarPolicy.moduleDriven(app)
+        if (moduleDriven) SysBarPolicy.apply(app, false)
+        else SysBarPolicy.apply(app, DuoState.statusReplaceSys)
+        val want = DuoState.showStatusOverlay && !homeVisible && !moduleDriven &&
                 android.provider.Settings.canDrawOverlays(app)
         if (want) {
             runCatching { app.startService(Intent(app, StatusOverlayService::class.java)) }
@@ -209,6 +221,46 @@ object SysBarPolicy {
         if (hasPermission(ctx)) return true
         val ok = runAsRoot("pm grant ${ctx.packageName} android.permission.WRITE_SECURE_SETTINGS")
         return ok && hasPermission(ctx)
+    }
+
+    // ── 外部联动：duo_statusbar（LSPosed 模块，在 SystemUI 内接管原生状态栏）──
+    // 2026-12-08 实机拆解结论：该模块配置存在自己 app 的 shared_prefs/duo_settings.xml，
+    // 对外只暴露只读 ContentProvider（无 update 通道）；开关只能 root 直写 enabled +
+    // revision++ 后 force-stop 丢弃内存缓存，SystemUI 再经 Provider 重读即实时生效
+    // （锁屏 / 第三方应用全部接管，原生栏图标整体消失）。
+    private const val MODULE_PKG = "io.github.kvmy666.duostatusbar"
+    private const val MODULE_URI = "content://io.github.kvmy666.duostatusbar.settings"
+    private const val MODULE_PREF =
+        "/data/data/io.github.kvmy666.duostatusbar/shared_prefs/duo_settings.xml"
+
+    fun moduleInstalled(ctx: Context): Boolean = runCatching {
+        ctx.packageManager.getPackageInfo(MODULE_PKG, 0)
+        true
+    }.getOrDefault(false)
+
+    /** 模块总开关（Provider enabled 列）；未安装或读失败返回 false */
+    fun moduleEnabled(ctx: Context): Boolean = runCatching {
+        ctx.contentResolver.query(
+            android.net.Uri.parse(MODULE_URI), arrayOf("enabled"),
+            null, null, null
+        )?.use { c -> c.moveToFirst() && c.getInt(0) == 1 } ?: false
+    }.getOrDefault(false)
+
+    /** 替换模式当前是否由外部模块接管 */
+    fun moduleDriven(ctx: Context): Boolean =
+        DuoState.statusReplaceSys && DuoState.statusReplModule && moduleInstalled(ctx)
+
+    /** root 直写模块配置开 / 关，返回回读校验是否一致；内部含 su 与 force-stop */
+    fun setModuleEnabled(ctx: Context, on: Boolean): Boolean {
+        if (!moduleInstalled(ctx)) return false
+        val v = if (on) "true" else "false"
+        val cmd = "f=" + MODULE_PREF + "; " +
+                "sed -i 's|<boolean name=\"enabled\" value=\"[a-z]*\" />|<boolean name=\"enabled\" value=\"" + v + "\" />|' \$f; " +
+                "r=\$(sed -n 's|.*<long name=\"revision\" value=\"\\([0-9]*\\)\" />.*|\\1|p' \$f | head -1); " +
+                "[ -n \"\$r\" ] && sed -i \"s|<long name=\\\"revision\\\" value=\\\"\$r\\\" />|<long name=\\\"revision\\\" value=\\\"\$((r+1))\\\" />|\" \$f; " +
+                "am force-stop " + MODULE_PKG
+        if (!runAsRoot(cmd)) return false
+        return moduleEnabled(ctx) == on
     }
 
     /** 返回是否真正生效（无权限时返回 false，调用方提示用户） */
