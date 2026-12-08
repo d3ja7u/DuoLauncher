@@ -361,6 +361,8 @@ private fun readStatus(ctx: Context, use24h: Boolean): DuoStatus {
                 sys.equals("Charging", true) || sys.equals("Full", true) -> charging = true
                 sys.equals("Discharging", true) || sys.equals("Not charging", true) -> charging = false
             }
+            // 387：把桌面这份正确的充电真值同步给模块（接管栏环跟桌面一致）
+            pushChargingTruth(app, charging)
             full = status == BatteryManager.BATTERY_STATUS_FULL
         }
     }
@@ -369,6 +371,23 @@ private fun readStatus(ctx: Context, use24h: Boolean): DuoStatus {
         com.duolauncher.util.NetworkLabelResolver.label(app, DuoState.status4gLabel),
         readHeadphones(app), readHotspot(app), readPowerSave(app), full
     )
+}
+
+// 387：桌面三合一的充电真值回写模块 Provider；仅变化时写一次
+private var lastPushedCharging: Boolean? = null
+private fun pushChargingTruth(ctx: Context, charging: Boolean) {
+    if (lastPushedCharging == charging) return
+    lastPushedCharging = charging
+    Thread {
+        runCatching {
+            val cv = android.content.ContentValues()
+            cv.put("charging", if (charging) 1 else 0)
+            ctx.contentResolver.update(
+                android.net.Uri.parse("content://com.duolauncher.duostatus.settings"),
+                cv, null, null
+            )
+        }
+    }.start()
 }
 
 /**
