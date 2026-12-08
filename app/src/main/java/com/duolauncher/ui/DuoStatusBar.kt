@@ -1054,7 +1054,7 @@ private fun IosStatusRow(
             NotifIconRow(scale)
         }
         if (DuoState.showStatusBadge) {
-            val sims = if (status.simLevels.size >= 2) status.simLevels else listOf(status.level)
+            val dualSim = status.simLevels.size >= 2
             val showWifi = status.wifi
             // 排版常量（dp，进 Canvas 后乘 scale×density）
             val barW = 3.0f * scale; val barGap = 1.6f * scale
@@ -1062,15 +1062,32 @@ private fun IosStatusRow(
             val wifiW = 13f * scale
             val pillW = 28f * scale; val pillH = 14f * scale
             val gap = 5.5f * scale
-            var w = sims.size * groupW + (sims.size - 1) * gap + pillW
+            // 390：双卡点阵也只占一组宽度（参考图样式）
+            var w = groupW + pillW
             if (showWifi) w += wifiW + gap
             val h = 16.5f * scale
             Canvas(Modifier.size(w.dp, h.dp)) {
                 val u = scale * density   // 1dp 对应的像素（含缩放）
                 var x = 0f
-                // ── 蜂窝信号条：iOS 的 4 根升序圆头条，每张卡一组 ──
+                // ── 蜂窝信号：390 双卡=双排点阵（参考图样式）；单卡=iOS 4 根升序圆头条 ──
                 val heights = floatArrayOf(4.5f, 7f, 9.5f, 12f)
-                sims.forEachIndexed { si, lv ->
+                if (dualSim) {
+                    val pitch = 4.2f * u; val radius = 1.6f * u
+                    val cyr = size.height / 2f
+                    listOf(cyr - 2.2f * u, cyr + 2.2f * u).forEachIndexed { row, y ->
+                        val lit = status.simLevels.getOrElse(row) { 0 }.coerceIn(0, 4)
+                        for (i in 0 until 4) {
+                            drawCircle(
+                                color = if (i < lit) inkColor else inkColor.copy(alpha = 0.35f),
+                                radius = radius,
+                                center = Offset(x + pitch / 2f + i * pitch, y)
+                            )
+                        }
+                    }
+                    x += groupW * u
+                    if (showWifi) x += gap * u
+                } else {
+                    val lv = status.level
                     for (i in 0..3) {
                         val bh = heights[i] * u
                         val bx = x + i * (barW * u + barGap * u)
@@ -1082,7 +1099,7 @@ private fun IosStatusRow(
                         )
                     }
                     x += groupW * u
-                    if (si < sims.size - 1 || showWifi) x += gap * u
+                    if (showWifi) x += gap * u
                 }
                 // ── WiFi 扇：圆点 + 三段实心弧 ──
                 if (showWifi) {
