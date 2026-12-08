@@ -515,6 +515,14 @@
     <string name="status_style_ios">iOS original</string>
     <string name="show_status">Mostrar estado</string>
     <string name="show_status_desc">Al desactivarlo no se muestra ni el estado Duo ni el iOS</string>
+    <string name="duo_module">Módulo de barra de estado</string>
+    <string name="duo_module_on">Instalado; tras marcar SystemUI en LSPosed y reiniciar SystemUI, oculta iconos secundarios y toma la barra</string>
+    <string name="duo_module_off">No instalado; al instalarlo oculta iconos secundarios del sistema y toma la barra iOS / Duo</string>
+    <string name="duo_module_installed">Instalado</string>
+    <string name="duo_module_install">Instalar</string>
+    <string name="duo_module_installing">Abriendo el instalador; tras instalar, marca SystemUI en LSPosed y reinicia SystemUI</string>
+    <string name="duo_module_fail">No se pudo abrir el instalador</string>
+    <string name="duo_module_scope_hint">Marca el ámbito SystemUI en LSPosed y reinicia SystemUI; los cambios se sincronizan al módulo al instante</string>
     <string name="status_overlay">Mostrar en otras apps</string>
     <string name="status_overlay_desc">Muestra una barra de estado flotante justo bajo la barra del sistema mientras otras apps están en primer plano (el estilo sigue al de la barra; requiere Mostrar sobre otras aplicaciones)</string>
     <string name="status_overlay_perm">Permite primero Mostrar sobre otras aplicaciones y vuelve a activar este interruptor</string>

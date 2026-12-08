@@ -525,6 +525,14 @@
     <string name="status_style_ios">iOS 原始状态</string>
     <string name="show_status">显示状态</string>
     <string name="show_status_desc">关闭后 Duo 状态与 iOS 状态都不显示</string>
+    <string name="duo_module">状态栏模块</string>
+    <string name="duo_module_on">已安装；在 LSPosed 勾选 SystemUI 并重启 SystemUI 后隐藏系统次要图标并接管状态栏</string>
+    <string name="duo_module_off">未安装；安装后可隐藏系统状态栏次要图标并接管 iOS / Duo 状态显示</string>
+    <string name="duo_module_installed">已安装</string>
+    <string name="duo_module_install">安装</string>
+    <string name="duo_module_installing">正在打开安装器；安装完成后请在 LSPosed 勾选 SystemUI 并重启 SystemUI</string>
+    <string name="duo_module_fail">打开安装器失败</string>
+    <string name="duo_module_scope_hint">请在 LSPosed 勾选 SystemUI 作用域并重启 SystemUI；开关与样式更改会实时同步给模块</string>
     <string name="status_overlay">在其他应用中显示</string>
     <string name="status_overlay_desc">开启后其他应用前台时，在系统状态栏正下方挂一条悬浮状态栏（样式跟随状态栏设置；需授予「显示在其他应用上层」权限）</string>
     <string name="status_overlay_perm">请先允许「显示在其他应用上层」，再打开此开关</string>

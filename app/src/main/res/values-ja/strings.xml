@@ -525,6 +525,14 @@
     <string name="status_style_ios">iOS オリジナル</string>
     <string name="show_status">ステータスを表示</string>
     <string name="show_status_desc">オフにすると Duo ステータスも iOS ステータスも表示しません</string>
+    <string name="duo_module">ステータスバーモジュール</string>
+    <string name="duo_module_on">インストール済み；LSPosed で SystemUI にチェックし SystemUI 再起動後、サブアイコンを非表示にしてステータスバーを引き継ぎます</string>
+    <string name="duo_module_off">未インストール；インストール後、システムステータスバーのサブアイコンを非表示にし iOS / Duo ステータスを引き継げます</string>
+    <string name="duo_module_installed">インストール済み</string>
+    <string name="duo_module_install">インストール</string>
+    <string name="duo_module_installing">インストーラーを開いています；インストール後 LSPosed で SystemUI にチェックし SystemUI を再起動してください</string>
+    <string name="duo_module_fail">インストーラーを開けませんでした</string>
+    <string name="duo_module_scope_hint">LSPosed で SystemUI スコープにチェックし SystemUI を再起動してください；スイッチとスタイルはモジュールへ即時同期されます</string>
     <string name="status_overlay">他のアプリでも表示</string>
     <string name="status_overlay_desc">オンにすると他のアプリの前面時、システムステータスバーの真下に浮動ステータスバーを表示します（スタイルはステータスバー設定に従います。「他のアプリの上に表示」権限が必要）</string>
     <string name="status_overlay_perm">先に「他のアプリの上に表示」を許可してから、このスイッチをオンにしてください</string>

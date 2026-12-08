@@ -635,6 +635,8 @@ class MainActivity : ComponentActivity() {
             val controller = WindowInsetsControllerCompat(window, window.decorView)
             controller.hide(WindowInsetsCompat.Type.statusBars())
             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            // 369：启动时把开关/风格静默同步给 duostatus 模块（未安装时 no-op）
+            Thread { com.duolauncher.util.DuoStatusModule.sync(applicationContext) }.start()
         }
 
         // 老版本加的小组件没有记录行数 / 列数，启动时按 provider 声明的尺寸补一次，

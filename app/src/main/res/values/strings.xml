@@ -525,6 +525,14 @@
     <string name="status_style_ios">iOS original</string>
     <string name="show_status">Show status</string>
     <string name="show_status_desc">When off, neither Duo nor iOS status bar is shown</string>
+    <string name="duo_module">Status bar module</string>
+    <string name="duo_module_on">Installed. After enabling the SystemUI scope in LSPosed and restarting SystemUI, it hides secondary system icons and takes over the status bar</string>
+    <string name="duo_module_off">Not installed. Once installed it hides secondary system icons and takes over the iOS / Duo status bar</string>
+    <string name="duo_module_installed">Installed</string>
+    <string name="duo_module_install">Install</string>
+    <string name="duo_module_installing">Opening installer. After installing, enable the SystemUI scope in LSPosed and restart SystemUI</string>
+    <string name="duo_module_fail">Failed to open installer</string>
+    <string name="duo_module_scope_hint">Enable the SystemUI scope in LSPosed and restart SystemUI; toggle and style changes sync to the module live</string>
     <string name="status_overlay">Show in other apps</string>
     <string name="status_overlay_desc">Float the DuoLauncher status bar right below the system status bar while other apps are open (style follows status bar style; needs Display over other apps)</string>
     <string name="status_overlay_perm">Allow Display over other apps first, then turn this on again</string>

@@ -1088,10 +1088,38 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 SectionTitle(Lang.s(R.string.sec_status_bar), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
-                        // 368：自绘状态栏（时间+弧形信号）为必选项，不设总开关；「显示IOS状态」开关置顶，样式选择在其下。
+                        // 369：duostatus 模块引导——隐藏系统次要图标并接管 iOS/三合一显示（LSPosed scope=SystemUI）
+                        val moduleInstalled = remember { mutableStateOf(false) }
+                        val modCtx = LocalContext.current
+                        LaunchedEffect(Unit) { moduleInstalled.value = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx) }
+                        SettingRow(Lang.s(R.string.duo_module),
+                            Lang.s(if (moduleInstalled.value) R.string.duo_module_on else R.string.duo_module_off), dark,
+                            trailing = {
+                                Text(
+                                    Lang.s(if (moduleInstalled.value) R.string.duo_module_installed else R.string.duo_module_install),
+                                    fontSize = 13.sp,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (moduleInstalled.value) glassTextColor(dark).copy(alpha = 0.10f) else glassBlue)
+                                        .clickable {
+                                            if (!moduleInstalled.value) {
+                                                val ok = com.duolauncher.util.DuoStatusModule.installBundled(modCtx)
+                                                nav.toast(Lang.s(if (ok) R.string.duo_module_installing else R.string.duo_module_fail))
+                                            } else {
+                                                nav.toast(Lang.s(R.string.duo_module_scope_hint))
+                                            }
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                                )
+                            })
+                        // 368：自绘状态栏（时间+弧形信号）为必选项，不设总开关；「显示状态」开关置顶，样式选择在其下。
                         // 隐藏系统次要图标、Shizuku/Root 授权已从启动器移除，交由独立模块处理。
                         SettingToggle(Lang.s(R.string.show_status), Lang.s(R.string.show_status_desc),
-                            DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }
+                            DuoState.showDuoStatus, dark) {
+                            DuoState.showDuoStatus = it; DuoState.save()
+                            Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, it, DuoState.statusBarStyle) }.start()
+                        }
                         // 状态栏样式：Duo 状态（三合一徽标）/ iOS 原始整行（左时间、右信号·WiFi·电池）
                         SettingRow(Lang.s(R.string.status_style), Lang.s(R.string.status_style_desc), dark,
                             trailing = {
@@ -1105,7 +1133,10 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                             modifier = Modifier
                                                 .clip(RoundedCornerShape(10.dp))
                                                 .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
-                                                .clickable { DuoState.statusBarStyle = v; DuoState.save() }
+                                                .clickable {
+                                                    DuoState.statusBarStyle = v; DuoState.save()
+                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.showDuoStatus, v) }.start()
+                                                }
                                                 .padding(horizontal = 14.dp, vertical = 6.dp)
                                         )
                                         Spacer(Modifier.width(6.dp))

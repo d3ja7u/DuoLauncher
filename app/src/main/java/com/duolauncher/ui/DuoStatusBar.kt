@@ -883,7 +883,7 @@ private fun IosStatusRow(
             val gap = 5.5f * scale
             var w = sims.size * groupW + (sims.size - 1) * gap + pillW
             if (showWifi) w += wifiW + gap
-            val h = 15f * scale
+            val h = 16.5f * scale
             Canvas(Modifier.size(w.dp, h.dp)) {
                 val u = scale * density   // 1dp 对应的像素（含缩放）
                 var x = 0f
@@ -920,7 +920,9 @@ private fun IosStatusRow(
                 }
                 // ── 横电池：百分比嵌在胶囊里（参考图样式），填充色跟随电量/充电状态 ──
                 val px = x
-                val py = (size.height - pillH * u) / 2f
+                // 369：胶囊改为底对齐（留 0.5dp 边距）——信号条/WiFi 都是底对齐图形，
+                // 原先垂直居中会让电池光学上偏高约 2dp。
+                val py = size.height - (pillH + 0.5f) * u
                 drawRoundRect(
                     color = inkColor.copy(alpha = 0.35f),
                     topLeft = Offset(px, py),

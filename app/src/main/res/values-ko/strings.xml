@@ -515,6 +515,14 @@
     <string name="status_style_ios">iOS 오리지널</string>
     <string name="show_status">상태 표시</string>
     <string name="show_status_desc">끄면 Duo 상태와 iOS 상태를 모두 표시하지 않습니다</string>
+    <string name="duo_module">상태 표시줄 모듈</string>
+    <string name="duo_module_on">설치됨; LSPosed에서 SystemUI를 체크하고 SystemUI 재시작 후 보조 아이콘을 숨기고 상태 표시줄을인수합니다</string>
+    <string name="duo_module_off">미설치; 설치 후 시스템 상태 표시줄의 보조 아이콘을 숨기고 iOS / Duo 상태 표시를인수할 수 있습니다</string>
+    <string name="duo_module_installed">설치됨</string>
+    <string name="duo_module_install">설치</string>
+    <string name="duo_module_installing">설치 프로그램을 여는 중; 설치 후 LSPosed에서 SystemUI를 체크하고 SystemUI를 재시작하세요</string>
+    <string name="duo_module_fail">설치 프로그램을 열지 못했습니다</string>
+    <string name="duo_module_scope_hint">LSPosed에서 SystemUI 범위를 체크하고 SystemUI를 재시작하세요; 스위치와 스타일 변경이 모듈에 즉시 동기화됩니다</string>
     <string name="status_overlay">다른 앱에서도 표시</string>
     <string name="status_overlay_desc">켜면 다른 앱이 전면일 때 시스템 상태 표시줄 바로 아래에 플로팅 상태 표시줄을 표시합니다(스타일은 상태 표시줄 설정을 따름. 다른 앱 위에 표시 권한 필요)</string>
     <string name="status_overlay_perm">먼저 다른 앱 위에 표시를 허용한 후 이 스위치를 켜세요</string>

@@ -1,0 +1,51 @@
+package com.duolauncher.util
+
+import android.content.Context
+import android.net.Uri
+import com.duolauncher.data.DuoState
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * 369：duostatus 独立模块（LSPosed，scope=SystemUI）的启动器侧桥接。
+ * 模块负责在 SystemUI 内隐藏原生次要图标并自绘 iOS / 三合一状态栏；
+ * 启动器只通过它的 ContentProvider 探测安装状态、写入开关与风格。
+ */
+object DuoStatusModule {
+
+    private const val AUTHORITY = "com.duolauncher.duostatus.settings"
+    private val URI: Uri = Uri.parse("content://$AUTHORITY/state")
+
+    /** 模块是否已安装（Provider 查询失败/未安装一律 false，静默） */
+    fun isInstalled(ctx: Context): Boolean = runCatching {
+        ctx.contentResolver.query(URI, null, null, null, null)?.use { c ->
+            val i = c.getColumnIndex("installed")
+            c.moveToFirst() && i >= 0 && c.getInt(i) == 1
+        } ?: false
+    }.getOrDefault(false)
+
+    /** 启动器风格（0=三合一 Duo 状态，1=iOS 原始）→ 模块风格（0=iOS 横排，1=三合一胶囊） */
+    private fun moduleStyle(launcherStyle: Int): Int = if (launcherStyle == 1) 0 else 1
+
+    /** 把开关与风格写入模块；未安装或写入失败静默返回 false */
+    fun apply(ctx: Context, enabled: Boolean, launcherStyle: Int): Boolean = runCatching {
+        val cv = android.content.ContentValues().apply {
+            put("enabled", if (enabled) 1 else 0)
+            put("style", moduleStyle(launcherStyle))
+        }
+        ctx.contentResolver.update(URI, cv, null, null) > 0
+    }.getOrDefault(false)
+
+    /** 按当前 DuoState 同步一次（启动/设置变更时调用） */
+    fun sync(ctx: Context): Boolean = apply(ctx, DuoState.showDuoStatus, DuoState.statusBarStyle)
+
+    /** 释放内置模块 APK 到私有缓存并交给系统安装器 */
+    fun installBundled(ctx: Context): Boolean = runCatching {
+        val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
+        val out = File(dir, "duostatus.apk")
+        ctx.assets.open("duostatus.apk").use { input ->
+            FileOutputStream(out).use { o -> input.copyTo(o) }
+        }
+        ApkUpdater.install(ctx, out)
+    }.getOrDefault(false)
+}

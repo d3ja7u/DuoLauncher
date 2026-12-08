@@ -515,6 +515,14 @@
     <string name="status_style_ios">iOS original</string>
     <string name="show_status">Tampilkan status</string>
     <string name="show_status_desc">Saat mati, status Duo dan iOS tidak ditampilkan</string>
+    <string name="duo_module">Module bilah status</string>
+    <string name="duo_module_on">Terpasang; setelah mencentang SystemUI di LSPosed dan memulai ulang SystemUI, ikon sekunder disembunyikan dan bilah diambil alih</string>
+    <string name="duo_module_off">Belum terpasang; setelah dipasang dapat menyembunyikan ikon sekunder bilah status sistem dan mengambil alih tampilan status iOS / Duo</string>
+    <string name="duo_module_installed">Terpasang</string>
+    <string name="duo_module_install">Pasang</string>
+    <string name="duo_module_installing">Membuka installer; setelah pasang, centang SystemUI di LSPosed dan mulai ulang SystemUI</string>
+    <string name="duo_module_fail">Gagal membuka installer</string>
+    <string name="duo_module_scope_hint">Centang scope SystemUI di LSPosed dan mulai ulang SystemUI; perubahan sakelar dan gaya tersinkron langsung ke modul</string>
     <string name="status_overlay">Tampilkan di aplikasi lain</string>
     <string name="status_overlay_desc">Menampilkan bilah status mengambang tepat di bawah bilah status sistem saat aplikasi lain berada di latar depan (gaya mengikuti pengaturan bilah status; memerlukan izin Tampilkan di atas aplikasi lain)</string>
     <string name="status_overlay_perm">Izinkan dulu Tampilkan di atas aplikasi lain, lalu aktifkan lagi sakelar ini</string>
