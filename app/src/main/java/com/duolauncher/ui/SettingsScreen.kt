@@ -1088,7 +1088,11 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 SectionTitle(Lang.s(R.string.sec_status_bar), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
-                        // 状态栏样式：三合一徽标（默认）/ iOS 风格整行（左时间、右信号·WiFi·电池）
+                        // 368：自绘状态栏（时间+弧形信号）为必选项，不设总开关；「显示IOS状态」开关置顶，样式选择在其下。
+                        // 隐藏系统次要图标、Shizuku/Root 授权已从启动器移除，交由独立模块处理。
+                        SettingToggle(Lang.s(R.string.show_status), Lang.s(R.string.show_status_desc),
+                            DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }
+                        // 状态栏样式：Duo 状态（三合一徽标）/ iOS 原始整行（左时间、右信号·WiFi·电池）
                         SettingRow(Lang.s(R.string.status_style), Lang.s(R.string.status_style_desc), dark,
                             trailing = {
                                 Row {
@@ -1108,61 +1112,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     }
                                 }
                             })
-                        // 原「显示系统状态栏」开关搬到这里，改成正向表述：隐藏其他系统图标
-                        SettingToggle(Lang.s(R.string.hide_sys_icons), Lang.s(R.string.hide_sys_icons_desc),
-                            DuoState.hideStatusBar, dark) {
-                            DuoState.hideStatusBar = it; DuoState.save()
-                            // 桌面窗口沉浸式由 LaunchedEffect 按 hideStatusBar 即时处理；
-                            // 这里补全局：写 icon_blacklist 藏系统状态栏次要图标（需 WRITE_SECURE_SETTINGS）
-                            Thread {
-                                val sp = com.duolauncher.service.SysBarPolicy
-                                var ok = sp.applyIconBlacklist(ctx, it)
-                                if (it && !ok && DuoState.sysPrivSource == 1 && sp.tryRootGrant(ctx)) {
-                                    ok = sp.applyIconBlacklist(ctx, true)
-                                }
-                                val toast = if (it && !ok) {
-                                    Lang.s(if (DuoState.sysPrivSource == 1) R.string.root_grant_fail else R.string.status_replace_perm)
-                                } else null
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                    if (toast != null) nav.toast(toast) else nav.toast(Lang.s(R.string.toast_restart_launcher))
-                                }
-                            }.start()
-                        }
-                        // 系统授权方式：Shizuku/adb 手动命令 或 Root 应用内一键授权
-                        SettingRow(Lang.s(R.string.sys_priv), Lang.s(R.string.sys_priv_desc), dark,
-                            trailing = {
-                                Row {
-                                    listOf(0 to Lang.s(R.string.sys_priv_shizuku), 1 to Lang.s(R.string.sys_priv_root)).forEach { (v, label) ->
-                                        val on = DuoState.sysPrivSource == v
-                                        Text(
-                                            label,
-                                            fontSize = 13.sp,
-                                            color = if (on) Color.White else glassTextColor(dark),
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
-                                                .clickable {
-                                                    DuoState.sysPrivSource = v; DuoState.save()
-                                                    if (v == 1) {
-                                                        // 切到 Root 即尝试自动授权：成功一次后永久生效
-                                                        nav.toast(Lang.s(
-                                                            if (com.duolauncher.service.SysBarPolicy.tryRootGrant(ctx))
-                                                                R.string.root_grant_ok else R.string.root_grant_fail))
-                                                        com.duolauncher.service.StatusOverlayController.restart(ctx)
-                                                    }
-                                                }
-                                                .padding(horizontal = 14.dp, vertical = 6.dp)
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                }
-                            })
-                        SettingToggle(Lang.s(R.string.status_time_signal), Lang.s(R.string.status_time_signal_desc),
-                            DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),
                             DuoState.showStatusTime, dark) { DuoState.showStatusTime = it; DuoState.save() }
-                        SettingToggle(Lang.s(R.string.status_show_badge), Lang.s(R.string.status_show_badge_desc),
-                            DuoState.showStatusBadge, dark) { DuoState.showStatusBadge = it; DuoState.save() }
                         SettingRow(Lang.s(R.string.sidebar_position), if (DuoState.statusRight) Lang.s(R.string.status_pos_right) else Lang.s(R.string.status_pos_left), dark,
                             trailing = {
                                 Row {
@@ -1185,29 +1136,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         SettingToggle(Lang.s(R.string.status_24h), Lang.s(R.string.status_24h_desc), DuoState.status24h, dark) {
                             DuoState.status24h = it; DuoState.save()
                         }
-                        // 其余制式按真实网络自动显示；这一项只决定 4G 时写 LTE 还是 4G
-                        SettingRow(
-                            Lang.s(R.string.status_network_label),
-                            Lang.s(R.string.status_network_label_desc),
-                            dark,
-                            trailing = {
-                                Row {
-                                    listOf("LTE", "4G").forEach { v ->
-                                        val on = DuoState.status4gLabel == v
-                                        Text(
-                                            v,
-                                            fontSize = 13.sp,
-                                            color = if (on) Color.White else glassTextColor(dark),
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
-                                                .clickable { DuoState.status4gLabel = v; DuoState.save() }
-                                                .padding(horizontal = 14.dp, vertical = 6.dp)
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                }
-                            })
                         SettingToggle(
                             Lang.s(R.string.status_battery_number),
                             Lang.s(R.string.status_battery_number_desc),

@@ -236,7 +236,6 @@ object DuoState {
     }
 
     var glassLevel by mutableStateOf(0.55f)
-    var hideStatusBar by mutableStateOf(true)
     var showPageDots by mutableStateOf(true)
     var reversePages by mutableStateOf(false)
     var doubleTapSleep by mutableStateOf(true)      // 双击桌面空白处息屏
@@ -422,7 +421,6 @@ object DuoState {
     /** 其他应用前台时，在系统状态栏下方挂悬浮状态栏（需悬浮窗权限） */
     var showStatusOverlay by mutableStateOf(false)
     /** 系统权限获取方式：0=Shizuku/adb 手动命令，1=Root 应用内自动授权 */
-    var sysPrivSource by mutableStateOf(0)
     /**
      * 时间 + 三合一徽标的实际高度（dp）。**唯一口径**：HomePage 排版、
      * [gridTopGapDp]、胶囊与侧栏避让都读它，避免关掉其中一项后还留着空档。
@@ -572,7 +570,6 @@ object DuoState {
                 if (old <= 88) 0 else (old - 88).coerceIn(0, 120)
             }
             glassLevel = o.optDouble("glass", 0.55).toFloat()
-            hideStatusBar = o.optBoolean("hideStatus", true)
             showPageDots = o.optBoolean("dots", true)
             reversePages = o.optBoolean("reverse", false)
             doubleTapSleep = o.optBoolean("dblSleep", true)
@@ -658,22 +655,17 @@ object DuoState {
             sidebarVer = o.optInt("sbVer", 0)
             // 有存档 = 早就初始化过主屏了；缺省 true，避免"清空后被重新填满"
             homeSeeded = o.optBoolean("homeSeeded", true)
-            showDuoStatus = o.optBoolean("duoStatus", true)
             statusRight = o.optBoolean("statusRight", true)
             status24h = o.optBoolean("status24h", true)
             statusTop = o.optInt("statusTop", 26)
             statusTopVer = o.optInt("statusTopVer", 0)
             statusScale = o.optDouble("statusScale", 1.0).toFloat()
-            // 旧存档 netLabel 是「5G / LTE」二选一；现在 5G 家族由真实制式自动识别，
-            // 该开关只管 4G 显示 LTE 还是 4G。旧值 5G 归到默认 LTE（5G 文字仍会自动出现）。
-            status4gLabel = if (o.optString("net4g", "") == "4G" ||
-                o.optString("netLabel", "") == "4G") "4G" else "LTE"
             showBatteryNumber = o.optBoolean("battNum", true)
             showStatusTime = o.optBoolean("stTime", true)
             showStatusBadge = o.optBoolean("stBadge", true)
             statusBarStyle = if (o.optInt("sbStyle", 0) == 1) 1 else 0
+            showDuoStatus = o.optBoolean("duoStatus", true)
             showStatusOverlay = o.optBoolean("stOvl", false)
-            sysPrivSource = o.optInt("sysPriv", 0)
             wallpaperRotate = o.optBoolean("wpRotate", false)
             wallpaperIntervalMin = o.optInt("wpInterval", 60).let { if (it > 0) it else 60 }
             wallpaperRandom = o.optBoolean("wpRandom", false)
@@ -842,7 +834,6 @@ object DuoState {
             o.put("cutout", cutoutPadding)
             o.put("cutoutV2", true)
             o.put("glass", glassLevel.toDouble())
-            o.put("hideStatus", hideStatusBar)
             o.put("dots", showPageDots)
             o.put("reverse", reversePages)
             o.put("dblSleep", doubleTapSleep)
@@ -888,19 +879,17 @@ object DuoState {
             o.put("npFav", favArr)
             o.put("sbVer", sidebarVer)
             o.put("homeSeeded", homeSeeded)
-            o.put("duoStatus", showDuoStatus)
             o.put("statusRight", statusRight)
             o.put("status24h", status24h)
             o.put("statusTop", statusTop)
             o.put("statusTopVer", statusTopVer)
             o.put("statusScale", statusScale.toDouble())
-            o.put("net4g", status4gLabel)
             o.put("battNum", showBatteryNumber)
             o.put("stTime", showStatusTime)
             o.put("stBadge", showStatusBadge)
             o.put("sbStyle", statusBarStyle)
+            o.put("duoStatus", showDuoStatus)
             o.put("stOvl", showStatusOverlay)
-            o.put("sysPriv", sysPrivSource)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)
             o.put("wpRandom", wallpaperRandom)

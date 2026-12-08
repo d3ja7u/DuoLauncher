@@ -631,10 +631,9 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        LaunchedEffect(DuoState.hideStatusBar) {
+        LaunchedEffect(Unit) {
             val controller = WindowInsetsControllerCompat(window, window.decorView)
-            if (DuoState.hideStatusBar) controller.hide(WindowInsetsCompat.Type.statusBars())
-            else controller.show(WindowInsetsCompat.Type.statusBars())
+            controller.hide(WindowInsetsCompat.Type.statusBars())
             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
 
