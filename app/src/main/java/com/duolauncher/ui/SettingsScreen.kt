@@ -1091,7 +1091,17 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         // 369：duostatus 模块引导——隐藏系统次要图标并接管 iOS/三合一显示（LSPosed scope=SystemUI）
                         val moduleInstalled = remember { mutableStateOf(false) }
                         val modCtx = LocalContext.current
-                        LaunchedEffect(Unit) { moduleInstalled.value = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx) }
+                        // 370：每次 resume 重新探测，修复安装流程完成返回后本行不刷新
+                        val modLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+                        DisposableEffect(modLifecycle) {
+                            val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                                    moduleInstalled.value = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
+                                }
+                            }
+                            modLifecycle.addObserver(obs)
+                            onDispose { modLifecycle.removeObserver(obs) }
+                        }
                         SettingRow(Lang.s(R.string.duo_module),
                             Lang.s(if (moduleInstalled.value) R.string.duo_module_on else R.string.duo_module_off), dark,
                             trailing = {
