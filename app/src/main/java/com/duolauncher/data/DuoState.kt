@@ -71,6 +71,7 @@ object DuoState {
      * 有存档（含备份导入）时，用户主动清空的侧栏 / 主屏都要保持空，不被 onResume 重新填满。
      */
     private var hasArchive = false
+    private var loadOk = false
 
     var selfPackage = "com.duolauncher"
         private set
@@ -478,10 +479,27 @@ object DuoState {
     }
 
     private fun load() {
-        val raw = sp.getString("state", null) ?: return
+        val raw = sp.getString("state", null)
+        val bak = sp.getString("state_bak", null)
+        // 防丢档护栏（363）：主档缺失/不可解析时回滚备份，
+        // 避免一次读取异常把整份桌面布局静默清零
+        val effective = when {
+            raw.isNullOrBlank() -> null
+            runCatching { JSONObject(raw) }.isSuccess -> raw
+            else -> { android.util.Log.e("DuoState", "state parse failed"); null }
+        } ?: bak?.takeIf { b -> runCatching { JSONObject(b) }.isSuccess }
+            ?.also { android.util.Log.w("DuoState", "state restored from state_bak") }
+        if (effective == null) {
+            // 全新安装=允许正常起步；有档但损坏且无备份=禁止后续保存覆盖现场
+            loadOk = raw == null && bak == null
+            if (raw != null) hasArchive = true
+            return
+        }
         hasArchive = true
+        loadOk = true
+        runCatching { sp.edit().putString("state_bak", effective).apply() }
         runCatching {
-            val o = JSONObject(raw)
+            val o = JSONObject(effective)
             homeApps.clear(); homeApps.addAll(o.strArray("home"))
             homeOrder.clear(); homeOrder.addAll(o.strArray("homeOrder"))
             homeWidgets.clear(); homeWidgets.addAll(o.strArray("homeWg"))
@@ -791,6 +809,7 @@ object DuoState {
     }
 
     private fun writeNow() {
+        if (!loadOk) { android.util.Log.e("DuoState", "writeNow skipped: load not ok"); return }
         // 快照在主线程取（Compose State 只在主线程安全读），落盘丢给 IO 线程
         val json = runCatching {
             val o = JSONObject()
@@ -920,7 +939,7 @@ object DuoState {
             o.put("statUrl", statsUrl)
             o.toString()
         }.getOrNull() ?: return
-        saveIo.execute { runCatching { sp.edit().putString("state", json).apply() } }
+        saveIo.execute { runCatching { sp.edit().putString("state", json).putString("state_bak", json).apply() } }
     }
 
     /**
