@@ -557,4 +557,6 @@
     <string name="repl_module_fail">モジュール連携に失敗しました。DuoLauncher への Root 権限付与を確認してください</string>
     <string name="mod_antiburn">焼き付き防止シフト</string>
     <string name="mod_antiburn_desc">ステータスバーの内容を1分ごとに微細にずらし、OLEDの焼き付きリスクを低減</string>
+    <string name="desk_notifs">通知アイコンを表示</string>
+    <string name="desk_notifs_desc">デスクトップステータスバーにシステム通知アイコンをミラー表示（時間左）</string>
 </resources>

@@ -547,4 +547,6 @@
     <string name="repl_module_fail">Fallo al enlazar el módulo; comprueba que DuoLauncher tenga permiso Root</string>
     <string name="mod_antiburn">Microdesplazamiento antiquemado</string>
     <string name="mod_antiburn_desc">El contenido de la barra se desplaza ligeramente cada minuto para reducir el quemado OLED</string>
+    <string name="desk_notifs">Mostrar iconos de notificación</string>
+    <string name="desk_notifs_desc">Reflejar iconos de notificación del sistema en la barra de escritorio (a la izquierda de la hora)</string>
 </resources>

@@ -547,4 +547,6 @@
     <string name="repl_module_fail">모듈 연동 실패. DuoLauncher에 Root 권한이 부여됐는지 확인하세요</string>
     <string name="mod_antiburn">번인 방지 미세 이동</string>
     <string name="mod_antiburn_desc">상태 표시줄 내용을 1분마다 미세하게 이동시켜 OLED 번인 위험을 줄입니다</string>
+    <string name="desk_notifs">알림 아이콘 표시</string>
+    <string name="desk_notifs_desc">바탕화면 상태 표시줄에 시스템 알림 아이콘 미러 표시(시간 왼쪽)</string>
 </resources>

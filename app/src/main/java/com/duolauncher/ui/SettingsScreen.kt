@@ -1239,6 +1239,9 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             })
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),
                             DuoState.showStatusTime, dark) { DuoState.showStatusTime = it; DuoState.save() }
+                        // 383：桌面栏镜像系统通知提醒图标（需模块；iOS 风格在时间左侧、Duo 风格在时间上方）
+                        SettingToggle(Lang.s(R.string.desk_notifs), Lang.s(R.string.desk_notifs_desc),
+                            DuoState.deskNotifs, dark) { DuoState.deskNotifs = it; DuoState.save() }
                         SettingRow(Lang.s(R.string.sidebar_position), if (DuoState.statusRight) Lang.s(R.string.status_pos_right) else Lang.s(R.string.status_pos_left), dark,
                             trailing = {
                                 Row {

@@ -427,6 +427,8 @@ object DuoState {
     var moduleBarStyle by mutableStateOf(0)
     // 382：防烧屏微移（模块侧内容每分钟亚像素循环位移）
     var moduleAntiBurn by mutableStateOf(true)
+    // 383：桌面状态栏是否镜像系统通知提醒图标
+    var deskNotifs by mutableStateOf(true)
     /** 其他应用前台时，在系统状态栏下方挂悬浮状态栏（需悬浮窗权限） */
     var showStatusOverlay by mutableStateOf(false)
     /** 系统权限获取方式：0=Shizuku/adb 手动命令，1=Root 应用内自动授权 */
@@ -679,6 +681,7 @@ object DuoState {
             moduleTimeRight = o.optBoolean("modTimeRight", false)
             moduleBarStyle = if (o.optInt("modBarStyle", 0) == 1) 1 else 0
             moduleAntiBurn = o.optBoolean("modAntiBurn", true)
+            deskNotifs = o.optBoolean("deskNotifs", true)
             showStatusOverlay = o.optBoolean("stOvl", false)
             wallpaperRotate = o.optBoolean("wpRotate", false)
             wallpaperIntervalMin = o.optInt("wpInterval", 60).let { if (it > 0) it else 60 }
@@ -908,6 +911,7 @@ object DuoState {
             o.put("modTimeRight", moduleTimeRight)
             o.put("modBarStyle", moduleBarStyle)
             o.put("modAntiBurn", moduleAntiBurn)
+            o.put("deskNotifs", deskNotifs)
             o.put("stOvl", showStatusOverlay)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)

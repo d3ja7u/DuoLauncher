@@ -547,4 +547,6 @@
     <string name="repl_module_fail">Gagal menautkan modul; pastikan DuoLauncher diberi izin Root</string>
     <string name="mod_antiburn">Pergeseran anti burn-in</string>
     <string name="mod_antiburn_desc">Isi bilah status digeser sedikit tiap menit untuk mengurangi risiko burn-in OLED</string>
+    <string name="desk_notifs">Tampilkan ikon notifikasi</string>
+    <string name="desk_notifs_desc">Cerminkan ikon notifikasi sistem di bilah status desktop (kiri waktu)</string>
 </resources>

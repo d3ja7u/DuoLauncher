@@ -25,6 +25,7 @@ import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -48,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
@@ -57,6 +60,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.AnnotatedString
@@ -676,6 +680,8 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
         } else Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // 383：通知镜像图标行（Duo 风格：时间上方，最多 4 枚）
+        NotifIconRow(scale, sizeDp = 13f, max = 4)
         if (DuoState.showStatusTime) {
             // 绝不换行：宁可缩字号也不折行（折行会把徽标整块往下顶）
             Text(
@@ -844,6 +850,76 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
  * 双卡画两组信号条；连 WiFi 时信号条与电池之间加 WiFi 扇。颜色与三合一徽标同一套
  * 壁纸明暗自适应（inkColor / shade / fillColor），任何壁纸上都看得清。
  */
+/** 383：桌面栏镜像系统通知提醒图标；开关关闭或无图标时不占位 */
+@Composable
+private fun NotifIconRow(scale: Float, sizeDp: Float = 16f, max: Int = 6) {
+    val icons = rememberNotifIcons().value
+    if (icons.isEmpty()) return
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy((3 * scale).dp),
+        modifier = Modifier.padding(bottom = (1.5f * scale).dp)
+    ) {
+        icons.take(max).forEach { bmp ->
+            Image(
+                bitmap = bmp,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.height((sizeDp * scale).dp)
+            )
+        }
+    }
+}
+
+/** 383：拉取模块 Provider 的通知图标；5s 轮询 + 变更广播即时刷新 */
+@Composable
+private fun rememberNotifIcons(): State<List<androidx.compose.ui.graphics.ImageBitmap>> {
+    val ctx = LocalContext.current
+    val enabled = DuoState.deskNotifs
+    val state = remember { mutableStateOf<List<androidx.compose.ui.graphics.ImageBitmap>>(emptyList()) }
+    LaunchedEffect(enabled) {
+        if (!enabled) {
+            state.value = emptyList()
+            return@LaunchedEffect
+        }
+        suspend fun refresh() {
+            val bmps = withContext(Dispatchers.IO) { com.duolauncher.util.NotifIcons.fetch(ctx) }
+            state.value = bmps.map { it.asImageBitmap() }
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) {
+                if (i?.action == com.duolauncher.util.NotifIcons.ACTION_CHANGED) {
+                    launch { refresh() }
+                }
+            }
+        }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 33) {
+                ctx.registerReceiver(
+                    receiver,
+                    IntentFilter(com.duolauncher.util.NotifIcons.ACTION_CHANGED),
+                    Context.RECEIVER_EXPORTED
+                )
+            } else {
+                ctx.registerReceiver(
+                    receiver,
+                    IntentFilter(com.duolauncher.util.NotifIcons.ACTION_CHANGED)
+                )
+            }
+        }
+        try {
+            refresh()
+            while (isActive) {
+                delay(5000)
+                refresh()
+            }
+        } finally {
+            runCatching { ctx.unregisterReceiver(receiver) }
+        }
+    }
+    return state
+}
+
 @Composable
 private fun IosStatusRow(
     status: DuoStatus,
@@ -858,19 +934,26 @@ private fun IosStatusRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        if (DuoState.showStatusTime) {
-            Text(
-                text = status.time,
-                fontSize = (15f * scale).sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.3.sp,
-                color = inkColor,
-                maxLines = 1,
-                softWrap = false,
-                style = TextStyle(shadow = Shadow(shade, Offset(0f, 1.6f * scale), 3.5f * scale))
-            )
-        } else {
-            Spacer(Modifier.width(1.dp))
+        // 383：左组 = 通知镜像图标 + 时间
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy((4 * scale).dp)
+        ) {
+            NotifIconRow(scale)
+            if (DuoState.showStatusTime) {
+                Text(
+                    text = status.time,
+                    fontSize = (15f * scale).sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.3.sp,
+                    color = inkColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = TextStyle(shadow = Shadow(shade, Offset(0f, 1.6f * scale), 3.5f * scale))
+                )
+            } else {
+                Spacer(Modifier.width(1.dp))
+            }
         }
         if (DuoState.showStatusBadge) {
             val sims = if (status.simLevels.size >= 2) status.simLevels else listOf(status.level)

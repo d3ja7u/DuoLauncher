@@ -557,4 +557,6 @@
     <string name="repl_module_fail">模块联动失败，请确认已给 DuoLauncher 授予 Root 权限</string>
     <string name="mod_antiburn">防烧屏微移</string>
     <string name="mod_antiburn_desc">状态栏内容每分钟轻微位移，降低 OLED 长时间定格的烧屏风险</string>
+    <string name="desk_notifs">显示通知图标</string>
+    <string name="desk_notifs_desc">桌面状态栏镜像系统状态栏的通知提醒图标（时间左侧）</string>
 </resources>

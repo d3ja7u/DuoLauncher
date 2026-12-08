@@ -557,4 +557,6 @@
     <string name="repl_module_fail">Module link failed. Check that DuoLauncher has been granted Root access</string>
     <string name="mod_antiburn">Anti burn-in shift</string>
     <string name="mod_antiburn_desc">Status bar content nudges by a few pixels every minute to reduce OLED burn-in risk</string>
+    <string name="desk_notifs">Show notification icons</string>
+    <string name="desk_notifs_desc">Mirror system notification icons on the desktop status bar (left of time)</string>
 </resources>
