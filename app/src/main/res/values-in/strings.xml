@@ -523,6 +523,16 @@
     <string name="duo_module_installing">Membuka installer; setelah pasang, centang SystemUI di LSPosed dan mulai ulang SystemUI</string>
     <string name="duo_module_fail">Gagal membuka installer</string>
     <string name="duo_module_scope_hint">Centang scope SystemUI di LSPosed dan mulai ulang SystemUI; perubahan sakelar dan gaya tersinkron langsung ke modul</string>
+    <string name="sysui_restart">Mulai ulang SystemUI</string>
+    <string name="sysui_restart_desc">Setelah mengaktifkan modul di LSPosed, ketuk untuk memulai ulang SystemUI agar hook dimuat (perlu root)</string>
+    <string name="sysui_restart_action">Mulai ulang</string>
+    <string name="sysui_restarting">Memulai ulang SystemUI, layar akan berkedip singkat</string>
+    <string name="sysui_restart_fail">Gagal memulai ulang: tanpa root. Boot ulang ponsel atau mulai ulang SystemUI dari manajer LSPosed</string>
+    <string name="duo_module_update">Perbarui</string>
+    <string name="mod_app_bar">Bilah status aplikasi</string>
+    <string name="mod_app_bar_desc">Jika aktif, DuoStatus mengambil alih bilah status sistem di aplikasi lain dan menampilkan status Duo/iOS (perlu mengaktifkan modul di LSPosed)</string>
+    <string name="mod_hide_icons">Sembunyikan ikon sistem</string>
+    <string name="mod_hide_icons_desc">Menyembunyikan jam asli dan ikon sistem di sebelah kanan, tetap mempertahankan area ikon notifikasi di sebelah kiri. Jika dimatikan, bilah khusus akan menutupi ikon asli</string>
     <string name="status_overlay">Tampilkan di aplikasi lain</string>
     <string name="status_overlay_desc">Menampilkan bilah status mengambang tepat di bawah bilah status sistem saat aplikasi lain berada di latar depan (gaya mengikuti pengaturan bilah status; memerlukan izin Tampilkan di atas aplikasi lain)</string>
     <string name="status_overlay_perm">Izinkan dulu Tampilkan di atas aplikasi lain, lalu aktifkan lagi sakelar ini</string>

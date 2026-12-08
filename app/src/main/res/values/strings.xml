@@ -533,6 +533,16 @@
     <string name="duo_module_installing">Opening installer. After installing, enable the SystemUI scope in LSPosed and restart SystemUI</string>
     <string name="duo_module_fail">Failed to open installer</string>
     <string name="duo_module_scope_hint">Enable the SystemUI scope in LSPosed and restart SystemUI; toggle and style changes sync to the module live</string>
+    <string name="sysui_restart">Restart SystemUI</string>
+    <string name="sysui_restart_desc">After enabling the module in LSPosed, tap to restart SystemUI so the hook loads (requires root)</string>
+    <string name="sysui_restart_action">Restart</string>
+    <string name="sysui_restarting">Restarting SystemUI, the screen will blink briefly</string>
+    <string name="sysui_restart_fail">Restart failed: no root access. Reboot, or restart SystemUI from the LSPosed manager</string>
+    <string name="duo_module_update">Update</string>
+    <string name="mod_app_bar">Status bar takeover</string>
+    <string name="mod_app_bar_desc">When enabled, DuoStatus replaces the system status bar inside other apps with the Duo/iOS bar (module must be activated in LSPosed)</string>
+    <string name="mod_hide_icons">Hide system icons</string>
+    <string name="mod_hide_icons_desc">Hides the native clock and the system icons on the right, keeps the notification icon area on the left. When off, the custom bar overlays the native icons</string>
     <string name="status_overlay">Show in other apps</string>
     <string name="status_overlay_desc">Float the DuoLauncher status bar right below the system status bar while other apps are open (style follows status bar style; needs Display over other apps)</string>
     <string name="status_overlay_perm">Allow Display over other apps first, then turn this on again</string>

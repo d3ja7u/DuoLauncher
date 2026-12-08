@@ -523,6 +523,16 @@
     <string name="duo_module_installing">Abriendo el instalador; tras instalar, marca SystemUI en LSPosed y reinicia SystemUI</string>
     <string name="duo_module_fail">No se pudo abrir el instalador</string>
     <string name="duo_module_scope_hint">Marca el ámbito SystemUI en LSPosed y reinicia SystemUI; los cambios se sincronizan al módulo al instante</string>
+    <string name="sysui_restart">Reiniciar SystemUI</string>
+    <string name="sysui_restart_desc">Tras activar el módulo en LSPosed, toca para reiniciar SystemUI y cargar el hook (requiere root)</string>
+    <string name="sysui_restart_action">Reiniciar</string>
+    <string name="sysui_restarting">Reiniciando SystemUI, la pantalla parpadeará</string>
+    <string name="sysui_restart_fail">Fallo al reiniciar: sin root. Reinicia el teléfono o SystemUI desde el gestor LSPosed</string>
+    <string name="duo_module_update">Actualizar</string>
+    <string name="mod_app_bar">Barra de estado integrada</string>
+    <string name="mod_app_bar_desc">Si está activada, DuoStatus reemplaza la barra de estado del sistema en otras apps con el estilo Duo/iOS (requiere activar el módulo en LSPosed)</string>
+    <string name="mod_hide_icons">Ocultar iconos del sistema</string>
+    <string name="mod_hide_icons_desc">Oculta el reloj nativo y los iconos del sistema de la derecha, y conserva el área de iconos de notificaciones de la izquierda. Si está desactivada, la barra personalizada se superpone a los iconos nativos</string>
     <string name="status_overlay">Mostrar en otras apps</string>
     <string name="status_overlay_desc">Muestra una barra de estado flotante justo bajo la barra del sistema mientras otras apps están en primer plano (el estilo sigue al de la barra; requiere Mostrar sobre otras aplicaciones)</string>
     <string name="status_overlay_perm">Permite primero Mostrar sobre otras aplicaciones y vuelve a activar este interruptor</string>

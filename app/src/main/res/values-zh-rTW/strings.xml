@@ -533,6 +533,16 @@
     <string name="duo_module_installing">正在開啟安裝器；安裝完成後請在 LSPosed 勾選 SystemUI 並重啟 SystemUI</string>
     <string name="duo_module_fail">開啟安裝器失敗</string>
     <string name="duo_module_scope_hint">請在 LSPosed 勾選 SystemUI 作用域並重啟 SystemUI；開關與樣式更改會即時同步給模組</string>
+    <string name="sysui_restart">重啟 SystemUI</string>
+    <string name="sysui_restart_desc">在 LSPosed 勾選模組後點按，重啟 SystemUI 以載入 hook（需 root）</string>
+    <string name="sysui_restart_action">重啟</string>
+    <string name="sysui_restarting">正在重啟 SystemUI，螢幕會閃一下</string>
+    <string name="sysui_restart_fail">重啟失敗：無 root 權限，請重啟手機或在 LSPosed 管理器重啟 SystemUI</string>
+    <string name="duo_module_update">更新模組</string>
+    <string name="mod_app_bar">應用內狀態欄</string>
+    <string name="mod_app_bar_desc">開啟後 DuoStatus 在其他應用內接管系統狀態欄，顯示 Duo/iOS 狀態（需在 LSPosed 中啟用模組作用域）</string>
+    <string name="mod_hide_icons">隱藏系統圖示</string>
+    <string name="mod_hide_icons_desc">隱藏狀態欄原生時鐘與右側系統圖示，保留左側通知圖示區；關閉則自繪欄疊加在原生圖示之上</string>
     <string name="status_overlay">在其他應用程式中顯示</string>
     <string name="status_overlay_desc">開啟後其他應用程式前台時，在系統狀態欄正下方掛一條懸浮狀態欄（樣式跟隨狀態欄設定；需授予「顯示在其他應用程式上層」權限）</string>
     <string name="status_overlay_perm">請先允許「顯示在其他應用程式上層」，再打開此開關</string>

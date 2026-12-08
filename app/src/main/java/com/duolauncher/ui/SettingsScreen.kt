@@ -1090,6 +1090,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     Column(Modifier.padding(vertical = 6.dp)) {
                         // 369：duostatus 模块引导——隐藏系统次要图标并接管 iOS/三合一显示（LSPosed scope=SystemUI）
                         val moduleInstalled = remember { mutableStateOf(false) }
+                        // 373：探测已装模块是否旧版（Provider 无 hide_icons 列即早于 373，需更新才能用新开关）
+                        val moduleOutdated = remember { mutableStateOf(false) }
                         val modCtx = LocalContext.current
                         // 370：每次 resume 重新探测，修复安装流程完成返回后本行不刷新
                         val modLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
@@ -1097,6 +1099,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
                                 if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                                     moduleInstalled.value = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
+                                    moduleOutdated.value = com.duolauncher.util.DuoStatusModule.isOutdated(modCtx)
                                 }
                             }
                             modLifecycle.addObserver(obs)
@@ -1106,14 +1109,18 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             Lang.s(if (moduleInstalled.value) R.string.duo_module_on else R.string.duo_module_off), dark,
                             trailing = {
                                 Text(
-                                    Lang.s(if (moduleInstalled.value) R.string.duo_module_installed else R.string.duo_module_install),
+                                    Lang.s(when {
+                                        !moduleInstalled.value -> R.string.duo_module_install
+                                        moduleOutdated.value -> R.string.duo_module_update
+                                        else -> R.string.duo_module_installed
+                                    }),
                                     fontSize = 13.sp,
                                     color = Color.White,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(if (moduleInstalled.value) glassTextColor(dark).copy(alpha = 0.10f) else glassBlue)
+                                        .background(if (moduleInstalled.value && !moduleOutdated.value) glassTextColor(dark).copy(alpha = 0.10f) else glassBlue)
                                         .clickable {
-                                            if (!moduleInstalled.value) {
+                                            if (!moduleInstalled.value || moduleOutdated.value) {
                                                 val ok = com.duolauncher.util.DuoStatusModule.installBundled(modCtx)
                                                 nav.toast(Lang.s(if (ok) R.string.duo_module_installing else R.string.duo_module_fail))
                                             } else {
@@ -1123,12 +1130,48 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                         .padding(horizontal = 14.dp, vertical = 6.dp)
                                 )
                             })
+                        // 372：模块已安装时给出手动重启 SystemUI 的入口（root 路径，失败给兜底提示）
+                        if (moduleInstalled.value) {
+                            SettingRow(Lang.s(R.string.sysui_restart), Lang.s(R.string.sysui_restart_desc), dark,
+                                trailing = {
+                                    Text(
+                                        Lang.s(R.string.sysui_restart_action),
+                                        fontSize = 13.sp,
+                                        color = Color.White,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(glassBlue)
+                                            .clickable {
+                                                val h = android.os.Handler(android.os.Looper.getMainLooper())
+                                                h.post { nav.toast(Lang.s(R.string.sysui_restarting)) }
+                                                Thread {
+                                                    val ok = com.duolauncher.util.DuoStatusModule.restartSystemUi()
+                                                    if (!ok) h.post { nav.toast(Lang.s(R.string.sysui_restart_fail)) }
+                                                }.start()
+                                            }
+                                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                                    )
+                                })
+                        }
+                        // 373：模块独立开关——应用内状态栏（接管）与隐藏系统图标（保留通知图标区）
+                        if (moduleInstalled.value) {
+                            SettingToggle(Lang.s(R.string.mod_app_bar), Lang.s(R.string.mod_app_bar_desc),
+                                DuoState.moduleAppBar, dark) {
+                                DuoState.moduleAppBar = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.statusBarStyle) }.start()
+                            }
+                            SettingToggle(Lang.s(R.string.mod_hide_icons), Lang.s(R.string.mod_hide_icons_desc),
+                                DuoState.moduleHideIcons, dark) {
+                                DuoState.moduleHideIcons = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.statusBarStyle) }.start()
+                            }
+                        }
                         // 368：自绘状态栏（时间+弧形信号）为必选项，不设总开关；「显示状态」开关置顶，样式选择在其下。
                         // 隐藏系统次要图标、Shizuku/Root 授权已从启动器移除，交由独立模块处理。
+                        // 373：「显示状态」只管启动器桌面自绘栏；模块接管由下方「应用内状态栏」独立控制
                         SettingToggle(Lang.s(R.string.show_status), Lang.s(R.string.show_status_desc),
                             DuoState.showDuoStatus, dark) {
                             DuoState.showDuoStatus = it; DuoState.save()
-                            Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, it, DuoState.statusBarStyle) }.start()
                         }
                         // 状态栏样式：Duo 状态（三合一徽标）/ iOS 原始整行（左时间、右信号·WiFi·电池）
                         SettingRow(Lang.s(R.string.status_style), Lang.s(R.string.status_style_desc), dark,
@@ -1145,7 +1188,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                                 .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
                                                 .clickable {
                                                     DuoState.statusBarStyle = v; DuoState.save()
-                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.showDuoStatus, v) }.start()
+                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, v) }.start()
                                                 }
                                                 .padding(horizontal = 14.dp, vertical = 6.dp)
                                         )
