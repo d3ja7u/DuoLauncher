@@ -30,5 +30,12 @@ class DuoApp : Application() {
             sm?.dynamicShortcuts?.filter { it.id == "bubble_test_shortcut" }
                 ?.let { if (it.isNotEmpty()) sm.removeDynamicShortcuts(listOf("bubble_test_shortcut")) }
         }
+        // 悬浮状态栏在进程冷启动时没有触发点：重启 / force-stop 后系统可能直接把进程
+        // 拉起停在第三方应用前台（不经过任何 Activity 的 onResume/onPause），
+        // 悬浮栏就一直不挂（2026-12-08 实机复现）。这里延迟补一次 sync：
+        // 留 400ms 窗口给 MainActivity.onResume 先置 homeVisible，避免桌面瞬闪一条。
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            com.duolauncher.service.StatusOverlayController.sync(this)
+        }, 400)
     }
 }
