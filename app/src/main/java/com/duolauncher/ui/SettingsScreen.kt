@@ -1112,7 +1112,21 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         SettingToggle(Lang.s(R.string.hide_sys_icons), Lang.s(R.string.hide_sys_icons_desc),
                             DuoState.hideStatusBar, dark) {
                             DuoState.hideStatusBar = it; DuoState.save()
-                            nav.toast(Lang.s(R.string.toast_restart_launcher))
+                            // 桌面窗口沉浸式由 LaunchedEffect 按 hideStatusBar 即时处理；
+                            // 这里补全局：写 icon_blacklist 藏系统状态栏次要图标（需 WRITE_SECURE_SETTINGS）
+                            Thread {
+                                val sp = com.duolauncher.service.SysBarPolicy
+                                var ok = sp.applyIconBlacklist(ctx, it)
+                                if (it && !ok && DuoState.sysPrivSource == 1 && sp.tryRootGrant(ctx)) {
+                                    ok = sp.applyIconBlacklist(ctx, true)
+                                }
+                                val toast = if (it && !ok) {
+                                    Lang.s(if (DuoState.sysPrivSource == 1) R.string.root_grant_fail else R.string.status_replace_perm)
+                                } else null
+                                android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                    if (toast != null) nav.toast(toast) else nav.toast(Lang.s(R.string.toast_restart_launcher))
+                                }
+                            }.start()
                         }
                         // 系统授权方式：Shizuku/adb 手动命令 或 Root 应用内一键授权
                         SettingRow(Lang.s(R.string.sys_priv), Lang.s(R.string.sys_priv_desc), dark,
@@ -1143,42 +1157,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     }
                                 }
                             })
-                        // 替换系统状态栏：全局沉浸式 + 悬浮栏置顶，需 WRITE_SECURE_SETTINGS
-                        SettingToggle(Lang.s(R.string.status_replace), Lang.s(R.string.status_replace_desc),
-                            DuoState.statusReplaceSys, dark) { on ->
-                            DuoState.statusReplaceSys = on; DuoState.save()
-                            // su / Provider 回读都走 binder，放后台线程避免卡主线程
-                            Thread {
-                                val sp = com.duolauncher.service.SysBarPolicy
-                                var toast: String? = null
-                                if (sp.moduleInstalled(ctx)) {
-                                    // 有 duo_statusbar 模块优先联动：它在 SystemUI 内整体接管
-                                    // （隐藏原生栏 + 自绘 iOS 栏），比 policy_control 彻底得多
-                                    var ok = sp.setModuleEnabled(ctx, on)
-                                    if (on && !ok && sp.tryRootGrant(ctx)) ok = sp.setModuleEnabled(ctx, true)
-                                    DuoState.statusReplModule = on && ok
-                                    DuoState.save()
-                                    if (on && !ok) toast = Lang.s(R.string.repl_module_fail)
-                                } else {
-                                    DuoState.statusReplModule = false; DuoState.save()
-                                    var ok = sp.apply(ctx, on)
-                                    if (on && !ok) {
-                                        if (DuoState.sysPrivSource == 1) {
-                                            // Root 方式：应用内自动 su 授权后重试，不再要求手动命令
-                                            if (sp.tryRootGrant(ctx)) ok = sp.apply(ctx, true)
-                                            toast = Lang.s(if (ok) R.string.root_grant_ok else R.string.root_grant_fail)
-                                        } else {
-                                            toast = Lang.s(R.string.status_replace_perm)
-                                        }
-                                    }
-                                }
-                                val t = toast
-                                android.os.Handler(android.os.Looper.getMainLooper()).post {
-                                    t?.let { nav.toast(it) }
-                                    com.duolauncher.service.StatusOverlayController.restart(ctx)
-                                }
-                            }.start()
-                        }
                         SettingToggle(Lang.s(R.string.status_time_signal), Lang.s(R.string.status_time_signal_desc),
                             DuoState.showDuoStatus, dark) { DuoState.showDuoStatus = it; DuoState.save() }
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),

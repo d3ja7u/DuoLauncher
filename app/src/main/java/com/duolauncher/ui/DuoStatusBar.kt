@@ -879,11 +879,11 @@ private fun IosStatusRow(
             val barW = 3.0f * scale; val barGap = 1.6f * scale
             val groupW = 4 * barW + 3 * barGap
             val wifiW = 13f * scale
-            val pillW = 25f * scale; val pillH = 12f * scale
+            val pillW = 28f * scale; val pillH = 14f * scale
             val gap = 5.5f * scale
             var w = sims.size * groupW + (sims.size - 1) * gap + pillW
             if (showWifi) w += wifiW + gap
-            val h = 14f * scale
+            val h = 15f * scale
             Canvas(Modifier.size(w.dp, h.dp)) {
                 val u = scale * density   // 1dp 对应的像素（含缩放）
                 var x = 0f
@@ -925,23 +925,23 @@ private fun IosStatusRow(
                     color = inkColor.copy(alpha = 0.35f),
                     topLeft = Offset(px, py),
                     size = Size(pillW * u, pillH * u),
-                    cornerRadius = CornerRadius(3.6f * u),
+                    cornerRadius = CornerRadius(4f * u),
                     style = Stroke(width = 1.1f * u)
                 )
                 drawRoundRect(
                     color = inkColor.copy(alpha = 0.35f),
                     topLeft = Offset(px + pillW * u + 1.2f * u, py + pillH * u * 0.3f),
-                    size = Size(1.6f * u, pillH * u * 0.4f),
+                    size = Size(1.8f * u, pillH * u * 0.4f),
                     cornerRadius = CornerRadius(0.8f * u)
                 )
-                val inset = 1.8f * u
+                val inset = 2f * u
                 val fw = (pillW * u - inset * 2) * status.battery.coerceIn(0, 100) / 100f
                 if (fw > 0.5f) {
                     drawRoundRect(
                         color = fillColor,
                         topLeft = Offset(px + inset, py + inset),
                         size = Size(fw, pillH * u - inset * 2),
-                        cornerRadius = CornerRadius(2.2f * u)
+                        cornerRadius = CornerRadius(2.4f * u)
                     )
                 }
                 // 数字：填充过半时换成与填充对比的颜色（参考图白底深字），否则跟内容同色
@@ -950,7 +950,7 @@ private fun IosStatusRow(
                 } else inkColor
                 val numStyle = TextStyle(
                     color = numColor,
-                    fontSize = (9.5f * u).toSp(),
+                    fontSize = (11f * u).toSp(),
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.5).sp,
                     shadow = Shadow(shade, Offset(0f, 0.8f * u), 1.6f * u)

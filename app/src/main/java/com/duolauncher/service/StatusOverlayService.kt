@@ -69,7 +69,7 @@ class StatusOverlayService : Service() {
         val o = OverlayOwner().also { it.start() }
         owner = o
         // 替换模式：系统状态栏已被全局沉浸式隐藏，悬浮栏钉到屏幕最顶接管整条
-        val topMode = DuoState.statusReplaceSys && SysBarPolicy.hasPermission(this)
+        val topMode = false
         val cv = ComposeView(this)
         // 必须先挂 ViewTree Owner 再 setContent：ComposeView 的 Recomposer / 失效调度
         // 依赖 ViewTreeLifecycleOwner。这里用等价运行时写法（ViewTreeXxx.set 的本质就是
@@ -170,13 +170,12 @@ object StatusOverlayController {
 
     fun sync(ctx: Context) {
         val app = ctx.applicationContext
-        // 替换模式优先走外部模块联动（模块在 SystemUI 内整体接管，含隐藏原生栏）；
-        // 没有模块时才写 policy_control 全局沉浸式兜底。
-        val moduleDriven = SysBarPolicy.moduleDriven(app)
-        if (moduleDriven) SysBarPolicy.apply(app, false)
-        else SysBarPolicy.apply(app, DuoState.statusReplaceSys)
-        // 365：应用内状态栏改由外部 Xposed 模块（duo_statusbar / BB10）在 SystemUI 内替换，
-        // 不再用悬浮窗贴在系统状态栏下方（去掉双重显示与额外一层）。
+        // 366：按「隐藏其他系统图标」开关同步 icon_blacklist。有权限才写（静默，不打扰）；
+        // 无权限时跳过，等用户在设置里点开关时走授权流程。应用内状态栏的 iOS / 三合一
+        // 替换由外部 Xposed 模块（duo_statusbar / BB10）在 SystemUI 内完成，启动器不介入。
+        if (SysBarPolicy.hasPermission(app)) {
+            Thread { SysBarPolicy.applyIconBlacklist(app, DuoState.hideStatusBar) }.start()
+        }
     }
 
     /** 设置变更后强制重建悬浮窗（布局参数 y 取决于替换模式） */
@@ -187,17 +186,8 @@ object StatusOverlayController {
     }
 }
 
-/**
- * 「替换系统状态栏」的系统侧开关：借 WRITE_SECURE_SETTINGS（Shizuku / adb 一次性授予）
- * 写 Settings.Global.policy_control = immersive.status=*，让所有应用进沉浸式、
- * 系统状态栏整体隐藏 —— 免 root 能做到的上限。Shell 权限也改不了 SystemUI 的视图树，
- * 真往系统栏里画自定义内容只有 root / 自定义 ROM 一条路。
- *
- * 注意：该策略写在系统设置里，卸载应用不会自动还原；关闭开关会清回 null。
- */
+/** WRITE_SECURE_SETTINGS 授权（Shizuku / Root 一次授予）与系统状态栏图标黑名单写入 */
 object SysBarPolicy {
-    private const val POLICY_KEY = "policy_control"
-    private const val POLICY_VAL = "immersive.status=*"
 
     fun hasPermission(ctx: Context): Boolean =
         ctx.checkSelfPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS) ==
@@ -218,59 +208,28 @@ object SysBarPolicy {
         return ok && hasPermission(ctx)
     }
 
-    // ── 外部联动：duo_statusbar（LSPosed 模块，在 SystemUI 内接管原生状态栏）──
-    // 2026-12-08 实机拆解结论：该模块配置存在自己 app 的 shared_prefs/duo_settings.xml，
-    // 对外只暴露只读 ContentProvider（无 update 通道）；开关只能 root 直写 enabled +
-    // revision++ 后 force-stop 丢弃内存缓存，SystemUI 再经 Provider 重读即实时生效
-    // （锁屏 / 第三方应用全部接管，原生栏图标整体消失）。
-    private const val MODULE_PKG = "io.github.kvmy666.duostatusbar"
-    private const val MODULE_URI = "content://io.github.kvmy666.duostatusbar.settings"
-    private const val MODULE_PREF =
-        "/data/data/io.github.kvmy666.duostatusbar/shared_prefs/duo_settings.xml"
-
-    fun moduleInstalled(ctx: Context): Boolean = runCatching {
-        ctx.packageManager.getPackageInfo(MODULE_PKG, 0)
-        true
-    }.getOrDefault(false)
-
-    /** 模块总开关（Provider enabled 列）；未安装或读失败返回 false */
-    fun moduleEnabled(ctx: Context): Boolean = runCatching {
-        ctx.contentResolver.query(
-            android.net.Uri.parse(MODULE_URI), arrayOf("enabled"),
-            null, null, null
-        )?.use { c -> c.moveToFirst() && c.getInt(0) == 1 } ?: false
-    }.getOrDefault(false)
-
-    /** 替换模式当前是否由外部模块接管 */
-    fun moduleDriven(ctx: Context): Boolean =
-        DuoState.statusReplaceSys && DuoState.statusReplModule && moduleInstalled(ctx)
-
-    /** root 直写模块配置开 / 关，返回回读校验是否一致；内部含 su 与 force-stop */
-    fun setModuleEnabled(ctx: Context, on: Boolean): Boolean {
-        if (!moduleInstalled(ctx)) return false
-        val v = if (on) "true" else "false"
-        val cmd = "f=" + MODULE_PREF + "; " +
-                "sed -i 's|<boolean name=\"enabled\" value=\"[a-z]*\" />|<boolean name=\"enabled\" value=\"" + v + "\" />|' \$f; " +
-                "r=\$(sed -n 's|.*<long name=\"revision\" value=\"\\([0-9]*\\)\" />.*|\\1|p' \$f | head -1); " +
-                "[ -n \"\$r\" ] && sed -i \"s|<long name=\\\"revision\\\" value=\\\"\$r\\\" />|<long name=\\\"revision\\\" value=\\\"\$((r+1))\\\" />|\" \$f; " +
-                "am force-stop " + MODULE_PKG
-        if (!runAsRoot(cmd)) return false
-        return moduleEnabled(ctx) == on
-    }
+    // ── 隐藏其他系统图标：写 Settings.Secure.icon_blacklist ──
+    // 只藏静音/振动、蓝牙、闹钟、运营商这几类次要图标；通知图标与信号/WiFi/电量/时间
+    // 等核心元素保留（后者由外部 Xposed 模块在 SystemUI 内替换成 iOS / 三合一样式）。
+    // 复用 WRITE_SECURE_SETTINGS（Shizuku / Root 一次授权）。写入系统设置，
+    // 卸载应用不会自动还原；关闭开关会清回 null。
+    private const val BLACKLIST_KEY = "icon_blacklist"
+    private const val BLACKLIST_VAL = "volume,bluetooth,alarm_clock,cdma_eri"
 
     /** 返回是否真正生效（无权限时返回 false，调用方提示用户） */
-    fun apply(ctx: Context, enabled: Boolean): Boolean {
+    fun applyIconBlacklist(ctx: Context, enabled: Boolean): Boolean {
         if (!hasPermission(ctx)) return false
         val cr = ctx.contentResolver
         return runCatching {
-            val cur = android.provider.Settings.Global.getString(cr, POLICY_KEY)
+            val cur = android.provider.Settings.Secure.getString(cr, BLACKLIST_KEY)
             if (enabled) {
-                if (cur != POLICY_VAL) android.provider.Settings.Global.putString(cr, POLICY_KEY, POLICY_VAL)
+                if (cur != BLACKLIST_VAL) android.provider.Settings.Secure.putString(cr, BLACKLIST_KEY, BLACKLIST_VAL)
             } else {
-                // 只清我们自己写进去的值，用户另设的策略不动
-                if (cur == POLICY_VAL) android.provider.Settings.Global.putString(cr, POLICY_KEY, null)
+                // 只清我们自己写进去的值，用户另设的黑名单不动
+                if (cur == BLACKLIST_VAL) android.provider.Settings.Secure.putString(cr, BLACKLIST_KEY, null)
             }
             true
         }.getOrDefault(false)
     }
 }
+
