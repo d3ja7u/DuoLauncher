@@ -535,6 +535,8 @@
     <string name="mod_hide_icons_desc">Oculta el reloj nativo y los iconos del sistema de la derecha, y conserva el área de iconos de notificaciones de la izquierda. Si está desactivada, la barra personalizada se superpone a los iconos nativos</string>
     <string name="mod_time_right">Hora a la derecha</string>
     <string name="mod_time_right_desc">Muestra la hora de la barra tomada a la derecha; por defecto a la izquierda</string>
+    <string name="mod_bar_style">Estilo de barra en apps</string>
+    <string name="mod_bar_style_desc">Estilo de la barra tomada (Duo/iOS), independiente de la del escritorio</string>
     <string name="status_overlay">Mostrar en otras apps</string>
     <string name="status_overlay_desc">Muestra una barra de estado flotante justo bajo la barra del sistema mientras otras apps están en primer plano (el estilo sigue al de la barra; requiere Mostrar sobre otras aplicaciones)</string>
     <string name="status_overlay_perm">Permite primero Mostrar sobre otras aplicaciones y vuelve a activar este interruptor</string>

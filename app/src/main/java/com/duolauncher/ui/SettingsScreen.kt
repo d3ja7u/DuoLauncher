@@ -1158,19 +1158,42 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             SettingToggle(Lang.s(R.string.mod_app_bar), Lang.s(R.string.mod_app_bar_desc),
                                 DuoState.moduleAppBar, dark) {
                                 DuoState.moduleAppBar = it; DuoState.save()
-                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, DuoState.statusBarStyle) }.start()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, DuoState.moduleBarStyle) }.start()
                             }
                             SettingToggle(Lang.s(R.string.mod_hide_icons), Lang.s(R.string.mod_hide_icons_desc),
                                 DuoState.moduleHideIcons, dark) {
                                 DuoState.moduleHideIcons = it; DuoState.save()
-                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, DuoState.statusBarStyle) }.start()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, DuoState.moduleBarStyle) }.start()
                             }
                             // 375：时间位置（左/右）由用户选择，模块自绘栏跟随
                             SettingToggle(Lang.s(R.string.mod_time_right), Lang.s(R.string.mod_time_right_desc),
                                 DuoState.moduleTimeRight, dark) {
                                 DuoState.moduleTimeRight = it; DuoState.save()
-                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, DuoState.statusBarStyle) }.start()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, DuoState.moduleBarStyle) }.start()
                             }
+                            // 376：模块接管栏风格独立可选（Duo / iOS），与桌面自绘栏解耦
+                            SettingRow(Lang.s(R.string.mod_bar_style), Lang.s(R.string.mod_bar_style_desc), dark,
+                                trailing = {
+                                    Row {
+                                        listOf(0 to Lang.s(R.string.status_style_tri), 1 to Lang.s(R.string.status_style_ios)).forEach { (v, label) ->
+                                            val on = DuoState.moduleBarStyle == v
+                                            Text(
+                                                label,
+                                                fontSize = 13.sp,
+                                                color = if (on) Color.White else glassTextColor(dark),
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
+                                                    .clickable {
+                                                        DuoState.moduleBarStyle = v; DuoState.save()
+                                                        Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, v) }.start()
+                                                    }
+                                                    .padding(horizontal = 14.dp, vertical = 6.dp)
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                        }
+                                    }
+                                })
                         }
                         // 368：自绘状态栏（时间+弧形信号）为必选项，不设总开关；「显示状态」开关置顶，样式选择在其下。
                         // 隐藏系统次要图标、Shizuku/Root 授权已从启动器移除，交由独立模块处理。
@@ -1194,7 +1217,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                                 .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
                                                 .clickable {
                                                     DuoState.statusBarStyle = v; DuoState.save()
-                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, v) }.start()
                                                 }
                                                 .padding(horizontal = 14.dp, vertical = 6.dp)
                                         )

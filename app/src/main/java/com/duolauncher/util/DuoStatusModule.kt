@@ -32,8 +32,8 @@ object DuoStatusModule {
         } ?: false
     }.getOrDefault(false)
 
-    /** 启动器风格（0=三合一 Duo 状态，1=iOS 原始）→ 模块风格（0=iOS 横排，1=三合一胶囊） */
-    private fun moduleStyle(launcherStyle: Int): Int = if (launcherStyle == 1) 0 else 1
+    /** 模块栏风格选择（0=三合一 Duo 状态，1=iOS 原始）→ 模块 Provider 风格（0=iOS 横排，1=三合一胶囊） */
+    private fun moduleStyle(barStyle: Int): Int = if (barStyle == 1) 0 else 1
 
     /** 375：把模块四项配置（应用内状态栏/隐藏系统图标/时间左右/风格）写入模块；未安装或写入失败静默返回 false */
     fun apply(
@@ -41,13 +41,13 @@ object DuoStatusModule {
         appBar: Boolean,
         hideIcons: Boolean,
         timeRight: Boolean,
-        launcherStyle: Int
+        barStyle: Int
     ): Boolean = runCatching {
         val cv = android.content.ContentValues().apply {
             put("enabled", if (appBar) 1 else 0)
             put("hide_icons", if (hideIcons) 1 else 0)
             put("time_side", if (timeRight) 1 else 0)
-            put("style", moduleStyle(launcherStyle))
+            put("style", moduleStyle(barStyle))
         }
         ctx.contentResolver.update(URI, cv, null, null) > 0
     }.getOrDefault(false)
@@ -58,7 +58,7 @@ object DuoStatusModule {
         DuoState.moduleAppBar,
         DuoState.moduleHideIcons,
         DuoState.moduleTimeRight,
-        DuoState.statusBarStyle
+        DuoState.moduleBarStyle
     )
 
     /** 释放内置模块 APK 到私有缓存并交给系统安装器 */

@@ -545,6 +545,8 @@
     <string name="mod_hide_icons_desc">隐藏状态栏原生时钟与右侧系统图标，保留左侧通知图标区；关闭则自绘栏叠加在原生图标之上</string>
     <string name="mod_time_right">时间显示在右侧</string>
     <string name="mod_time_right_desc">接管状态栏的时间显示在右侧，默认在左侧</string>
+    <string name="mod_bar_style">应用内状态栏样式</string>
+    <string name="mod_bar_style_desc">模块接管栏使用 Duo 状态或 iOS 原始状态，与桌面自绘栏独立</string>
     <string name="status_overlay">在其他应用中显示</string>
     <string name="status_overlay_desc">开启后其他应用前台时，在系统状态栏正下方挂一条悬浮状态栏（样式跟随状态栏设置；需授予「显示在其他应用上层」权限）</string>
     <string name="status_overlay_perm">请先允许「显示在其他应用上层」，再打开此开关</string>

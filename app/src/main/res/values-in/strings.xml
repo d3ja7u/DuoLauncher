@@ -535,6 +535,8 @@
     <string name="mod_hide_icons_desc">Menyembunyikan jam asli dan ikon sistem di sebelah kanan, tetap mempertahankan area ikon notifikasi di sebelah kiri. Jika dimatikan, bilah khusus akan menutupi ikon asli</string>
     <string name="mod_time_right">Waktu di kanan</string>
     <string name="mod_time_right_desc">Tampilkan waktu bar ambil alih di sisi kanan; bawaan di kiri</string>
+    <string name="mod_bar_style">Gaya bar dalam aplikasi</string>
+    <string name="mod_bar_style_desc">Gaya bar ambil alih (Duo/iOS), terpisah dari bar beranda</string>
     <string name="status_overlay">Tampilkan di aplikasi lain</string>
     <string name="status_overlay_desc">Menampilkan bilah status mengambang tepat di bawah bilah status sistem saat aplikasi lain berada di latar depan (gaya mengikuti pengaturan bilah status; memerlukan izin Tampilkan di atas aplikasi lain)</string>
     <string name="status_overlay_perm">Izinkan dulu Tampilkan di atas aplikasi lain, lalu aktifkan lagi sakelar ini</string>

@@ -423,6 +423,8 @@ object DuoState {
     var moduleHideIcons by mutableStateOf(true)
     // 375：模块自绘栏时间位置（false=左、true=右）
     var moduleTimeRight by mutableStateOf(false)
+    // 376：模块接管栏风格独立选择（0=Duo 三合一，1=iOS 原始），不再跟桌面自绘栏联动
+    var moduleBarStyle by mutableStateOf(0)
     /** 其他应用前台时，在系统状态栏下方挂悬浮状态栏（需悬浮窗权限） */
     var showStatusOverlay by mutableStateOf(false)
     /** 系统权限获取方式：0=Shizuku/adb 手动命令，1=Root 应用内自动授权 */
@@ -673,6 +675,7 @@ object DuoState {
             moduleAppBar = o.optBoolean("modAppBar", true)
             moduleHideIcons = o.optBoolean("modHideIcons", true)
             moduleTimeRight = o.optBoolean("modTimeRight", false)
+            moduleBarStyle = if (o.optInt("modBarStyle", 0) == 1) 1 else 0
             showStatusOverlay = o.optBoolean("stOvl", false)
             wallpaperRotate = o.optBoolean("wpRotate", false)
             wallpaperIntervalMin = o.optInt("wpInterval", 60).let { if (it > 0) it else 60 }
@@ -900,6 +903,7 @@ object DuoState {
             o.put("modAppBar", moduleAppBar)
             o.put("modHideIcons", moduleHideIcons)
             o.put("modTimeRight", moduleTimeRight)
+            o.put("modBarStyle", moduleBarStyle)
             o.put("stOvl", showStatusOverlay)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)
