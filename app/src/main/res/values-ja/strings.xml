@@ -543,6 +543,8 @@
     <string name="mod_app_bar_desc">有効にすると、他のアプリ内で DuoStatus がシステムステータスバーを引き継ぎ、Duo/iOS ステータスを表示します（LSPosed でモジュールの有効化が必要）</string>
     <string name="mod_hide_icons">システムアイコンを隠す</string>
     <string name="mod_hide_icons_desc">ステータスバーのネイティブ時計と右側のシステムアイコンを隠し、左側の通知アイコン領域は保持します。オフにするとカスタムバーがネイティブアイコンの上に重なって表示されます</string>
+    <string name="mod_time_right">時間を右側に表示</string>
+    <string name="mod_time_right_desc">接管バーの時刻を右側に表示します。既定は左側</string>
     <string name="status_overlay">他のアプリでも表示</string>
     <string name="status_overlay_desc">オンにすると他のアプリの前面時、システムステータスバーの真下に浮動ステータスバーを表示します（スタイルはステータスバー設定に従います。「他のアプリの上に表示」権限が必要）</string>
     <string name="status_overlay_perm">先に「他のアプリの上に表示」を許可してから、このスイッチをオンにしてください</string>

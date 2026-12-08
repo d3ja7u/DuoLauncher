@@ -24,28 +24,42 @@ object DuoStatusModule {
         } ?: false
     }.getOrDefault(false)
 
-    /** 373：已装模块是否旧版（Provider 查询无 hide_icons 列 = 早于 373，需更新内置包） */
+    /** 373/375：已装模块是否旧版（缺 hide_icons 或 time_side 列 = 早于对应版本，需更新内置包） */
     fun isOutdated(ctx: Context): Boolean = runCatching {
         ctx.contentResolver.query(URI, null, null, null, null)?.use { c ->
-            c.moveToFirst() && c.getColumnIndex("hide_icons") < 0
+            c.moveToFirst() &&
+                    (c.getColumnIndex("hide_icons") < 0 || c.getColumnIndex("time_side") < 0)
         } ?: false
     }.getOrDefault(false)
 
     /** 启动器风格（0=三合一 Duo 状态，1=iOS 原始）→ 模块风格（0=iOS 横排，1=三合一胶囊） */
     private fun moduleStyle(launcherStyle: Int): Int = if (launcherStyle == 1) 0 else 1
 
-    /** 373：把模块三项配置（应用内状态栏/隐藏系统图标/风格）写入模块；未安装或写入失败静默返回 false */
-    fun apply(ctx: Context, appBar: Boolean, hideIcons: Boolean, launcherStyle: Int): Boolean = runCatching {
+    /** 375：把模块四项配置（应用内状态栏/隐藏系统图标/时间左右/风格）写入模块；未安装或写入失败静默返回 false */
+    fun apply(
+        ctx: Context,
+        appBar: Boolean,
+        hideIcons: Boolean,
+        timeRight: Boolean,
+        launcherStyle: Int
+    ): Boolean = runCatching {
         val cv = android.content.ContentValues().apply {
             put("enabled", if (appBar) 1 else 0)
             put("hide_icons", if (hideIcons) 1 else 0)
+            put("time_side", if (timeRight) 1 else 0)
             put("style", moduleStyle(launcherStyle))
         }
         ctx.contentResolver.update(URI, cv, null, null) > 0
     }.getOrDefault(false)
 
     /** 按当前 DuoState 同步一次（启动/设置变更时调用） */
-    fun sync(ctx: Context): Boolean = apply(ctx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.statusBarStyle)
+    fun sync(ctx: Context): Boolean = apply(
+        ctx,
+        DuoState.moduleAppBar,
+        DuoState.moduleHideIcons,
+        DuoState.moduleTimeRight,
+        DuoState.statusBarStyle
+    )
 
     /** 释放内置模块 APK 到私有缓存并交给系统安装器 */
     fun installBundled(ctx: Context): Boolean = runCatching {

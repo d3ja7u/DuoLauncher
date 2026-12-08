@@ -543,6 +543,8 @@
     <string name="mod_app_bar_desc">When enabled, DuoStatus replaces the system status bar inside other apps with the Duo/iOS bar (module must be activated in LSPosed)</string>
     <string name="mod_hide_icons">Hide system icons</string>
     <string name="mod_hide_icons_desc">Hides the native clock and the system icons on the right, keeps the notification icon area on the left. When off, the custom bar overlays the native icons</string>
+    <string name="mod_time_right">Time on the right</string>
+    <string name="mod_time_right_desc">Show the taken-over bar time on the right side; default is left</string>
     <string name="status_overlay">Show in other apps</string>
     <string name="status_overlay_desc">Float the DuoLauncher status bar right below the system status bar while other apps are open (style follows status bar style; needs Display over other apps)</string>
     <string name="status_overlay_perm">Allow Display over other apps first, then turn this on again</string>
