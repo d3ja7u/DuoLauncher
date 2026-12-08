@@ -231,14 +231,47 @@ private fun readCellularLevel(app: Context): Int {
  * 或用户关掉其中一张时，列表就只有 1 项 —— 徽标据此自动回到单排样式。
  * 读不到（无权限 / ROM 限制）时留空，绝不凭空造出第二张卡。
  */
+@Suppress("DEPRECATION")
 private fun readSimLevels(app: Context): List<Int> {
     val granted = app.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) ==
             PackageManager.PERMISSION_GRANTED
     if (!granted) return emptyList()
-    return runCatching {
+    // 389：多源——部分 ROM/新系统订阅列表返回空：按 phoneId 逐查，
+    // 最后退到「双槽 READY」用聚合信号显示双排
+    val infos = mutableListOf<android.telephony.SubscriptionInfo>()
+    runCatching {
         val sm = app.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
-        val infos = sm.activeSubscriptionInfoList
-            ?.sortedBy { it.simSlotIndex } ?: emptyList()
+        sm.activeSubscriptionInfoList?.sortedBy { it.simSlotIndex }?.let { infos.addAll(it) }
+    }
+    if (infos.isEmpty()) runCatching {
+        val sm = app.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+        val modems = runCatching {
+            (app.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).activeModemCount
+        }.getOrDefault(2)
+        for (pid in 0 until modems.coerceIn(1, 4)) {
+            runCatching {
+                val mi = sm.javaClass.getMethod("getActiveSubscriptionInfoForSimSlotIndex", Int::class.javaPrimitiveType)
+                (mi.invoke(sm, pid) as? android.telephony.SubscriptionInfo)?.let { infos.add(it) }
+            }
+        }
+        infos.sortBy { it.simSlotIndex }
+    }
+    if (infos.isEmpty()) {
+        var ready = 0
+        runCatching {
+            val tm = app.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+            val m = tm.javaClass.getMethod("getSimState", Int::class.javaPrimitiveType)
+            for (slot in 0..1) {
+                if ((m.invoke(tm, slot) as? Int) == TelephonyManager.SIM_STATE_READY) ready++
+            }
+        }
+        if (ready >= 2) {
+            val lv = readCellularLevel(app)
+            return listOf(lv, lv)
+        }
+        return emptyList()
+    }
+    return runCatching {
         infos.map { info ->
             runCatching {
                 val tm = (app.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager)
