@@ -540,6 +540,8 @@
     <string name="sysui_restart_fail">Restart failed: no root access. Reboot, or restart SystemUI from the LSPosed manager</string>
     <string name="duo_module_update">Update</string>
     <string name="mod_app_bar">Status bar takeover</string>
+    <string name="sec_mod_bar">In-app status bar (other apps)</string>
+    <string name="sec_desk_bar">Desktop status bar</string>
     <string name="mod_app_bar_desc">When enabled, DuoStatus replaces the system status bar inside other apps with the Duo/iOS bar (module must be activated in LSPosed)</string>
     <string name="mod_hide_icons">Hide system icons</string>
     <string name="mod_hide_icons_desc">Hides the native clock and the system icons on the right, keeps the notification icon area on the left. When off, the custom bar overlays the native icons</string>

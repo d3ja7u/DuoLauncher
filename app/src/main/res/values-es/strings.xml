@@ -530,6 +530,8 @@
     <string name="sysui_restart_fail">Fallo al reiniciar: sin root. Reinicia el teléfono o SystemUI desde el gestor LSPosed</string>
     <string name="duo_module_update">Actualizar</string>
     <string name="mod_app_bar">Barra de estado integrada</string>
+    <string name="sec_mod_bar">Barra de estado en apps</string>
+    <string name="sec_desk_bar">Barra de estado del escritorio</string>
     <string name="mod_app_bar_desc">Si está activada, DuoStatus reemplaza la barra de estado del sistema en otras apps con el estilo Duo/iOS (requiere activar el módulo en LSPosed)</string>
     <string name="mod_hide_icons">Ocultar iconos del sistema</string>
     <string name="mod_hide_icons_desc">Oculta el reloj nativo y los iconos del sistema de la derecha, y conserva el área de iconos de notificaciones de la izquierda. Si está desactivada, la barra personalizada se superpone a los iconos nativos</string>

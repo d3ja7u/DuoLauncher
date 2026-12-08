@@ -540,6 +540,8 @@
     <string name="sysui_restart_fail">再起動失敗：root 権限がありません。端末を再起動するか LSPosed マネージャーから SystemUI を再起動してください</string>
     <string name="duo_module_update">モジュール更新</string>
     <string name="mod_app_bar">アプリ内ステータスバー</string>
+    <string name="sec_mod_bar">アプリ内ステータスバー（他アプリ）</string>
+    <string name="sec_desk_bar">デスクトップステータスバー</string>
     <string name="mod_app_bar_desc">有効にすると、他のアプリ内で DuoStatus がシステムステータスバーを引き継ぎ、Duo/iOS ステータスを表示します（LSPosed でモジュールの有効化が必要）</string>
     <string name="mod_hide_icons">システムアイコンを隠す</string>
     <string name="mod_hide_icons_desc">ステータスバーのネイティブ時計と右側のシステムアイコンを隠し、左側の通知アイコン領域は保持します。オフにするとカスタムバーがネイティブアイコンの上に重なって表示されます</string>

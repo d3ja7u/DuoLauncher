@@ -1085,7 +1085,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         }
         if (group == "g_status") {
             item {
-                SectionTitle(Lang.s(R.string.sec_status_bar), dark)
+                // 379：状态栏设置拆「应用内 / 桌面」两组；本组为应用内（模块接管）
+                SectionTitle(Lang.s(R.string.sec_mod_bar), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         // 369：duostatus 模块引导——隐藏系统次要图标并接管 iOS/三合一显示（LSPosed scope=SystemUI）
@@ -1195,6 +1196,12 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     }
                                 })
                         }
+                    }
+                }
+                // 379：桌面状态栏组，与应用内（模块）设置分开
+                SectionTitle(Lang.s(R.string.sec_desk_bar), dark)
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
                         // 368：自绘状态栏（时间+弧形信号）为必选项，不设总开关；「显示状态」开关置顶，样式选择在其下。
                         // 隐藏系统次要图标、Shizuku/Root 授权已从启动器移除，交由独立模块处理。
                         // 373：「显示状态」只管启动器桌面自绘栏；模块接管由下方「应用内状态栏」独立控制

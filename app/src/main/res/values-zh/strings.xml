@@ -540,6 +540,8 @@
     <string name="sysui_restart_fail">重启失败：无 root 权限，请重启手机或在 LSPosed 管理器重启 SystemUI</string>
     <string name="duo_module_update">更新模块</string>
     <string name="mod_app_bar">应用内状态栏</string>
+    <string name="sec_mod_bar">应用内状态栏（其他应用）</string>
+    <string name="sec_desk_bar">桌面状态栏</string>
     <string name="mod_app_bar_desc">开启后 DuoStatus 在其他应用内接管系统状态栏，显示 Duo/iOS 状态（需在 LSPosed 中启用模块作用域）</string>
     <string name="mod_hide_icons">隐藏系统图标</string>
     <string name="mod_hide_icons_desc">隐藏状态栏原生时钟与右侧系统图标，保留左侧通知图标区；关闭则自绘栏叠加在原生图标之上</string>

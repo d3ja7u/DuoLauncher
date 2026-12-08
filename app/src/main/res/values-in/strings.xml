@@ -530,6 +530,8 @@
     <string name="sysui_restart_fail">Gagal memulai ulang: tanpa root. Boot ulang ponsel atau mulai ulang SystemUI dari manajer LSPosed</string>
     <string name="duo_module_update">Perbarui</string>
     <string name="mod_app_bar">Bilah status aplikasi</string>
+    <string name="sec_mod_bar">Bilah status dalam aplikasi</string>
+    <string name="sec_desk_bar">Bilah status layar utama</string>
     <string name="mod_app_bar_desc">Jika aktif, DuoStatus mengambil alih bilah status sistem di aplikasi lain dan menampilkan status Duo/iOS (perlu mengaktifkan modul di LSPosed)</string>
     <string name="mod_hide_icons">Sembunyikan ikon sistem</string>
     <string name="mod_hide_icons_desc">Menyembunyikan jam asli dan ikon sistem di sebelah kanan, tetap mempertahankan area ikon notifikasi di sebelah kiri. Jika dimatikan, bilah khusus akan menutupi ikon asli</string>
