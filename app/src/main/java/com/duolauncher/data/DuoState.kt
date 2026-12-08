@@ -425,6 +425,8 @@ object DuoState {
     var moduleTimeRight by mutableStateOf(false)
     // 376：模块接管栏风格独立选择（0=Duo 三合一，1=iOS 原始），不再跟桌面自绘栏联动
     var moduleBarStyle by mutableStateOf(0)
+    // 382：防烧屏微移（模块侧内容每分钟亚像素循环位移）
+    var moduleAntiBurn by mutableStateOf(true)
     /** 其他应用前台时，在系统状态栏下方挂悬浮状态栏（需悬浮窗权限） */
     var showStatusOverlay by mutableStateOf(false)
     /** 系统权限获取方式：0=Shizuku/adb 手动命令，1=Root 应用内自动授权 */
@@ -676,6 +678,7 @@ object DuoState {
             moduleHideIcons = o.optBoolean("modHideIcons", true)
             moduleTimeRight = o.optBoolean("modTimeRight", false)
             moduleBarStyle = if (o.optInt("modBarStyle", 0) == 1) 1 else 0
+            moduleAntiBurn = o.optBoolean("modAntiBurn", true)
             showStatusOverlay = o.optBoolean("stOvl", false)
             wallpaperRotate = o.optBoolean("wpRotate", false)
             wallpaperIntervalMin = o.optInt("wpInterval", 60).let { if (it > 0) it else 60 }
@@ -904,6 +907,7 @@ object DuoState {
             o.put("modHideIcons", moduleHideIcons)
             o.put("modTimeRight", moduleTimeRight)
             o.put("modBarStyle", moduleBarStyle)
+            o.put("modAntiBurn", moduleAntiBurn)
             o.put("stOvl", showStatusOverlay)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)

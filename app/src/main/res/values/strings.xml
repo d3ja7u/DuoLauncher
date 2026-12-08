@@ -555,4 +555,6 @@
     <string name="status_replace">Replace system status bar (Shizuku/adb)</string>
     <string name="status_replace_desc">Hide the system status bar in ALL apps (global immersive) and pin the floating bar to the very top, so it acts as the system status bar. One-time grant needed: run in a Shizuku terminal or adb: pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="repl_module_fail">Module link failed. Check that DuoLauncher has been granted Root access</string>
+    <string name="mod_antiburn">Anti burn-in shift</string>
+    <string name="mod_antiburn_desc">Status bar content nudges by a few pixels every minute to reduce OLED burn-in risk</string>
 </resources>

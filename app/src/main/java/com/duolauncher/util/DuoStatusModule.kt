@@ -28,7 +28,8 @@ object DuoStatusModule {
     fun isOutdated(ctx: Context): Boolean = runCatching {
         ctx.contentResolver.query(URI, null, null, null, null)?.use { c ->
             c.moveToFirst() &&
-                    (c.getColumnIndex("hide_icons") < 0 || c.getColumnIndex("time_side") < 0)
+                    (c.getColumnIndex("hide_icons") < 0 || c.getColumnIndex("time_side") < 0 ||
+                            c.getColumnIndex("antiburn") < 0)
         } ?: false
     }.getOrDefault(false)
 
@@ -41,13 +42,15 @@ object DuoStatusModule {
         appBar: Boolean,
         hideIcons: Boolean,
         timeRight: Boolean,
-        barStyle: Int
+        barStyle: Int,
+        antiBurn: Boolean = DuoState.moduleAntiBurn
     ): Boolean = runCatching {
         val cv = android.content.ContentValues().apply {
             put("enabled", if (appBar) 1 else 0)
             put("hide_icons", if (hideIcons) 1 else 0)
             put("time_side", if (timeRight) 1 else 0)
             put("style", moduleStyle(barStyle))
+            put("antiburn", if (antiBurn) 1 else 0)
         }
         ctx.contentResolver.update(URI, cv, null, null) > 0
     }.getOrDefault(false)

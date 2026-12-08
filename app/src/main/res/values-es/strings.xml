@@ -545,4 +545,6 @@
     <string name="status_replace">Sustituir la barra del sistema (Shizuku/adb)</string>
     <string name="status_replace_desc">Oculta la barra del sistema en TODAS las apps (inmersivo global) y fija la barra flotante arriba del todo como barra de sistema. Se requiere un permiso puntual: en una terminal Shizuku o adb ejecuta pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="repl_module_fail">Fallo al enlazar el módulo; comprueba que DuoLauncher tenga permiso Root</string>
+    <string name="mod_antiburn">Microdesplazamiento antiquemado</string>
+    <string name="mod_antiburn_desc">El contenido de la barra se desplaza ligeramente cada minuto para reducir el quemado OLED</string>
 </resources>

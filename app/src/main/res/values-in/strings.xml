@@ -545,4 +545,6 @@
     <string name="status_replace">Gantikan bilah status sistem (Shizuku/adb)</string>
     <string name="status_replace_desc">Sembunyikan bilah status sistem di SEMUA aplikasi (imersif global) dan sematkan bilah mengambang di puncak layar sebagai bilah status sistem. Perlu izin sekali: jalankan di terminal Shizuku atau adb: pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="repl_module_fail">Gagal menautkan modul; pastikan DuoLauncher diberi izin Root</string>
+    <string name="mod_antiburn">Pergeseran anti burn-in</string>
+    <string name="mod_antiburn_desc">Isi bilah status digeser sedikit tiap menit untuk mengurangi risiko burn-in OLED</string>
 </resources>

@@ -555,4 +555,6 @@
     <string name="status_replace">取代系統狀態欄（Shizuku/adb）</string>
     <string name="status_replace_desc">開啟後在所有應用程式裡隱藏系統狀態欄（全域沉浸式），懸浮狀態欄上移貼到螢幕最頂，等效取代系統狀態欄。需一次性授權：在 Shizuku 終端或 adb 執行 pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="repl_module_fail">模組聯動失敗，請確認已給 DuoLauncher 授予 Root 權限</string>
+    <string name="mod_antiburn">防燒屏微移</string>
+    <string name="mod_antiburn_desc">狀態欄內容每分鐘輕微位移，降低 OLED 長時間定格的燒屏風險</string>
 </resources>

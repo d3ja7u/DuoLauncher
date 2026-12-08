@@ -1195,6 +1195,12 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                         }
                                     }
                                 })
+                            // 382：防烧屏微移开关（模块侧内容每分钟亚像素循环位移）
+                            SettingToggle(Lang.s(R.string.mod_antiburn), Lang.s(R.string.mod_antiburn_desc),
+                                DuoState.moduleAntiBurn, dark) {
+                                DuoState.moduleAntiBurn = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, DuoState.moduleTimeRight, DuoState.moduleBarStyle) }.start()
+                            }
                         }
                     }
                 }

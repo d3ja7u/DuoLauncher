@@ -555,4 +555,6 @@
     <string name="status_replace">替换系统状态栏（Shizuku/adb）</string>
     <string name="status_replace_desc">开启后在所有应用里隐藏系统状态栏（全局沉浸式），悬浮状态栏上移贴到屏幕最顶，等效替换系统状态栏。需一次性授权：在 Shizuku 终端或 adb 执行 pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="repl_module_fail">模块联动失败，请确认已给 DuoLauncher 授予 Root 权限</string>
+    <string name="mod_antiburn">防烧屏微移</string>
+    <string name="mod_antiburn_desc">状态栏内容每分钟轻微位移，降低 OLED 长时间定格的烧屏风险</string>
 </resources>

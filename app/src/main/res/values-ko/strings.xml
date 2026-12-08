@@ -545,4 +545,6 @@
     <string name="status_replace">시스템 상태 표시줄 대체(Shizuku/adb)</string>
     <string name="status_replace_desc">켜면 모든 앱에서 시스템 상태 표시줄을 숨기고(전체 화면 몰입) 플로팅 바를 화면 최상단에 고정해 시스템 상태 표시줄을 대체합니다. 1회 권한 부여 필요: Shizuku 터미널 또는 adb에서 pm grant com.duolauncher android.permission.WRITE_SECURE_SETTINGS 실행</string>
     <string name="repl_module_fail">모듈 연동 실패. DuoLauncher에 Root 권한이 부여됐는지 확인하세요</string>
+    <string name="mod_antiburn">번인 방지 미세 이동</string>
+    <string name="mod_antiburn_desc">상태 표시줄 내용을 1분마다 미세하게 이동시켜 OLED 번인 위험을 줄입니다</string>
 </resources>
