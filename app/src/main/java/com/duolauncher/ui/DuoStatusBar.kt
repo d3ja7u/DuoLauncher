@@ -374,10 +374,9 @@ private fun readStatus(ctx: Context, use24h: Boolean): DuoStatus {
 }
 
 // 387：桌面三合一的充电真值回写模块 Provider；仅变化时写一次
-private var lastPushedCharging: Boolean? = null
 private fun pushChargingTruth(ctx: Context, charging: Boolean) {
-    if (lastPushedCharging == charging) return
-    lastPushedCharging = charging
+    // 388：每轮采集都写（心跳）。SystemUI 侧按"收到时间"判真值新鲜度，
+    // 仅变化时写会让 60s 新鲜度过期后回落到被 SELinux 挡的 sysfs/趋势路径（环回绿）
     Thread {
         runCatching {
             val cv = android.content.ContentValues()
@@ -428,6 +427,38 @@ private object StatusBus {
     private var ticker: Job? = null
     private var pending: Job? = null
     private var inFlight: Job? = null
+    /** 388：充电真值后台心跳——界面不可见/息屏时 StatusBus 停采，
+     *  但接管栏在其他应用上方仍然显示，真值不能断；每分钟一次轻量读
+     *  （sysfs 一次 + sticky 广播一次），代价可忽略 */
+    private var heartbeat: Job? = null
+    private fun ensureHeartbeat(ctx: Context) {
+        if (heartbeat != null) return
+        heartbeat = scope.launch {
+            while (isActive) {
+                delay(60_000)
+                runCatching {
+                    val app = ctx.applicationContext
+                    val sys = runCatching {
+                        val f = java.io.File("/sys/class/power_supply/battery/status")
+                        if (f.canRead()) f.readText().trim() else null
+                    }.getOrDefault(null)
+                    var charging = false
+                    val sticky = app.registerReceiver(
+                        null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                    if (sticky != null) {
+                        val st = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                        charging = st == BatteryManager.BATTERY_STATUS_CHARGING ||
+                                st == BatteryManager.BATTERY_STATUS_FULL
+                        when {
+                            sys.equals("Charging", true) || sys.equals("Full", true) -> charging = true
+                            sys.equals("Discharging", true) || sys.equals("Not charging", true) -> charging = false
+                        }
+                    }
+                    pushChargingTruth(app, charging)
+                }
+            }
+        }
+    }
 
     /** 首帧值：全应用只同步读一次系统状态，其余页面直接复用同一个 State */
     fun state(appCtx: Context, h24: Boolean): State<DuoStatus> = synchronized(gate) {
@@ -438,6 +469,7 @@ private object StatusBus {
         synchronized(gate) {
             val formatChanged = use24h != h24
             app = appCtx
+            ensureHeartbeat(appCtx)
             use24h = h24
             subscribers++
             syncLocked()
@@ -910,8 +942,13 @@ private fun rememberNotifIcons(): State<List<androidx.compose.ui.graphics.ImageB
             state.value = emptyList()
             return@LaunchedEffect
         }
+        // 388：变更广播是主链路，轮询只做兜底（5s→30s）；raw 串不变跳过解码+重组
+        var lastRaw: List<String>? = null
         suspend fun refresh() {
-            val bmps = withContext(Dispatchers.IO) { com.duolauncher.util.NotifIcons.fetch(ctx) }
+            val raw = withContext(Dispatchers.IO) { com.duolauncher.util.NotifIcons.fetchRaw(ctx) }
+            if (raw == lastRaw) return
+            lastRaw = raw
+            val bmps = withContext(Dispatchers.IO) { com.duolauncher.util.NotifIcons.decode(raw) }
             state.value = bmps.map { it.asImageBitmap() }
         }
         val receiver = object : BroadcastReceiver() {
@@ -938,7 +975,7 @@ private fun rememberNotifIcons(): State<List<androidx.compose.ui.graphics.ImageB
         try {
             refresh()
             while (isActive) {
-                delay(5000)
+                delay(30_000)
                 refresh()
             }
         } finally {

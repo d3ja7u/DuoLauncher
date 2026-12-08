@@ -17,20 +17,27 @@ object NotifIcons {
     const val ACTION_CHANGED = "com.duolauncher.duostatus.NOTIFS_CHANGED"
     private val URI: Uri = Uri.parse("content://com.duolauncher.duostatus.settings/notifs")
 
-    fun fetch(ctx: Context): List<Bitmap> = runCatching {
-        val out = mutableListOf<Bitmap>()
+    /** 388：只拉 base64 串（一次 binder + 游标遍历），解码交给 decode() */
+    fun fetchRaw(ctx: Context): List<String> = runCatching {
+        val out = mutableListOf<String>()
         ctx.contentResolver.query(URI, null, null, null, null)?.use { c ->
             val i = c.getColumnIndex("icon")
             if (i >= 0) {
                 while (c.moveToNext() && out.size < 8) {
-                    val b64 = c.getString(i) ?: continue
-                    runCatching {
-                        val bytes = Base64.decode(b64, Base64.NO_WRAP)
-                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { out.add(it) }
-                    }
+                    c.getString(i)?.let { out.add(it) }
                 }
             }
         }
         out
     }.getOrDefault(emptyList())
+
+    /** 388：base64 → Bitmap；调用方确认 raw 变化后才解码 */
+    fun decode(raw: List<String>): List<Bitmap> = raw.mapNotNull { b64 ->
+        runCatching {
+            val bytes = Base64.decode(b64, Base64.NO_WRAP)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        }.getOrNull()
+    }
+
+    fun fetch(ctx: Context): List<Bitmap> = decode(fetchRaw(ctx))
 }
