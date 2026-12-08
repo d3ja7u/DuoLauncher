@@ -1220,7 +1220,9 @@ fun HomePage(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .padding(top = statusDrawTop.dp, start = 16.dp, end = 16.dp)
+                        // 364：整机上移避开左上挖孔安全区（123px），左右加宽让开 R95 圆角
+                        .offset(y = (-8).dp)
+                        .padding(top = statusDrawTop.dp, start = 32.dp, end = 32.dp)
                 } else {
                     Modifier
                         .align(if (DuoState.statusRight) Alignment.TopEnd else Alignment.TopStart)
