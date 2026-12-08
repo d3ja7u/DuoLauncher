@@ -175,13 +175,8 @@ object StatusOverlayController {
         val moduleDriven = SysBarPolicy.moduleDriven(app)
         if (moduleDriven) SysBarPolicy.apply(app, false)
         else SysBarPolicy.apply(app, DuoState.statusReplaceSys)
-        val want = DuoState.showStatusOverlay && !homeVisible && !moduleDriven &&
-                android.provider.Settings.canDrawOverlays(app)
-        if (want) {
-            runCatching { app.startService(Intent(app, StatusOverlayService::class.java)) }
-        } else {
-            runCatching { app.stopService(Intent(app, StatusOverlayService::class.java)) }
-        }
+        // 365：应用内状态栏改由外部 Xposed 模块（duo_statusbar / BB10）在 SystemUI 内替换，
+        // 不再用悬浮窗贴在系统状态栏下方（去掉双重显示与额外一层）。
     }
 
     /** 设置变更后强制重建悬浮窗（布局参数 y 取决于替换模式） */

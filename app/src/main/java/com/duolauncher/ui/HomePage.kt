@@ -1209,10 +1209,9 @@ fun HomePage(
         }
 
         // ── iOS 风格状态指示：与侧边栏共用同一条纵向通道，水平完全居中对齐 ──
-        if (DuoState.showDuoStatus &&
-            // 外部模块接管替换模式时桌面不再自绘，避免两条状态栏叠在一起
-            !com.duolauncher.service.SysBarPolicy.moduleDriven(ctx.applicationContext)
-        ) {
+        // 365：桌面始终自绘 iOS 栏。模块只在 SystemUI 内替换锁屏/第三方应用的状态栏，
+        // DuoLauncher 桌面窗口本身是沉浸式（原生状态栏不显示），必须自绘才不断档。
+        if (DuoState.showDuoStatus) {
             DuoStatusBar(
                 dark = dark,
                 // iOS 风格是整行横排（左时间、右图标），铺满宽度；三合一保持原来的左/右窄列
