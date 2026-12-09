@@ -27,15 +27,18 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -53,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
@@ -780,18 +784,52 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
     ) {
         // 383：通知镜像图标行（Duo 风格：时间上方，最多 4 枚）
         NotifIconRow(scale, sizeDp = 13f, max = 4)
-        if (DuoState.showStatusTime) {
-            // 绝不换行：宁可缩字号也不折行（折行会把徽标整块往下顶）
-            Text(
-                text = status.time,
-                fontSize = fitTimeSize.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
-                color = inkColor,
-                maxLines = 1,
-                softWrap = false,
-                style = TextStyle(shadow = Shadow(shade, Offset(0f, 1.8f * scale), 4f * scale))
-            )
+        // 404：状态栏 Logo 排在时间左边（与模块 drawDuoBadge 一致）
+        val duoMarkRes = if (DuoState.statusMark in 1..33)
+            com.duolauncher.util.StatusMarks.resIds[DuoState.statusMark - 1] else 0
+        val duoMarkPainter = if (duoMarkRes != 0) painterResource(duoMarkRes) else null
+        val duoCustomMark = remember(DuoState.markCustomBmp, DuoState.statusMark) {
+            if (DuoState.statusMark == 34 && DuoState.markCustomBmp.isNotEmpty())
+                runCatching {
+                    val b = android.util.Base64.decode(DuoState.markCustomBmp, android.util.Base64.DEFAULT)
+                    android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap()
+                }.getOrNull()
+            else null
+        }
+        val duoHasMark = duoMarkPainter != null || duoCustomMark != null
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (duoHasMark) {
+                Box(Modifier.size((16 * scale).dp)) {
+                    if (duoCustomMark != null) {
+                        Image(
+                            bitmap = duoCustomMark,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else if (duoMarkPainter != null) {
+                        Icon(
+                            painter = duoMarkPainter,
+                            contentDescription = null,
+                            tint = inkColor,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                Spacer(Modifier.width((4 * scale).dp))
+            }
+            if (DuoState.showStatusTime) {
+                // 绝不换行：宁可缩字号也不折行（折行会把徽标整块往下顶）
+                Text(
+                    text = status.time,
+                    fontSize = fitTimeSize.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.5.sp,
+                    color = inkColor,
+                    maxLines = 1,
+                    softWrap = false,
+                    style = TextStyle(shadow = Shadow(shade, Offset(0f, 1.8f * scale), 4f * scale))
+                )
+            }
         }
         if (DuoState.showStatusTime && DuoState.showStatusBadge) {
             // 时间与三合一徽标的间距：2dp（原来是 6dp）。
