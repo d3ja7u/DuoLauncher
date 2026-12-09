@@ -99,7 +99,7 @@ object DuoStatusModule {
         info?.versionCode ?: -1
     }.getOrDefault(-1)
 
-    private fun rootAvailable(): Boolean = runCatching {
+    fun rootAvailable(): Boolean = runCatching {
         val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
         p.waitFor() == 0 && p.inputStream.bufferedReader().readText().contains("uid=0")
     }.getOrDefault(false)

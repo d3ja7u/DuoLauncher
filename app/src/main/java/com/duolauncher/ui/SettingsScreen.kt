@@ -1118,6 +1118,29 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             modLifecycle.addObserver(obs)
                             onDispose { modLifecycle.removeObserver(obs) }
                         }
+                        // 405：模块环境状态头（Root/LSPosed 依赖明示）+ 组合时一次性探测
+                        val moduleRootOk = remember { mutableStateOf<Boolean?>(null) }
+                        val envHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+                        DisposableEffect(Unit) {
+                            Thread {
+                                val r = com.duolauncher.util.DuoStatusModule.rootAvailable()
+                                val inst = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
+                                val out = com.duolauncher.util.DuoStatusModule.isOutdated(modCtx)
+                                envHandler.post {
+                                    moduleRootOk.value = r
+                                    moduleInstalled.value = inst
+                                    moduleOutdated.value = out
+                                }
+                            }.start()
+                            onDispose { }
+                        }
+                        SettingRow(Lang.s(R.string.duo_module_env),
+                            when {
+                                !moduleInstalled.value -> Lang.s(R.string.mod_env_not_installed)
+                                moduleRootOk.value == false -> Lang.s(R.string.mod_env_no_root)
+                                else -> Lang.s(R.string.mod_env_ready) + " · v" +
+                                    com.duolauncher.util.DuoStatusModule.installedVersionCode(modCtx)
+                            }, dark)
                         SettingRow(Lang.s(R.string.duo_module),
                             Lang.s(if (moduleInstalled.value) R.string.duo_module_on else R.string.duo_module_off), dark,
                             trailing = {
@@ -1216,8 +1239,27 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         }
                     }
                 }
-                // 379：桌面状态栏组，与应用内（模块）设置分开
+                // 379：桌面状态栏组，与应用内（模块）设置分开；405：拆为实时预览 + 四个子卡
                 SectionTitle(Lang.s(R.string.sec_desk_bar), dark)
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        val st = rememberDuoStatus(DuoState.status24h).value
+                        val simInfo = if (st.simLevels.size >= 2)
+                            " · " + Lang.s(R.string.status_dual_sim, st.simLevels[0], st.simLevels[1]) else ""
+                        val netInfo = if (st.wifi) "" else " · " + st.netLabel
+                        SettingRow(
+                            Lang.s(R.string.live_status),
+                            "${st.time} · " + when {
+                                st.wifi -> Lang.s(R.string.status_wifi, st.level)
+                                st.cellular -> Lang.s(R.string.status_cellular, st.level)
+                                else -> Lang.s(R.string.status_no_network)
+                            } + simInfo + netInfo + Lang.s(R.string.status_battery, st.battery) + if (st.charging) " " + Lang.s(R.string.charging) else "",
+                            dark,
+                            divider = false
+                        )
+                    }
+                }
+                SectionTitle(Lang.s(R.string.desk_sec_layout), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         // 368：自绘状态栏（时间+弧形信号）为必选项，不设总开关；「显示状态」开关置顶，样式选择在其下。
@@ -1249,12 +1291,33 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     }
                                 }
                             })
+                        SettingRow(Lang.s(R.string.sidebar_position), if (DuoState.statusRight) Lang.s(R.string.status_pos_right) else Lang.s(R.string.status_pos_left), dark,
+                            trailing = {
+                                Row {
+                                    listOf(true to Lang.s(R.string.right_short), false to Lang.s(R.string.left_short)).forEach { (v, label) ->
+                                        val on = DuoState.statusRight == v
+                                        Text(
+                                            label,
+                                            fontSize = 13.sp,
+                                            color = if (on) Color.White else glassTextColor(dark),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
+                                                .clickable { DuoState.statusRight = v; DuoState.save() }
+                                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                }
+                            })
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),
-                            DuoState.showStatusTime, dark) { DuoState.showStatusTime = it; DuoState.save() }
-                        // 383：桌面栏镜像系统通知提醒图标（需模块；iOS 风格在时间左侧、Duo 风格在时间上方）
-                        SettingToggle(Lang.s(R.string.desk_notifs), Lang.s(R.string.desk_notifs_desc),
-                            DuoState.deskNotifs, dark) { DuoState.deskNotifs = it; DuoState.save() }
-                        // 400：信号左侧图标（Iconify 内置 33 款 + 自定义图片）
+                            DuoState.showStatusTime, dark, divider = false) { DuoState.showStatusTime = it; DuoState.save() }
+                    }
+                }
+                SectionTitle(Lang.s(R.string.desk_sec_content), dark)
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        // 400：状态栏 Logo（405：桌面与应用内同时生效；应用内需模块）
                         val markCtx = LocalContext.current
                         var showMarkPicker by remember { mutableStateOf(false) }
                         val markLabel = when {
@@ -1331,37 +1394,32 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 }
                             }
                         }
-                        SettingRow(Lang.s(R.string.sidebar_position), if (DuoState.statusRight) Lang.s(R.string.status_pos_right) else Lang.s(R.string.status_pos_left), dark,
-                            trailing = {
-                                Row {
-                                    listOf(true to Lang.s(R.string.right_short), false to Lang.s(R.string.left_short)).forEach { (v, label) ->
-                                        val on = DuoState.statusRight == v
-                                        Text(
-                                            label,
-                                            fontSize = 13.sp,
-                                            color = if (on) Color.White else glassTextColor(dark),
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
-                                                .clickable { DuoState.statusRight = v; DuoState.save() }
-                                                .padding(horizontal = 14.dp, vertical = 6.dp)
-                                        )
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                }
-                            })
+                        // 383：桌面栏镜像系统通知提醒图标（405：放到 Logo 之后；镜像走通知使用权，不依赖模块）
+                        SettingToggle(Lang.s(R.string.desk_notifs), Lang.s(R.string.desk_notifs_desc),
+                            DuoState.deskNotifs, dark) { DuoState.deskNotifs = it; DuoState.save() }
                         SettingToggle(Lang.s(R.string.status_24h), Lang.s(R.string.status_24h_desc), DuoState.status24h, dark) {
                             DuoState.status24h = it; DuoState.save()
                         }
                         SettingToggle(
                             Lang.s(R.string.status_battery_number),
                             Lang.s(R.string.status_battery_number_desc),
-                            DuoState.showBatteryNumber, dark
+                            DuoState.showBatteryNumber, dark,
+                            divider = false
                         ) { DuoState.showBatteryNumber = it; DuoState.save() }
+                    }
+                }
+                SectionTitle(Lang.s(R.string.desk_sec_tweak), dark)
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
                         SettingSliderRow(Lang.s(R.string.status_top_padding), "${DuoState.statusTop} dp", DuoState.statusTop.toFloat(),
                             8f..140f, dark) { DuoState.statusTop = it.toInt(); DuoState.save() }
                         SettingSliderRow(Lang.s(R.string.status_scale), "${"%.1f".format(DuoState.statusScale)}×", DuoState.statusScale,
                             0.7f..1.6f, dark) { DuoState.statusScale = it; DuoState.save() }
+                    }
+                }
+                SectionTitle(Lang.s(R.string.desk_sec_diag), dark)
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
                         // 双卡信号依赖「电话」权限。首次启动拒绝过授权的用户，在这里可以重新开启。
                         val openPhonePerm = { openPhonePermissionSettings(ctx) }
                         SettingRow(
@@ -1384,21 +1442,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                         .padding(horizontal = 14.dp, vertical = 6.dp)
                                 )
                             },
-                            onClick = if (phoneGranted) null else openPhonePerm
-                        )
-                        val st = rememberDuoStatus(DuoState.status24h).value
-                        val simInfo = if (st.simLevels.size >= 2)
-                            " · " + Lang.s(R.string.status_dual_sim, st.simLevels[0], st.simLevels[1]) else ""
-                        // 非 WiFi 时把自动识别出的制式也显示出来，方便核对 5GA / 5GUW 等
-                        val netInfo = if (st.wifi) "" else " · " + st.netLabel
-                        SettingRow(
-                            Lang.s(R.string.live_status),
-                            "${st.time} · " + when {
-                                st.wifi -> Lang.s(R.string.status_wifi, st.level)
-                                st.cellular -> Lang.s(R.string.status_cellular, st.level)
-                                else -> Lang.s(R.string.status_no_network)
-                            } + simInfo + netInfo + Lang.s(R.string.status_battery, st.battery) + if (st.charging) " " + Lang.s(R.string.charging) else "",
-                            dark,
+                            onClick = if (phoneGranted) null else openPhonePerm,
                             divider = false
                         )
                     }
