@@ -1062,8 +1062,8 @@ private fun IosStatusRow(
             val wifiW = 13f * scale
             val pillW = 28f * scale; val pillH = 14f * scale
             val gap = 5.5f * scale
-            // 392：双卡=上下两排升序圆头条（iOS 原生样式）
-            val sigW = if (dualSim) (3 * 3.6f + 2.2f) * scale else groupW
+            // 394：双卡=上排升序圆头条+下排等宽圆角点（iOS 原生样式）
+            val sigW = if (dualSim) (3 * 4.9f + 2.2f) * scale else groupW
             var w = sigW + pillW
             if (showWifi) w += wifiW + gap
             val h = 16.5f * scale
@@ -1073,21 +1073,28 @@ private fun IosStatusRow(
                 // ── 蜂窝信号：390 双卡=双排点阵（参考图样式）；单卡=iOS 4 根升序圆头条 ──
                 val heights = floatArrayOf(4.5f, 7f, 9.5f, 12f)
                 if (dualSim) {
-                    // 392：上下两排升序圆头条（首根近圆），每排内部底对齐
-                    val bw = 2.2f * u; val pitch = 3.6f * u; val rowGap = 0.8f * u
-                    val rowH = (size.height - rowGap) / 2f
-                    val fr = floatArrayOf(0.26f, 0.56f, 0.82f, 1f)
-                    listOf(size.height - rowH - rowGap, size.height).forEachIndexed { row, rowBottom ->
-                        val lit = status.simLevels.getOrElse(row) { 0 }.coerceIn(0, 4)
-                        for (i in 0..3) {
-                            val bh = rowH * fr[i]
-                            drawRoundRect(
-                                color = if (i < lit) inkColor else inkColor.copy(alpha = 0.35f),
-                                topLeft = Offset(x + i * pitch, rowBottom - bh),
-                                size = Size(bw, bh),
-                                cornerRadius = CornerRadius(bw / 2f)
-                            )
-                        }
+                    // 394：上排=卡1 四根升序圆头条，下排=卡2 等宽圆角点（亮/灭表示格数）
+                    val bw = 2.2f * u; val pitch = 4.9f * u
+                    val dotH = size.height * 0.20f; val rowGap = size.height * 0.175f
+                    val topRowH = size.height - dotH - rowGap
+                    val topBottom = size.height - dotH - rowGap
+                    val fr = floatArrayOf(0.40f, 0.56f, 0.76f, 1f)
+                    val lit0 = status.simLevels.getOrElse(0) { 0 }.coerceIn(0, 4)
+                    val lit1 = status.simLevels.getOrElse(1) { 0 }.coerceIn(0, 4)
+                    for (i in 0..3) {
+                        val bh = topRowH * fr[i]
+                        drawRoundRect(
+                            color = if (i < lit0) inkColor else inkColor.copy(alpha = 0.35f),
+                            topLeft = Offset(x + i * pitch, topBottom - bh),
+                            size = Size(bw, bh),
+                            cornerRadius = CornerRadius(bw / 2f)
+                        )
+                        drawRoundRect(
+                            color = if (i < lit1) inkColor else inkColor.copy(alpha = 0.35f),
+                            topLeft = Offset(x + i * pitch, size.height - dotH),
+                            size = Size(bw, dotH),
+                            cornerRadius = CornerRadius(bw * 0.35f)
+                        )
                     }
                     x += 3 * pitch + bw
                     if (showWifi) x += gap * u
