@@ -779,7 +779,7 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // 383：通知镜像图标行（Duo 风格：时间上方，最多 4 枚）
-        NotifIconRow(scale, sizeDp = 13f, max = 4, inkColor = inkColor)
+        NotifIconRow(scale, sizeDp = 13f, max = 4)
         if (DuoState.showStatusTime) {
             // 绝不换行：宁可缩字号也不折行（折行会把徽标整块往下顶）
             Text(
@@ -950,7 +950,7 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
  */
 /** 383：桌面栏镜像系统通知提醒图标；开关关闭或无图标时不占位 */
 @Composable
-private fun NotifIconRow(scale: Float, sizeDp: Float = 16f, max: Int = 6, inkColor: Color = Color.White) {
+private fun NotifIconRow(scale: Float, sizeDp: Float = 16f, max: Int = 6) {
     val icons = rememberNotifIcons().value
     if (icons.isEmpty()) return
     Row(
@@ -963,8 +963,6 @@ private fun NotifIconRow(scale: Float, sizeDp: Float = 16f, max: Int = 6, inkCol
                 bitmap = bmp,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                // 398：开关打开时统一染成墨色剪影（类 iOS 的黑白通知图标）
-                colorFilter = if (DuoState.monoNotifIcons) ColorFilter.tint(inkColor, BlendMode.SrcIn) else null,
                 modifier = Modifier.height((sizeDp * scale).dp)
             )
         }
@@ -1058,7 +1056,7 @@ private fun IosStatusRow(
             } else {
                 Spacer(Modifier.width(1.dp))
             }
-            NotifIconRow(scale, inkColor = inkColor)
+            NotifIconRow(scale)
         }
         if (DuoState.showStatusBadge) {
             val dualSim = status.simLevels.size >= 2
@@ -1076,7 +1074,7 @@ private fun IosStatusRow(
                 2 -> painterResource(R.drawable.ic_mark_blackberry)
                 else -> null
             }
-            val markW = if (markPainter != null) 10f * scale else 0f
+            val markW = if (markPainter != null) 13f * scale else 0f
             val sigW = (if (dualSim) (3 * 4.9f + 2.2f) * scale else groupW) +
                 (if (markPainter != null) markW + 5.5f * scale else 0f)
             var w = sigW + pillW
@@ -1086,7 +1084,7 @@ private fun IosStatusRow(
                 val u = scale * density   // 1dp 对应的像素（含缩放）
                 var x = 0f
                 if (markPainter != null) {
-                    val mh = 10f * u
+                    val mh = 13f * u
                     translate(0f, (size.height - mh) / 2f) {
                         with(markPainter) {
                             draw(Size(mh, mh), colorFilter = ColorFilter.tint(inkColor, BlendMode.SrcIn))

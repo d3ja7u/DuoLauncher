@@ -558,8 +558,6 @@
     <string name="mod_antiburn">防烧屏微移</string>
     <string name="mod_antiburn_desc">状态栏内容每分钟轻微位移，降低 OLED 长时间定格的烧屏风险</string>
     <string name="desk_notifs">显示通知图标</string>
-    <string name="mono_notifs">通知图标黑白剪影</string>
-    <string name="mono_notifs_desc">镜像的通知图标统一染成墨色剪影（类似 iOS 的黑白效果）</string>
     <string name="status_mark">信号左侧标志</string>
     <string name="status_mark_desc">在蜂窝信号左侧显示一个小品牌标志</string>
     <string name="mark_none">无</string>

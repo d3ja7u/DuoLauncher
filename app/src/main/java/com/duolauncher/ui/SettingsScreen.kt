@@ -1236,9 +1236,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         // 383：桌面栏镜像系统通知提醒图标（需模块；iOS 风格在时间左侧、Duo 风格在时间上方）
                         SettingToggle(Lang.s(R.string.desk_notifs), Lang.s(R.string.desk_notifs_desc),
                             DuoState.deskNotifs, dark) { DuoState.deskNotifs = it; DuoState.save() }
-                        // 398：通知镜像图标黑白剪影
-                        SettingToggle(Lang.s(R.string.mono_notifs), Lang.s(R.string.mono_notifs_desc),
-                            DuoState.monoNotifIcons, dark) { DuoState.monoNotifIcons = it; DuoState.save() }
                         // 398：信号左侧品牌标（无/苹果/黑莓）
                         val markCtx = LocalContext.current
                         SettingRow(Lang.s(R.string.status_mark), Lang.s(R.string.status_mark_desc), dark,

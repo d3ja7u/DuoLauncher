@@ -558,8 +558,6 @@
     <string name="mod_antiburn">Anti burn-in shift</string>
     <string name="mod_antiburn_desc">Status bar content nudges by a few pixels every minute to reduce OLED burn-in risk</string>
     <string name="desk_notifs">Show notification icons</string>
-    <string name="mono_notifs">Monochrome notification icons</string>
-    <string name="mono_notifs_desc">Render mirrored notification icons as solid ink silhouettes (iOS-like)</string>
     <string name="status_mark">Mark left of signal</string>
     <string name="status_mark_desc">Show a small brand mark left of the cellular signal</string>
     <string name="mark_none">None</string>
