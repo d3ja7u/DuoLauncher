@@ -807,19 +807,20 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
             val bb = blockBounds
             val rPx = DuoState.cornerTopRightPx
             if (bb == null || rPx <= 0f) 0f else {
+                // boundsInWindow 已是像素；角半径/屏宽换算成同单位再算
                 val dens = LocalDensity.current.density
-                val screenWDp = LocalConfiguration.current.screenWidthDp
-                val yPx = bb.top * dens
+                val screenWPx = LocalConfiguration.current.screenWidthDp * dens
+                val yPx = bb.top
                 if (yPx >= rPx) 0f else {
                     val dy = rPx - yPx
-                    val xLimitPx = (screenWDp * dens - rPx) + sqrt(rPx * rPx - dy * dy)
+                    val xLimitPx = (screenWPx - rPx) + sqrt(rPx * rPx - dy * dy)
                     val shown = duoNotifIcons.take(4)
                     val rowWDp = shown.sumOf { b ->
                         (13f * scale * b.width / b.height.coerceAtLeast(1)).toDouble()
                     }.toFloat() +
                         (shown.size - 1).coerceAtLeast(0) * (3f * scale) +
                         (if (duoHasMark) (if (shown.isNotEmpty()) 4f * scale else 0f) + 16f * scale else 0f)
-                    val naturalRightPx = (bb.center.x + rowWDp / 2f) * dens
+                    val naturalRightPx = bb.center.x + (rowWDp / 2f) * dens
                     ((naturalRightPx - xLimitPx) / dens + 2f).coerceAtLeast(0f)
                 }
             }
