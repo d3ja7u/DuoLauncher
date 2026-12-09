@@ -116,15 +116,9 @@ class MainActivity : ComponentActivity() {
         ViewCompat.requestApplyInsets(window.decorView)
         reloadApps()
 
-        // 378：内置模块比已装版本新且有 root 时静默更新并重启 SystemUI，
+        // 378/393: 内置模块比已装版本新且有 root 时静默更新并重启 SystemUI，
         // 让模块侧修复随启动器包直接生效，不再需要手动更新模块
-        Thread {
-            runCatching {
-                if (com.duolauncher.util.DuoStatusModule.autoUpdateIfNeeded(applicationContext)) {
-                    com.duolauncher.util.DuoStatusModule.sync(applicationContext)
-                }
-            }
-        }.start()
+        startModuleAutoUpdate("onCreate")
 
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
@@ -180,6 +174,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // 桌面自绘状态栏：悬浮窗让位（回桌面不挂，避免两条）
         com.duolauncher.service.StatusOverlayController.setHomeVisible(true, this)
+        // 393: 锁屏安装新包后进程起了但桌面可能没走 onCreate，回前台补一次模块静默更新
+        startModuleAutoUpdate("onResume")
         reloadApps()
         // 5GA / 5GUW 需要 telephony 显示信息回调；权限可能在设置页补授，故每次回桌面都试注册
         NetworkLabelResolver.attach(this)
@@ -280,6 +276,21 @@ class MainActivity : ComponentActivity() {
      * 包广播会并发触发本方法，差集在协程交错时可能恰好看不到新应用。按包名过滤则与执行
      * 顺序无关，且不会把已经装好的其它应用补进桌面，也不会撤销用户手动移除的图标。
      */
+    // 393: 模块静默更新共用入口——onCreate/onResume 都走这里，60s 节流 + 日志
+    private var lastModuleAutoUpdAt = 0L
+    private fun startModuleAutoUpdate(tag: String) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastModuleAutoUpdAt < 60_000L) return
+        lastModuleAutoUpdAt = now
+        Thread {
+            runCatching {
+                val updated = com.duolauncher.util.DuoStatusModule.autoUpdateIfNeeded(applicationContext)
+                android.util.Log.i("DuoLauncher", "module autoUpdate($tag): updated=$updated")
+                if (updated) com.duolauncher.util.DuoStatusModule.sync(applicationContext)
+            }.onFailure { android.util.Log.w("DuoLauncher", "module autoUpdate($tag) failed", it) }
+        }.start()
+    }
+
     private fun reloadApps(autoAddPkg: String? = null, force: Boolean = false) {
         val now = android.os.SystemClock.elapsedRealtime()
         // 每次回桌面都全量枚举应用并解码图标（LauncherApps + 每个 app 的 Drawable）代价很高，
