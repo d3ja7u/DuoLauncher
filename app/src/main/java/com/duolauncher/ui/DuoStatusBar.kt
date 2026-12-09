@@ -1075,9 +1075,13 @@ private fun IosStatusRow(
                 if (dualSim) {
                     // 394：上排=卡1 四根升序圆头条，下排=卡2 等宽圆角点（亮/灭表示格数）
                     val bw = 2.2f * u; val pitch = 4.9f * u
-                    val dotH = size.height * 0.20f; val rowGap = size.height * 0.175f
-                    val topRowH = size.height - dotH - rowGap
-                    val topBottom = size.height - dotH - rowGap
+                    // 395：徽标垂直居中到电池胶囊同高（14dp），上下沿对齐电池
+                    val gh = 14f * u
+                    val gTop = (size.height - gh) / 2f
+                    val gBottom = gTop + gh
+                    val dotH = gh * 0.20f; val rowGap = gh * 0.175f
+                    val topRowH = gh - dotH - rowGap
+                    val topBottom = gBottom - dotH - rowGap
                     val fr = floatArrayOf(0.40f, 0.56f, 0.76f, 1f)
                     val lit0 = status.simLevels.getOrElse(0) { 0 }.coerceIn(0, 4)
                     val lit1 = status.simLevels.getOrElse(1) { 0 }.coerceIn(0, 4)
@@ -1091,7 +1095,7 @@ private fun IosStatusRow(
                         )
                         drawRoundRect(
                             color = if (i < lit1) inkColor else inkColor.copy(alpha = 0.35f),
-                            topLeft = Offset(x + i * pitch, size.height - dotH),
+                            topLeft = Offset(x + i * pitch, gBottom - dotH),
                             size = Size(bw, dotH),
                             cornerRadius = CornerRadius(bw * 0.35f)
                         )
@@ -1116,7 +1120,7 @@ private fun IosStatusRow(
                 // ── WiFi 扇：圆点 + 三段实心弧 ──
                 if (showWifi) {
                     val cxw = x + wifiW * u / 2f
-                    val cyw = size.height - 1.6f * u
+                    val cyw = (size.height + 13.5f * u) / 2f - 1.7f * u
                     drawCircle(inkColor, radius = 1.7f * u, center = Offset(cxw, cyw))
                     listOf(4.6f, 7.6f, 10.6f).forEach { r ->
                         drawArc(
