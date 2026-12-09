@@ -782,9 +782,7 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
         } else Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 383：通知镜像图标行（Duo 风格：时间上方，最多 4 枚）
-        NotifIconRow(scale, sizeDp = 13f, max = 4)
-        // 404：状态栏 Logo 排在时间左边（与模块 drawDuoBadge 一致）
+        // 406：通知镜像图标 + Logo 合并一行置于时间上方（通知在 Logo 左边，最多 4 枚），时间独占下一行
         val duoMarkRes = if (DuoState.statusMark in 1..33)
             com.duolauncher.util.StatusMarks.resIds[DuoState.statusMark - 1] else 0
         val duoMarkPainter = if (duoMarkRes != 0) painterResource(duoMarkRes) else null
@@ -797,39 +795,60 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
             else null
         }
         val duoHasMark = duoMarkPainter != null || duoCustomMark != null
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (duoHasMark) {
-                Box(Modifier.size((16 * scale).dp)) {
-                    if (duoCustomMark != null) {
-                        Image(
-                            bitmap = duoCustomMark,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else if (duoMarkPainter != null) {
-                        Icon(
-                            painter = duoMarkPainter,
-                            contentDescription = null,
-                            tint = inkColor,
-                            modifier = Modifier.fillMaxSize()
-                        )
+        val duoNotifIcons = rememberNotifIcons().value
+        if (duoHasMark || duoNotifIcons.isNotEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = (1.5f * scale).dp)
+            ) {
+                if (duoNotifIcons.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy((3 * scale).dp)
+                    ) {
+                        duoNotifIcons.take(4).forEach { bmp ->
+                            Image(
+                                bitmap = bmp,
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.height((13 * scale).dp)
+                            )
+                        }
+                    }
+                    if (duoHasMark) Spacer(Modifier.width((4 * scale).dp))
+                }
+                if (duoHasMark) {
+                    Box(Modifier.size((16 * scale).dp)) {
+                        if (duoCustomMark != null) {
+                            Image(
+                                bitmap = duoCustomMark,
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else if (duoMarkPainter != null) {
+                            Icon(
+                                painter = duoMarkPainter,
+                                contentDescription = null,
+                                tint = inkColor,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.width((4 * scale).dp))
             }
-            if (DuoState.showStatusTime) {
-                // 绝不换行：宁可缩字号也不折行（折行会把徽标整块往下顶）
-                Text(
-                    text = status.time,
-                    fontSize = fitTimeSize.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp,
-                    color = inkColor,
-                    maxLines = 1,
-                    softWrap = false,
-                    style = TextStyle(shadow = Shadow(shade, Offset(0f, 1.8f * scale), 4f * scale))
-                )
-            }
+        }
+        if (DuoState.showStatusTime) {
+            // 绝不换行：宁可缩字号也不折行（折行会把徽标整块往下顶）
+            Text(
+                text = status.time,
+                fontSize = fitTimeSize.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp,
+                color = inkColor,
+                maxLines = 1,
+                softWrap = false,
+                style = TextStyle(shadow = Shadow(shade, Offset(0f, 1.8f * scale), 4f * scale))
+            )
         }
         if (DuoState.showStatusTime && DuoState.showStatusBadge) {
             // 时间与三合一徽标的间距：2dp（原来是 6dp）。
