@@ -452,6 +452,8 @@ class MainActivity : ComponentActivity() {
         var statsConsentVisible by remember {
             mutableStateOf(!DuoState.statsConsentShown && DuoState.statsEnabled)
         }
+        // 408：首次启动向导（无存档才触发；有存档的老用户在 DuoState.load 已置完成）
+        var showOnboarding by remember { mutableStateOf(!DuoState.onboardingDone) }
 
         /**
          * 搜索页只有「真正停稳」才算激活：滑动一开始 focusEnabled 立刻变 false，
@@ -715,6 +717,12 @@ class MainActivity : ComponentActivity() {
         }
 
         BackHandler(enabled = overlay != null) { overlay = null; settingsSub = null }
+        // 408：向导期间按返回 = 跳过向导（不退出桌面）
+        BackHandler(enabled = showOnboarding) {
+            DuoState.onboardingDone = true
+            DuoState.save()
+            showOnboarding = false
+        }
 
         MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
             CompositionLocalProvider(LocalWidgetBridge provides widgetBridge) {
@@ -808,6 +816,11 @@ class MainActivity : ComponentActivity() {
                         "settings" -> SettingsScreen(nav, dark, wallpaper, initialSub = settingsSub) {
                             overlay = null; settingsSub = null
                         }
+                    }
+
+                    // 408：首次启动向导盖住桌面，完成 / 跳过后不再出现
+                    if (showOnboarding) {
+                        OnboardingScreen(wallpaper = wallpaper) { showOnboarding = false }
                     }
 
                     if (prompt != null && showUpdatePrompt) {

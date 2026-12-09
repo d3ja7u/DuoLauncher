@@ -182,6 +182,9 @@ object DuoState {
     var statsEnabled by mutableStateOf(true)
     /** 首次启动的告知弹窗是否已确认；未确认前绝不联网上报 */
     var statsConsentShown by mutableStateOf(false)
+    /** 408：首次启动向导是否完成。无存档（全新安装）=false 触发；
+     *  有存档读 "onbDone"（缺省 true），老用户不会被打扰 */
+    var onboardingDone by mutableStateOf(false)
     /** 上报地址；留空 = 完全不上报，可改成自建服务 */
     var statsUrl by mutableStateOf(InstallStats.DEFAULT_URL)
 
@@ -732,6 +735,7 @@ object DuoState {
             notifiedVersion = o.optString("updNotified", "")
             statsEnabled = o.optBoolean("statOn", true)
             statsConsentShown = o.optBoolean("statConsent", false)
+            onboardingDone = o.optBoolean("onbDone", true)
             // 上报地址不再从存档读：老存档里可能还是已停用的云服务地址，
             // 升级后继续沿用会把新数据仍写进旧统计。地址只由 InstallStats.DEFAULT_URL 决定。
             statsUrl = InstallStats.DEFAULT_URL
@@ -956,6 +960,7 @@ object DuoState {
             o.put("updNotified", notifiedVersion)
             o.put("statOn", statsEnabled)
             o.put("statConsent", statsConsentShown)
+            o.put("onbDone", onboardingDone)
             o.put("statUrl", statsUrl)
             o.toString()
         }.getOrNull() ?: return

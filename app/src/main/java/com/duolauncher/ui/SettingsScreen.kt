@@ -114,6 +114,7 @@ fun SettingsScreen(
                 "batch_remove" -> BatchEditScreen(BatchMode.REMOVE, nav, dark, onBack = { sub = null })
                 "shortcuts" -> ShortcutSettingsScreen(nav, dark, onBack = { sub = null })
                 "guide" -> GuideScreen(dark, onBack = { sub = null })
+            "onboarding" -> OnboardingScreen(wallpaper = wallpaper) { sub = null }
                 else -> MainSettings(nav, dark, onClose, mainListState) { sub = it }
             }
         }
@@ -747,6 +748,51 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             Spacer(Modifier.width(8.dp))
                             Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
                         }
+                    }
+                }
+                // 408：新手引导重看入口（与首次启动向导同一份页面，向导不再自动弹出）
+                Spacer(Modifier.height(2.dp))
+                SettingsCard(
+                    Modifier.fillMaxWidth().wrapContentHeight(),
+                    radius = 24.dp, level = 0.9f, dark = dark
+                ) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { open("onboarding") }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(26.dp)
+                                .background(Color(0xFF2AA198).copy(alpha = 0.28f), RoundedCornerShape(9.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Filled.Replay, null,
+                                tint = Color(0xFF4FC4BA),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Column(
+                            Modifier.weight(1f).padding(horizontal = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                Lang.s(R.string.onb_replay_title),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = glassTextColor(dark)
+                            )
+                            Text(
+                                Lang.s(R.string.onb_replay_desc),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = glassSubTextColor(dark)
+                            )
+                        }
+                        Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
                     }
                 }
             } else {
