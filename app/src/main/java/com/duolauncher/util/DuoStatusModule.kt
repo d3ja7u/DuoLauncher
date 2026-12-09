@@ -47,7 +47,8 @@ object DuoStatusModule {
         barStyle: Int,
         antiBurn: Boolean = DuoState.moduleAntiBurn,
         coverLock: Boolean = DuoState.moduleCoverLock,
-        coverShade: Boolean = DuoState.moduleCoverShade
+        coverShade: Boolean = DuoState.moduleCoverShade,
+        coverCC: Boolean = DuoState.moduleCoverCC
     ): Boolean = runCatching {
         val cv = android.content.ContentValues().apply {
             put("enabled", if (appBar) 1 else 0)
@@ -60,6 +61,7 @@ object DuoStatusModule {
             put("notif_mono", if (DuoState.notifMono) 1 else 0)
             put("cover_lock", if (coverLock) 1 else 0)
             put("cover_shade", if (coverShade) 1 else 0)
+            put("cover_cc", if (coverCC) 1 else 0)
         }
         ctx.contentResolver.update(URI, cv, null, null) > 0
     }.getOrDefault(false)

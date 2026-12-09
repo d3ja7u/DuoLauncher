@@ -548,8 +548,10 @@
     <string name="mod_notif_mono_desc">将状态栏左侧的通知小图标渲染为黑白单色，观感更接近 iOS</string>
     <string name="mod_cover_lock">锁屏界面接管</string>
     <string name="mod_cover_lock_desc">锁屏界面隐藏运营商和原生状态，改为显示 iOS 或 Duo 状态</string>
-    <string name="mod_cover_shade">通知与控制中心接管</string>
-    <string name="mod_cover_shade_desc">下拉快捷通知与控制中心界面隐藏运营商和原生状态，改为显示 iOS 或 Duo 状态</string>
+    <string name="mod_cover_shade">快捷通知接管</string>
+    <string name="mod_cover_shade_desc">下拉快捷通知界面隐藏运营商和原生状态，改为显示 iOS 或 Duo 状态</string>
+    <string name="mod_cover_cc">控制中心接管</string>
+    <string name="mod_cover_cc_desc">控制中心界面隐藏运营商和原生状态，改为显示 iOS 或 Duo 状态</string>
     <string name="mod_hide_icons_desc">隐藏状态栏原生时钟与右侧系统图标，保留左侧通知图标区；关闭则自绘栏叠加在原生图标之上</string>
     <string name="mod_time_right">时间显示在右侧</string>
     <string name="mod_time_right_desc">接管状态栏的时间显示在右侧，默认在左侧</string>

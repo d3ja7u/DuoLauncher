@@ -1259,10 +1259,16 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 DuoState.moduleCoverLock = it; DuoState.save()
                                 Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
                             }
-                            // 410：下拉通知/控制中心接管（独立开关）
+                            // 410：下拉快捷通知接管（独立开关）
                             SettingToggle(Lang.s(R.string.mod_cover_shade), Lang.s(R.string.mod_cover_shade_desc),
                                 DuoState.moduleCoverShade, dark) {
                                 DuoState.moduleCoverShade = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                            }
+                            // 411：控制中心接管（独立开关）
+                            SettingToggle(Lang.s(R.string.mod_cover_cc), Lang.s(R.string.mod_cover_cc_desc),
+                                DuoState.moduleCoverCC, dark) {
+                                DuoState.moduleCoverCC = it; DuoState.save()
                                 Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
                             }
                             // 376：模块接管栏风格独立可选（Duo / iOS），与桌面自绘栏解耦
