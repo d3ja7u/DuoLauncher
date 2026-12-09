@@ -114,7 +114,7 @@ fun SettingsScreen(
                 "batch_remove" -> BatchEditScreen(BatchMode.REMOVE, nav, dark, onBack = { sub = null })
                 "shortcuts" -> ShortcutSettingsScreen(nav, dark, onBack = { sub = null })
                 "guide" -> GuideScreen(dark, onBack = { sub = null })
-            "onboarding" -> OnboardingScreen(wallpaper = wallpaper) { sub = null }
+            "onboarding" -> OnboardingScreen(dark) { sub = null }
                 else -> MainSettings(nav, dark, onClose, mainListState) { sub = it }
             }
         }
@@ -304,7 +304,7 @@ private fun SettingsSearchField(
  * 参数签名与 GlassCard 对齐，设置页内调用点可整体替换；radius/level/fill 保留仅为兼容调用点。
  */
 @Composable
-private fun SettingsCard(
+fun SettingsCard(
     modifier: Modifier = Modifier,
     radius: Dp = 28.dp,
     level: Float = 0.55f,

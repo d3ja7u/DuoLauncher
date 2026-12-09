@@ -820,7 +820,7 @@ class MainActivity : ComponentActivity() {
 
                     // 408：首次启动向导盖住桌面，完成 / 跳过后不再出现
                     if (showOnboarding) {
-                        OnboardingScreen(wallpaper = wallpaper) { showOnboarding = false }
+                        OnboardingScreen(dark = dark) { showOnboarding = false }
                     }
 
                     if (prompt != null && showUpdatePrompt) {
