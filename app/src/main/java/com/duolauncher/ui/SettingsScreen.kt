@@ -1236,6 +1236,33 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         // 383：桌面栏镜像系统通知提醒图标（需模块；iOS 风格在时间左侧、Duo 风格在时间上方）
                         SettingToggle(Lang.s(R.string.desk_notifs), Lang.s(R.string.desk_notifs_desc),
                             DuoState.deskNotifs, dark) { DuoState.deskNotifs = it; DuoState.save() }
+                        // 398：通知镜像图标黑白剪影
+                        SettingToggle(Lang.s(R.string.mono_notifs), Lang.s(R.string.mono_notifs_desc),
+                            DuoState.monoNotifIcons, dark) { DuoState.monoNotifIcons = it; DuoState.save() }
+                        // 398：信号左侧品牌标（无/苹果/黑莓）
+                        val markCtx = LocalContext.current
+                        SettingRow(Lang.s(R.string.status_mark), Lang.s(R.string.status_mark_desc), dark,
+                            trailing = {
+                                Row {
+                                    listOf(0 to Lang.s(R.string.mark_none), 1 to Lang.s(R.string.mark_apple), 2 to Lang.s(R.string.mark_blackberry)).forEach { (v, label) ->
+                                        val on = DuoState.statusMark == v
+                                        Text(
+                                            label,
+                                            fontSize = 13.sp,
+                                            color = if (on) Color.White else glassTextColor(dark),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
+                                                .clickable {
+                                                    DuoState.statusMark = v; DuoState.save()
+                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                                                }
+                                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                }
+                            })
                         SettingRow(Lang.s(R.string.sidebar_position), if (DuoState.statusRight) Lang.s(R.string.status_pos_right) else Lang.s(R.string.status_pos_left), dark,
                             trailing = {
                                 Row {

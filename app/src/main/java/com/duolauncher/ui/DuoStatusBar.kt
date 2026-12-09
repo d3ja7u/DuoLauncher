@@ -50,13 +50,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.translate
+import com.duolauncher.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
@@ -774,7 +779,7 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // 383：通知镜像图标行（Duo 风格：时间上方，最多 4 枚）
-        NotifIconRow(scale, sizeDp = 13f, max = 4)
+        NotifIconRow(scale, sizeDp = 13f, max = 4, inkColor = inkColor)
         if (DuoState.showStatusTime) {
             // 绝不换行：宁可缩字号也不折行（折行会把徽标整块往下顶）
             Text(
@@ -945,7 +950,7 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
  */
 /** 383：桌面栏镜像系统通知提醒图标；开关关闭或无图标时不占位 */
 @Composable
-private fun NotifIconRow(scale: Float, sizeDp: Float = 16f, max: Int = 6) {
+private fun NotifIconRow(scale: Float, sizeDp: Float = 16f, max: Int = 6, inkColor: Color = Color.White) {
     val icons = rememberNotifIcons().value
     if (icons.isEmpty()) return
     Row(
@@ -958,6 +963,8 @@ private fun NotifIconRow(scale: Float, sizeDp: Float = 16f, max: Int = 6) {
                 bitmap = bmp,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
+                // 398：开关打开时统一染成墨色剪影（类 iOS 的黑白通知图标）
+                colorFilter = if (DuoState.monoNotifIcons) ColorFilter.tint(inkColor, BlendMode.SrcIn) else null,
                 modifier = Modifier.height((sizeDp * scale).dp)
             )
         }
@@ -1051,7 +1058,7 @@ private fun IosStatusRow(
             } else {
                 Spacer(Modifier.width(1.dp))
             }
-            NotifIconRow(scale)
+            NotifIconRow(scale, inkColor = inkColor)
         }
         if (DuoState.showStatusBadge) {
             val dualSim = status.simLevels.size >= 2
@@ -1063,13 +1070,30 @@ private fun IosStatusRow(
             val pillW = 28f * scale; val pillH = 14f * scale
             val gap = 5.5f * scale
             // 394：双卡=上排升序圆头条+下排等宽圆角点（iOS 原生样式）
-            val sigW = if (dualSim) (3 * 4.9f + 2.2f) * scale else groupW
+            // 398：信号左侧品牌标（0 无 1 苹果 2 黑莓）
+            val markPainter = when (DuoState.statusMark) {
+                1 -> painterResource(R.drawable.ic_mark_apple)
+                2 -> painterResource(R.drawable.ic_mark_blackberry)
+                else -> null
+            }
+            val markW = if (markPainter != null) 10f * scale else 0f
+            val sigW = (if (dualSim) (3 * 4.9f + 2.2f) * scale else groupW) +
+                (if (markPainter != null) markW + 5.5f * scale else 0f)
             var w = sigW + pillW
             if (showWifi) w += wifiW + gap
             val h = 16.5f * scale
             Canvas(Modifier.size(w.dp, h.dp)) {
                 val u = scale * density   // 1dp 对应的像素（含缩放）
                 var x = 0f
+                if (markPainter != null) {
+                    val mh = 10f * u
+                    translate(0f, (size.height - mh) / 2f) {
+                        with(markPainter) {
+                            draw(Size(mh, mh), colorFilter = ColorFilter.tint(inkColor, BlendMode.SrcIn))
+                        }
+                    }
+                    x += mh + gap * u
+                }
                 // ── 蜂窝信号：390 双卡=双排点阵（参考图样式）；单卡=iOS 4 根升序圆头条 ──
                 val heights = floatArrayOf(4.5f, 7f, 9.5f, 12f)
                 if (dualSim) {

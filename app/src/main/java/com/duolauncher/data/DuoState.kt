@@ -429,6 +429,10 @@ object DuoState {
     var moduleAntiBurn by mutableStateOf(true)
     // 383：桌面状态栏是否镜像系统通知提醒图标
     var deskNotifs by mutableStateOf(true)
+    // 398：通知镜像图标染墨色剪影（类 iOS 黑白）
+    var monoNotifIcons by mutableStateOf(false)
+    // 398：信号左侧品牌标（0 无 1 苹果 2 黑莓）
+    var statusMark by mutableStateOf(0)
     /** 其他应用前台时，在系统状态栏下方挂悬浮状态栏（需悬浮窗权限） */
     var showStatusOverlay by mutableStateOf(false)
     /** 系统权限获取方式：0=Shizuku/adb 手动命令，1=Root 应用内自动授权 */
@@ -682,6 +686,8 @@ object DuoState {
             moduleBarStyle = if (o.optInt("modBarStyle", 0) == 1) 1 else 0
             moduleAntiBurn = o.optBoolean("modAntiBurn", true)
             deskNotifs = o.optBoolean("deskNotifs", true)
+            monoNotifIcons = o.optBoolean("monoNotifIcons", false)
+            statusMark = o.optInt("statusMark", 0)
             showStatusOverlay = o.optBoolean("stOvl", false)
             wallpaperRotate = o.optBoolean("wpRotate", false)
             wallpaperIntervalMin = o.optInt("wpInterval", 60).let { if (it > 0) it else 60 }
@@ -912,6 +918,8 @@ object DuoState {
             o.put("modBarStyle", moduleBarStyle)
             o.put("modAntiBurn", moduleAntiBurn)
             o.put("deskNotifs", deskNotifs)
+            o.put("monoNotifIcons", monoNotifIcons)
+            o.put("statusMark", statusMark)
             o.put("stOvl", showStatusOverlay)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)

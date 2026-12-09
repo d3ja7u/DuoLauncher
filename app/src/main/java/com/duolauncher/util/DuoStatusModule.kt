@@ -53,6 +53,7 @@ object DuoStatusModule {
             put("time_side", if (timeRight) 1 else 0)
             put("style", moduleStyle(barStyle))
             put("antiburn", if (antiBurn) 1 else 0)
+            put("mark", DuoState.statusMark)
         }
         ctx.contentResolver.update(URI, cv, null, null) > 0
     }.getOrDefault(false)
@@ -114,7 +115,16 @@ object DuoStatusModule {
         if (!rootAvailable()) return@runCatching false
         val out = extractBundled(ctx)
         val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "pm install -r " + out.absolutePath))
-        if (p.waitFor() != 0) return@runCatching false
+        val txt = p.inputStream.bufferedReader().readText()
+        p.waitFor()
+        // 397：以 pm  stdout 的 Success 为准；退出码与本进程 PackageManager 缓存都不可信
+        // （缓存滞后时版本号复查会误判失败，导致装上了却不重启 SystemUI）
+        var ok = txt.contains("Success")
+        if (!ok) {
+            Thread.sleep(2000)
+            ok = installedVersionCode(ctx) == bun
+        }
+        if (!ok) return@runCatching false
         restartSystemUi()
         true
     }.getOrDefault(false)
