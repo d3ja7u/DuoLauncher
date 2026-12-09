@@ -1062,9 +1062,8 @@ private fun IosStatusRow(
             val wifiW = 13f * scale
             val pillW = 28f * scale; val pillH = 14f * scale
             val gap = 5.5f * scale
-            // 390：双卡点阵；391：点阵加宽（点更大更疏，对齐参考图）
-            val dualPitch = 5.6f * scale
-            val sigW = if (dualSim) 4 * dualPitch else groupW
+            // 392：双卡=上下两排升序圆头条（iOS 原生样式）
+            val sigW = if (dualSim) (3 * 3.6f + 2.2f) * scale else groupW
             var w = sigW + pillW
             if (showWifi) w += wifiW + gap
             val h = 16.5f * scale
@@ -1074,19 +1073,23 @@ private fun IosStatusRow(
                 // ── 蜂窝信号：390 双卡=双排点阵（参考图样式）；单卡=iOS 4 根升序圆头条 ──
                 val heights = floatArrayOf(4.5f, 7f, 9.5f, 12f)
                 if (dualSim) {
-                    val pitch = dualPitch * u; val radius = 2.3f * u
-                    val cyr = size.height / 2f
-                    listOf(cyr - 3.4f * u, cyr + 3.4f * u).forEachIndexed { row, y ->
+                    // 392：上下两排升序圆头条（首根近圆），每排内部底对齐
+                    val bw = 2.2f * u; val pitch = 3.6f * u; val rowGap = 0.8f * u
+                    val rowH = (size.height - rowGap) / 2f
+                    val fr = floatArrayOf(0.26f, 0.56f, 0.82f, 1f)
+                    listOf(size.height - rowH - rowGap, size.height).forEachIndexed { row, rowBottom ->
                         val lit = status.simLevels.getOrElse(row) { 0 }.coerceIn(0, 4)
-                        for (i in 0 until 4) {
-                            drawCircle(
+                        for (i in 0..3) {
+                            val bh = rowH * fr[i]
+                            drawRoundRect(
                                 color = if (i < lit) inkColor else inkColor.copy(alpha = 0.35f),
-                                radius = radius,
-                                center = Offset(x + pitch / 2f + i * pitch, y)
+                                topLeft = Offset(x + i * pitch, rowBottom - bh),
+                                size = Size(bw, bh),
+                                cornerRadius = CornerRadius(bw / 2f)
                             )
                         }
                     }
-                    x += (4 * dualPitch - (dualPitch - 4.6f) / 2f) * u
+                    x += 3 * pitch + bw
                     if (showWifi) x += gap * u
                 } else {
                     val lv = status.level
