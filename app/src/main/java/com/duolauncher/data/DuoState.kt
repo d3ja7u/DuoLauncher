@@ -438,8 +438,10 @@ object DuoState {
     var markCustomBmp by mutableStateOf("")
     // 401：状态栏通知图标黑白单色（模块灰度左侧通知区）
     var notifMono by mutableStateOf(false)
-    // 409：锁屏/快捷通知/控制中心也接管（隐藏运营商与原生状态，显示 iOS/Duo 栏）
+    // 409：锁屏界面接管（隐藏运营商与原生状态，显示 iOS/Duo 栏）
     var moduleCoverLock by mutableStateOf(false)
+    // 410：下拉通知/控制中心接管（独立开关，默认开=维持历史行为）
+    var moduleCoverShade by mutableStateOf(true)
     /** 其他应用前台时，在系统状态栏下方挂悬浮状态栏（需悬浮窗权限） */
     var showStatusOverlay by mutableStateOf(false)
     /** 系统权限获取方式：0=Shizuku/adb 手动命令，1=Root 应用内自动授权 */
@@ -696,6 +698,7 @@ object DuoState {
             statusMark = o.optInt("statusMark", 0)
             notifMono = o.optBoolean("notifMono", false)
             moduleCoverLock = o.optBoolean("modCoverLock", false)
+            moduleCoverShade = o.optBoolean("modCoverShade", true)
             // 400：旧标志语义（1=苹果 2=黑莓）迁移到内置集新下标（苹果=4 黑莓=10）
             if (!o.optBoolean("markV2", false)) {
                 statusMark = when (statusMark) { 1 -> 4; 2 -> 10; else -> statusMark }
@@ -936,6 +939,7 @@ object DuoState {
             o.put("markCustomBmp", markCustomBmp)
             o.put("notifMono", notifMono)
             o.put("modCoverLock", moduleCoverLock)
+            o.put("modCoverShade", moduleCoverShade)
             o.put("stOvl", showStatusOverlay)
             o.put("wpRotate", wallpaperRotate)
             o.put("wpInterval", wallpaperIntervalMin)

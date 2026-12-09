@@ -1253,10 +1253,16 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 DuoState.notifMono = it; DuoState.save()
                                 Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
                             }
-                            // 409：锁屏/快捷通知/控制中心也接管（隐藏运营商与原生状态）
+                            // 409/410：锁屏界面接管（独立开关）
                             SettingToggle(Lang.s(R.string.mod_cover_lock), Lang.s(R.string.mod_cover_lock_desc),
                                 DuoState.moduleCoverLock, dark) {
                                 DuoState.moduleCoverLock = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                            }
+                            // 410：下拉通知/控制中心接管（独立开关）
+                            SettingToggle(Lang.s(R.string.mod_cover_shade), Lang.s(R.string.mod_cover_shade_desc),
+                                DuoState.moduleCoverShade, dark) {
+                                DuoState.moduleCoverShade = it; DuoState.save()
                                 Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
                             }
                             // 376：模块接管栏风格独立可选（Duo / iOS），与桌面自绘栏解耦
