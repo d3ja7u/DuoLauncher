@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Path
@@ -94,6 +96,7 @@ import java.util.Calendar
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * iOS 概念图风格的状态指示器（缩小版）。几何按素材像素实测反推，80×80 视图网格。
@@ -796,10 +799,36 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
         }
         val duoHasMark = duoMarkPainter != null || duoCustomMark != null
         val duoNotifIcons = rememberNotifIcons().value
+        // 410：右上角圆角让位——时间上方的图标行比时间宽，通知多时最右端会伸进
+        // 屏幕右上角圆角区（TT2 Elite 圆角约 R95px，黑莓 Logo 被削）。圆角弧心在
+        // (屏宽−R, R)，行顶高度 y 处可见边界 x = cx + sqrt(R² − (R−y)²)；
+        // 按该边界算越界量、整行左移恰好避开，无圆角或行顶低于弧心时不移。
+        val duoRowShiftDp = run {
+            val bb = blockBounds
+            val rPx = DuoState.cornerTopRightPx
+            if (bb == null || rPx <= 0f) 0f else {
+                val dens = LocalDensity.current.density
+                val screenWDp = LocalConfiguration.current.screenWidthDp
+                val yPx = bb.top * dens
+                if (yPx >= rPx) 0f else {
+                    val dy = rPx - yPx
+                    val xLimitPx = (screenWDp * dens - rPx) + sqrt(rPx * rPx - dy * dy)
+                    val shown = duoNotifIcons.take(4)
+                    val rowWDp = shown.sumOf { b ->
+                        (13f * scale * b.width / b.height.coerceAtLeast(1)).toDouble()
+                    }.toFloat() +
+                        (shown.size - 1).coerceAtLeast(0) * (3f * scale) +
+                        (if (duoHasMark) (if (shown.isNotEmpty()) 4f * scale else 0f) + 16f * scale else 0f)
+                    val naturalRightPx = (bb.center.x + rowWDp / 2f) * dens
+                    ((naturalRightPx - xLimitPx) / dens + 2f).coerceAtLeast(0f)
+                }
+            }
+        }
         if (duoHasMark || duoNotifIcons.isNotEmpty()) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = (1.5f * scale).dp)
+                modifier = Modifier.offset(x = (-duoRowShiftDp).dp)
+                    .padding(bottom = (1.5f * scale).dp)
             ) {
                 if (duoNotifIcons.isNotEmpty()) {
                     Row(
