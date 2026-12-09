@@ -1068,26 +1068,37 @@ private fun IosStatusRow(
             val pillW = 28f * scale; val pillH = 14f * scale
             val gap = 5.5f * scale
             // 394：双卡=上排升序圆头条+下排等宽圆角点（iOS 原生样式）
-            // 398：信号左侧品牌标（0 无 1 苹果 2 黑莓）
-            val markPainter = when (DuoState.statusMark) {
-                1 -> painterResource(R.drawable.ic_mark_apple)
-                2 -> painterResource(R.drawable.ic_mark_blackberry)
-                else -> null
+            // 400：信号左侧图标（1-33 Iconify 内置，34 自定义图片）
+            val markRes = if (DuoState.statusMark in 1..33)
+                com.duolauncher.util.StatusMarks.resIds[DuoState.statusMark - 1] else 0
+            val markPainter = if (markRes != 0) painterResource(markRes) else null
+            val customMarkBmp = remember(DuoState.markCustomBmp) {
+                if (DuoState.statusMark == 34 && DuoState.markCustomBmp.isNotEmpty())
+                    runCatching {
+                        val b = android.util.Base64.decode(DuoState.markCustomBmp, android.util.Base64.DEFAULT)
+                        android.graphics.BitmapFactory.decodeByteArray(b, 0, b.size)?.asImageBitmap()
+                    }.getOrNull()
+                else null
             }
-            val markW = if (markPainter != null) 13f * scale else 0f
+            val hasMark = markPainter != null || customMarkBmp != null
+            val markW = if (hasMark) 16f * scale else 0f
             val sigW = (if (dualSim) (3 * 4.9f + 2.2f) * scale else groupW) +
-                (if (markPainter != null) markW + 5.5f * scale else 0f)
+                (if (hasMark) markW + 5.5f * scale else 0f)
             var w = sigW + pillW
             if (showWifi) w += wifiW + gap
             val h = 16.5f * scale
             Canvas(Modifier.size(w.dp, h.dp)) {
                 val u = scale * density   // 1dp 对应的像素（含缩放）
                 var x = 0f
-                if (markPainter != null) {
-                    val mh = 13f * u
+                if (hasMark) {
+                    val mh = 16f * u
                     translate(0f, (size.height - mh) / 2f) {
-                        with(markPainter) {
-                            draw(Size(mh, mh), colorFilter = ColorFilter.tint(inkColor, BlendMode.SrcIn))
+                        if (customMarkBmp != null) {
+                            drawImage(customMarkBmp, dstSize = androidx.compose.ui.unit.IntSize(mh.toInt(), mh.toInt()))
+                        } else if (markPainter != null) {
+                            with(markPainter) {
+                                draw(Size(mh, mh), colorFilter = ColorFilter.tint(inkColor, BlendMode.SrcIn))
+                            }
                         }
                     }
                     x += mh + gap * u

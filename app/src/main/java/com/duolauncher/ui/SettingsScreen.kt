@@ -20,6 +20,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
+import com.duolauncher.util.StatusMarks
+import android.graphics.BitmapFactory
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
@@ -1166,6 +1178,12 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 DuoState.moduleHideIcons = it; DuoState.save()
                                 Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
                             }
+                            // 401：通知图标黑白单色
+                            SettingToggle(Lang.s(R.string.mod_notif_mono), Lang.s(R.string.mod_notif_mono_desc),
+                                DuoState.notifMono, dark) {
+                                DuoState.notifMono = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                            }
                             // 376：模块接管栏风格独立可选（Duo / iOS），与桌面自绘栏解耦
                             SettingRow(Lang.s(R.string.mod_bar_style), Lang.s(R.string.mod_bar_style_desc), dark,
                                 trailing = {
@@ -1236,30 +1254,83 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         // 383：桌面栏镜像系统通知提醒图标（需模块；iOS 风格在时间左侧、Duo 风格在时间上方）
                         SettingToggle(Lang.s(R.string.desk_notifs), Lang.s(R.string.desk_notifs_desc),
                             DuoState.deskNotifs, dark) { DuoState.deskNotifs = it; DuoState.save() }
-                        // 398：信号左侧品牌标（无/苹果/黑莓）
+                        // 400：信号左侧图标（Iconify 内置 33 款 + 自定义图片）
                         val markCtx = LocalContext.current
-                        SettingRow(Lang.s(R.string.status_mark), Lang.s(R.string.status_mark_desc), dark,
-                            trailing = {
-                                Row {
-                                    listOf(0 to Lang.s(R.string.mark_none), 1 to Lang.s(R.string.mark_apple), 2 to Lang.s(R.string.mark_blackberry)).forEach { (v, label) ->
-                                        val on = DuoState.statusMark == v
-                                        Text(
-                                            label,
-                                            fontSize = 13.sp,
-                                            color = if (on) Color.White else glassTextColor(dark),
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
-                                                .clickable {
-                                                    DuoState.statusMark = v; DuoState.save()
-                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
-                                                }
-                                                .padding(horizontal = 14.dp, vertical = 6.dp)
-                                        )
-                                        Spacer(Modifier.width(6.dp))
+                        var showMarkPicker by remember { mutableStateOf(false) }
+                        val markLabel = when {
+                            DuoState.statusMark == 0 -> Lang.s(R.string.mark_none)
+                            DuoState.statusMark in 1..33 -> StatusMarks.names[DuoState.statusMark - 1]
+                            else -> Lang.s(R.string.mark_custom)
+                        }
+                        val pickMarkImg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+                            if (uri != null) runCatching {
+                                markCtx.contentResolver.openInputStream(uri)?.use { ins ->
+                                    val src = BitmapFactory.decodeStream(ins)
+                                    if (src != null) {
+                                        val bmp = android.graphics.Bitmap.createScaledBitmap(src, 96, 96, true)
+                                        val bos = ByteArrayOutputStream()
+                                        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, bos)
+                                        DuoState.markCustomBmp = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP)
+                                        DuoState.statusMark = 34
+                                        DuoState.save()
+                                        Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
                                     }
                                 }
+                            }
+                        }
+                        SettingRow(Lang.s(R.string.status_mark), Lang.s(R.string.status_mark_desc), dark,
+                            trailing = {
+                                Text(
+                                    markLabel,
+                                    fontSize = 13.sp,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(glassBlue)
+                                        .clickable { showMarkPicker = true }
+                                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                                )
                             })
+                        if (showMarkPicker) {
+                            Dialog(onDismissRequest = { showMarkPicker = false }) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(if (dark) Color(0xFF1B1D22) else Color.White)
+                                        .padding(12.dp)
+                                ) {
+                                    Column {
+                                        Text(Lang.s(R.string.status_mark), fontSize = 16.sp,
+                                            color = if (dark) Color.White else Color.Black)
+                                        Spacer(Modifier.height(10.dp))
+                                        LazyVerticalGrid(
+                                            columns = GridCells.Fixed(4),
+                                            modifier = Modifier.fillMaxWidth().height(400.dp),
+                                            contentPadding = PaddingValues(4.dp)
+                                        ) {
+                                            item(key = "none") {
+                                                MarkTile(Lang.s(R.string.mark_none), null, DuoState.statusMark == 0, dark) {
+                                                    DuoState.statusMark = 0; DuoState.save(); showMarkPicker = false
+                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                                                }
+                                            }
+                                            itemsIndexed(StatusMarks.resIds.toList(), key = { i, _ -> "mark_$i" }) { i, res ->
+                                                MarkTile(StatusMarks.names[i], painterResource(res), DuoState.statusMark == i + 1, dark) {
+                                                    DuoState.statusMark = i + 1; DuoState.save(); showMarkPicker = false
+                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                                                }
+                                            }
+                                            item(key = "custom") {
+                                                MarkTile(Lang.s(R.string.mark_custom), null, DuoState.statusMark == 34, dark, isUpload = true) {
+                                                    pickMarkImg.launch("image/*")
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         SettingRow(Lang.s(R.string.sidebar_position), if (DuoState.statusRight) Lang.s(R.string.status_pos_right) else Lang.s(R.string.status_pos_left), dark,
                             trailing = {
                                 Row {
@@ -3459,3 +3530,35 @@ private fun LetterKeyDialog(
     }
 }
 
+
+// 400：信号左侧图标选择器的单元格
+@Composable
+private fun MarkTile(label: String, icon: Painter?, selected: Boolean, dark: Boolean, isUpload: Boolean = false, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .padding(4.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) glassBlue.copy(alpha = 0.30f) else glassTextColor(dark).copy(alpha = 0.08f))
+            .border(1.dp, if (selected) glassBlue else Color.Transparent, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 2.dp)
+    ) {
+        Box(Modifier.size(32.dp), contentAlignment = Alignment.Center) {
+            when {
+                icon != null -> Image(
+                    icon, contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    colorFilter = ColorFilter.tint(if (dark) Color.White else Color.Black, BlendMode.SrcIn)
+                )
+                isUpload -> Text("+", fontSize = 26.sp, color = if (dark) Color.White else Color.Black)
+                else -> Text("✕", fontSize = 16.sp, color = if (dark) Color.White else Color.Black)
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            label, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = if (selected) Color.White else glassTextColor(dark)
+        )
+    }
+}

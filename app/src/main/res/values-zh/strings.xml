@@ -542,8 +542,10 @@
     <string name="mod_app_bar">应用内状态栏</string>
     <string name="sec_mod_bar">应用内状态栏（其他应用）</string>
     <string name="sec_desk_bar">桌面状态栏</string>
-    <string name="mod_app_bar_desc">开启后 DuoStatus 在其他应用内接管系统状态栏，显示 Duo/iOS 状态（需在 LSPosed 中启用模块作用域）</string>
+    <string name="mod_app_bar_desc">开启后 DuoStatus 在其他应用内接管系统状态栏，显示 Duo/iOS 状态；关闭则显示原生状态栏（需在 LSPosed 中启用模块作用域）</string>
     <string name="mod_hide_icons">隐藏系统图标</string>
+    <string name="mod_notif_mono">黑白通知图标</string>
+    <string name="mod_notif_mono_desc">将状态栏左侧的通知小图标渲染为黑白单色，观感更接近 iOS</string>
     <string name="mod_hide_icons_desc">隐藏状态栏原生时钟与右侧系统图标，保留左侧通知图标区；关闭则自绘栏叠加在原生图标之上</string>
     <string name="mod_time_right">时间显示在右侧</string>
     <string name="mod_time_right_desc">接管状态栏的时间显示在右侧，默认在左侧</string>
@@ -558,10 +560,9 @@
     <string name="mod_antiburn">防烧屏微移</string>
     <string name="mod_antiburn_desc">状态栏内容每分钟轻微位移，降低 OLED 长时间定格的烧屏风险</string>
     <string name="desk_notifs">显示通知图标</string>
-    <string name="status_mark">信号左侧标志</string>
-    <string name="status_mark_desc">在蜂窝信号左侧显示一个小品牌标志</string>
+    <string name="status_mark">状态栏Logo</string>
+    <string name="status_mark_desc">在蜂窝信号左侧显示一个 Logo，内置多款图标，支持自定义图片</string>
     <string name="mark_none">无</string>
-    <string name="mark_apple">苹果</string>
-    <string name="mark_blackberry">黑莓</string>
+    <string name="mark_custom">自定义</string>
     <string name="desk_notifs_desc">桌面状态栏镜像系统状态栏的通知提醒图标（时间左侧）</string>
 </resources>

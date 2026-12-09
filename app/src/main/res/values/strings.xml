@@ -542,8 +542,10 @@
     <string name="mod_app_bar">Status bar takeover</string>
     <string name="sec_mod_bar">In-app status bar (other apps)</string>
     <string name="sec_desk_bar">Desktop status bar</string>
-    <string name="mod_app_bar_desc">When enabled, DuoStatus replaces the system status bar inside other apps with the Duo/iOS bar (module must be activated in LSPosed)</string>
+    <string name="mod_app_bar_desc">When enabled, DuoStatus replaces the system status bar inside other apps with the Duo/iOS bar; when off, the original status bar is shown (module must be activated in LSPosed)</string>
     <string name="mod_hide_icons">Hide system icons</string>
+    <string name="mod_notif_mono">Monochrome notification icons</string>
+    <string name="mod_notif_mono_desc">Render the small notification icons on the left of the status bar in black-and-white for an iOS-like look</string>
     <string name="mod_hide_icons_desc">Hides the native clock and the system icons on the right, keeps the notification icon area on the left. When off, the custom bar overlays the native icons</string>
     <string name="mod_time_right">Time on the right</string>
     <string name="mod_time_right_desc">Show the taken-over bar time on the right side; default is left</string>
@@ -558,10 +560,9 @@
     <string name="mod_antiburn">Anti burn-in shift</string>
     <string name="mod_antiburn_desc">Status bar content nudges by a few pixels every minute to reduce OLED burn-in risk</string>
     <string name="desk_notifs">Show notification icons</string>
-    <string name="status_mark">Mark left of signal</string>
-    <string name="status_mark_desc">Show a small brand mark left of the cellular signal</string>
+    <string name="status_mark">Status bar logo</string>
+    <string name="status_mark_desc">Show a logo left of the cellular signal (built-in icons or a custom image)</string>
     <string name="mark_none">None</string>
-    <string name="mark_apple">Apple</string>
-    <string name="mark_blackberry">BlackBerry</string>
+    <string name="mark_custom">Custom</string>
     <string name="desk_notifs_desc">Mirror system notification icons on the desktop status bar (left of time)</string>
 </resources>

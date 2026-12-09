@@ -54,6 +54,8 @@ object DuoStatusModule {
             put("style", moduleStyle(barStyle))
             put("antiburn", if (antiBurn) 1 else 0)
             put("mark", DuoState.statusMark)
+            put("mark_bmp", DuoState.markCustomBmp)
+            put("notif_mono", if (DuoState.notifMono) 1 else 0)
         }
         ctx.contentResolver.update(URI, cv, null, null) > 0
     }.getOrDefault(false)
