@@ -546,6 +546,8 @@
     <string name="mod_hide_icons">Hide system icons</string>
     <string name="mod_notif_mono">Monochrome notification icons</string>
     <string name="mod_notif_mono_desc">Render the small notification icons on the left of the status bar in black-and-white for an iOS-like look</string>
+    <string name="mod_cover_lock">Also cover lock screen &amp; shade</string>
+    <string name="mod_cover_lock_desc">On the lock screen, notification shade and control center, hide the carrier label and native status icons and show the iOS/Duo bar instead</string>
     <string name="mod_hide_icons_desc">Hides the native clock and the system icons on the right, keeps the notification icon area on the left. When off, the custom bar overlays the native icons</string>
     <string name="mod_time_right">Time on the right</string>
     <string name="mod_time_right_desc">Show the taken-over bar time on the right side; default is left</string>
