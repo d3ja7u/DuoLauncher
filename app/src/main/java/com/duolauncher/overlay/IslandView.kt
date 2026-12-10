@@ -1810,10 +1810,9 @@ class IslandView(c: Context) : View(c) {
                     // 按下就有反馈（胶囊缩一下）：单击要等双击窗口过去才展开，
                     // 不给点按反馈的话用户会觉得「点了没反应」。
                     mirrorPress?.pillPressed = true
-                    if (DuoState.islandGestureLongPress) {
-                        removeCallbacks(longPressRunnable)
-                        postDelayed(longPressRunnable, LONG_PRESS_MS)
-                    }
+                    // 长按恒有效：动作可配置（暂停并关胶囊 / 打开弹窗 / 跳转播放 APP），都要走长按判定
+                    removeCallbacks(longPressRunnable)
+                    postDelayed(longPressRunnable, LONG_PRESS_MS)
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.x - downX

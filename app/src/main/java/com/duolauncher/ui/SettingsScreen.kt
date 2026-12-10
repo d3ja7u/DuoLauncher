@@ -1560,7 +1560,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     }
                 }
             }
-            // 音乐胶囊自己的手势：两项各自独立开关，谁也不影响谁
+            // 音乐胶囊自己的手势：滑动切歌是独立开关；点按 / 长按各是一组可选动作
             // （原「双击暂停」与「10 秒后自动消失」都已下线：
             //   暂停改在弹窗里的播放键上做，暂停后 5 秒胶囊自动收起）
             item {
@@ -1574,14 +1574,54 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         ) {
                             DuoState.islandGestureSwipe = it; DuoState.save()
                         }
-                        SettingToggle(
-                            Lang.s(R.string.island_gesture_long_press),
-                            Lang.s(R.string.island_gesture_long_press_desc),
-                            DuoState.islandGestureLongPress, dark,
-                            divider = false
-                        ) {
-                            DuoState.islandGestureLongPress = it; DuoState.save()
-                        }
+                        // 点按动作：打开弹窗（默认）/ 跳转播放的 APP
+                        SettingRow(Lang.s(R.string.island_gesture_tap), Lang.s(R.string.island_gesture_tap_desc), dark,
+                            trailing = {
+                                Row {
+                                    listOf(
+                                        0 to Lang.s(R.string.island_action_panel),
+                                        1 to Lang.s(R.string.island_action_open_app)
+                                    ).forEach { (v, label) ->
+                                        val on = DuoState.islandTapAction == v
+                                        Text(
+                                            label,
+                                            fontSize = 13.sp,
+                                            color = if (on) Color.White else glassTextColor(dark),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
+                                                .clickable { DuoState.islandTapAction = v; DuoState.save() }
+                                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                }
+                            })
+                        // 长按动作：暂停音乐并关闭胶囊（默认）/ 打开弹窗 / 跳转播放的 APP
+                        SettingRow(Lang.s(R.string.island_gesture_long_press), Lang.s(R.string.island_gesture_long_press_desc), dark,
+                            divider = false,
+                            trailing = {
+                                Row {
+                                    listOf(
+                                        0 to Lang.s(R.string.island_action_pause_hide),
+                                        1 to Lang.s(R.string.island_action_panel),
+                                        2 to Lang.s(R.string.island_action_open_app)
+                                    ).forEach { (v, label) ->
+                                        val on = DuoState.islandLongPressAction == v
+                                        Text(
+                                            label,
+                                            fontSize = 13.sp,
+                                            color = if (on) Color.White else glassTextColor(dark),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (on) glassBlue else glassTextColor(dark).copy(alpha = 0.10f))
+                                                .clickable { DuoState.islandLongPressAction = v; DuoState.save() }
+                                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                }
+                            })
                     }
                 }
             }

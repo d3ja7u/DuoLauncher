@@ -276,7 +276,11 @@ object IslandOverlay {
     // ───────────────────────── 内容 ─────────────────────────
 
     private fun bind(v: IslandView) {
-        v.onTapPill = { toggleExpanded() }
+        // 点按胶囊动作可配置：0 = 打开弹窗（默认），1 = 跳转播放的 APP（预览态仍只展开卡片）
+        v.onTapPill = {
+            android.util.Log.i("IslandDbg", "onTapPill preview=$previewMode act=${DuoState.islandTapAction}")
+            if (!previewMode && DuoState.islandTapAction == 1) openApp() else toggleExpanded()
+        }
         // 点右段：直接展开那一项的卡片（点录音就弹录音卡，带暂停 / 结束）
         v.onTapAlt = { if (!previewMode) expandAlt() }
         v.onCollapse = { collapse(false) }
@@ -332,10 +336,18 @@ object IslandOverlay {
                 if (toRight) DuoNotificationListener.skipNext() else DuoNotificationListener.skipPrevious()
             }
         }
-        // 长按胶囊 = 暂停播放 + 收起胶囊（恢复播放了它会再出来）
+        // 长按胶囊动作可配置：0 = 暂停音乐并关闭胶囊（默认，恢复播放了它会再出来），
+        // 1 = 打开弹窗，2 = 跳转播放的 APP
         v.onLongPress = {
-            android.util.Log.i("IslandDbg", "onLongPress preview=$previewMode")
-            if (!previewMode) pauseAndHide()
+            val act = DuoState.islandLongPressAction
+            android.util.Log.i("IslandDbg", "onLongPress preview=$previewMode act=$act")
+            if (previewMode) {
+                if (act == 1) toggleExpanded()
+            } else when (act) {
+                1 -> toggleExpanded()
+                2 -> openApp()
+                else -> pauseAndHide()
+            }
         }
         // 碰一下就把「5 秒后收起」的计时重新对一次表（还在放就取消，已暂停就重新起 5 秒）
         v.onInteract = { syncPauseHide() }

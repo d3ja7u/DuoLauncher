@@ -369,12 +369,13 @@ object DuoState {
      * 在胶囊上左右滑动 = 上一曲 / 下一曲（左滑上一曲，右滑下一曲）
      */
     var islandGestureSwipe by mutableStateOf(true)
+    /** 点按胶囊的动作：0 = 打开弹窗（播放面板，默认），1 = 跳转播放的 APP */
+    var islandTapAction by mutableStateOf(0)
     /**
-     * 长按胶囊 = 彻底关闭音乐胶囊，并停止正在播放的那个 App。
-     *
-     * 破坏性操作（关掉的是功能本身，歌也停了），默认关闭，要用得自己开。
+     * 长按胶囊的动作：0 = 暂停音乐并关闭胶囊（默认），1 = 打开弹窗（播放面板），
+     * 2 = 跳转播放的 APP。旧版是一个开关（"isleGtLong"，默认关），由这个三选一动作取代。
      */
-    var islandGestureLongPress by mutableStateOf(false)
+    var islandLongPressAction by mutableStateOf(0)
     /** 长按胶囊弹出的播放面板位置：top = 贴顶，center = 居中（默认，不挡右上角状态），bottom = 靠底 */
     var playerPanelPosition by mutableStateOf("center")
     /** 播放面板是否显示「歌词」按钮（还需播放器提供 lyric 入口才会真正显示） */
@@ -667,7 +668,8 @@ object DuoState {
             islandShowTitle = o.optBoolean("isleTitle", false)
             // 胶囊手势：两项各自独立开关。老存档没这些键 → 用默认值。
             islandGestureSwipe = o.optBoolean("isleGtSwipe", true)
-            islandGestureLongPress = o.optBoolean("isleGtLong", false)
+            islandTapAction = o.optInt("isleTapAct", 0)
+            islandLongPressAction = o.optInt("isleLongAct", 0)
             playerPanelPosition = o.optString("npPos", "center").let {
                 if (it == "top" || it == "bottom") it else "center"
             }
@@ -913,7 +915,8 @@ object DuoState {
             o.put("isleAlpha", islandAlpha.toDouble())
             o.put("isleTitle", islandShowTitle)
             o.put("isleGtSwipe", islandGestureSwipe)
-            o.put("isleGtLong", islandGestureLongPress)
+            o.put("isleTapAct", islandTapAction)
+            o.put("isleLongAct", islandLongPressAction)
             o.put("npPos", playerPanelPosition)
             o.put("npLyric", showLyricButton)
             val favArr = JSONArray()
@@ -1018,8 +1021,8 @@ object DuoState {
         // "isleTrig" 是老版本的多触发项集合，已经并进 "isleOn"，重置时一并清掉
         "isleTrig",
         "isleSide", "isleTheme", "isleAlpha", "isleTitle",
-        // 音乐胶囊的手势开关
-        "isleGtSwipe", "isleGtLong",
+        // 音乐胶囊的手势：滑动开关 + 点按 / 长按动作；"isleGtLong" 是老的长按开关，已由 "isleLongAct" 取代
+        "isleGtSwipe", "isleTapAct", "isleLongAct", "isleGtLong",
         // "isleGtHide" 是老的「10 秒后自动消失」开关，已并进暂停后的 5 秒自动收起
         "isleGtHide",
         // "isleGtDbl" 是老的「双击暂停」开关，双击手势已下线，留着是为了让「重置所有设置」能清干净

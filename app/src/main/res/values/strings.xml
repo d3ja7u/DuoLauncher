@@ -503,8 +503,13 @@
     <string name="island_gesture_title">Music Capsule Gestures</string>
     <string name="island_gesture_swipe">Swipe to switch tracks</string>
     <string name="island_gesture_swipe_desc">Swipe left for the previous track, right for the next</string>
-    <string name="island_gesture_long_press">Long-press to pause</string>
-    <string name="island_gesture_long_press_desc">Long-press the capsule to pause playback and hide it; the capsule returns when playback resumes</string>
+    <string name="island_gesture_long_press">Long press</string>
+    <string name="island_gesture_long_press_desc">Default: pause music and hide the capsule; it returns when playback resumes</string>
+    <string name="island_gesture_tap">Tap</string>
+    <string name="island_gesture_tap_desc">Default: open the playback panel</string>
+    <string name="island_action_panel">Open panel</string>
+    <string name="island_action_open_app">Open music app</string>
+    <string name="island_action_pause_hide">Pause &amp; hide</string>
     <string name="island_look_title">Appearance</string>
     <string name="island_side_pad">Card side padding</string>
     <string name="island_card_radius">Card corner radius</string>
