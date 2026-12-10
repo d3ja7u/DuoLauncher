@@ -629,7 +629,7 @@ fun DuoDialog(
     ) {
         // 424：与桌面长按菜单同款磨砂卡；opaque→加重色调层保证长文字可读
         IosFrostCard(dark = dark, strong = opaque,
-            modifier = Modifier.fillMaxWidth(0.86f).wrapContentHeight()) {
+            modifier = Modifier.fillMaxWidth(0.62f).wrapContentHeight()) {
             Column(Modifier.padding(horizontal = 22.dp, vertical = 16.dp)) {
                 Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium,
                     color = if (dark) Color.White else Color.Black,

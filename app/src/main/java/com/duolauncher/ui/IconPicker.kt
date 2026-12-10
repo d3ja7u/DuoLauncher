@@ -120,8 +120,8 @@ fun IconPickerDialog(
                 dark = dark,
                 strong = true,
                 modifier = Modifier
-                    .fillMaxWidth(0.95f)
-                    .fillMaxHeight(0.86f)
+                    .fillMaxWidth(0.88f)
+                    .fillMaxHeight(0.78f)
                     // 吃掉窗口内部的点击，避免误关
                     .pointerInput(Unit) { detectTapGestures { } }
             ) {

@@ -60,7 +60,7 @@ fun HomeAppPickerDialog(
     ) {
         IosFrostCard(
             dark = dark,
-            modifier = Modifier.fillMaxWidth(0.86f).height(480.dp)
+            modifier = Modifier.fillMaxWidth(0.62f).height(480.dp)
         ) {
             Column(Modifier.fillMaxSize().padding(18.dp)) {
                 Text(
