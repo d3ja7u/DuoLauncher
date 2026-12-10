@@ -510,6 +510,9 @@
     <string name="island_action_panel">打开弹窗</string>
     <string name="island_action_open_app">跳转播放APP</string>
     <string name="island_action_pause_hide">暂停并关闭胶囊</string>
+    <string name="status_top_gap">顶部距离</string>
+    <string name="status_top_gap_desc">状态栏额外下移的距离；摄像头挖孔压住状态栏时调大</string>
+    <string name="status_top_gap_val">%1$d px</string>
     <string name="island_look_title">外观</string>
     <string name="island_side_pad">弹窗左右留白</string>
     <string name="island_card_radius">弹窗圆角</string>

@@ -406,6 +406,14 @@ object DuoState {
     var status24h by mutableStateOf(true)
     // 信号格一律按真实强度绘制，设置里不再提供开关
     var statusTop by mutableStateOf(26)            // 距顶部 dp（默认比旧版更靠上）
+    /**
+     * 状态栏额外顶部距离（px，默认 0）：431 起竖排状态栏默认贴顶，
+     * 摄像头挖孔会压住状态栏的机型，由用户自己调这个值把整条往下推。
+     */
+    var statusTopGap by mutableStateOf(0)
+    /** px → dp：复用系统 inset 上报时带的 density（还没上报时为 1） */
+    val statusTopGapDp: Float
+        get() = statusTopGap / insetDensity.coerceAtLeast(1f)
     /** 状态栏位置版本：<1 表示还是旧默认 40dp，升级时统一上提到 26dp */
     var statusTopVer by mutableStateOf(0)
     var statusScale by mutableStateOf(1.0f)
@@ -927,6 +935,7 @@ object DuoState {
             o.put("statusRight", statusRight)
             o.put("status24h", status24h)
             o.put("statusTop", statusTop)
+            o.put("stTopGap", statusTopGap)
             o.put("statusTopVer", statusTopVer)
             o.put("statusScale", statusScale.toDouble())
             o.put("battNum", showBatteryNumber)
@@ -1374,11 +1383,13 @@ object DuoState {
      * 表现出来就是「最上面白白空着一排，图标和小组件都放不进去」。
      */
     fun gridTopGapDp(landscape: Boolean, systemTopDp: Float = this.systemTopDp): Float {
-        val statusTopPad = if (statusRight) statusTop else maxOf(statusTop, 64)
+        // 431：左 / 右一律 statusTop，去掉左侧 64dp 强制下限——竖排栏默认贴顶，
+        // 挖孔避让交给用户可调的 statusTopGap（额外顶部距离，默认 0）。
+        val statusTopPad = statusTop
         val statusH = statusBlockHeightDp()
         // 与 HomePage.kt 的 statusDrawTop 保持同一口径（时间 + 三合一的绘制起点）。
         // 改动必须两边同步，否则网格避让跟实际绘制位置对不上。
-        val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(2f)
+        val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(2f) + statusTopGapDp
         // 状态块画在侧栏通道里，且与侧栏同侧
         val statusInLane = showSidebar && !sidebarBottom && (sidebarLeft != statusRight)
         // 顶部只避开真实的状态栏 / 挖孔：拿得到系统 inset 就用它，拿不到（隐藏状态栏、

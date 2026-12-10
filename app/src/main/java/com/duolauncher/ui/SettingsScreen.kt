@@ -1399,6 +1399,48 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     }
                                 }
                             })
+                        // 431：状态栏额外顶部距离（px）——竖排栏默认贴顶，挖孔压住时自己往下调
+                        SettingRow(Lang.s(R.string.status_top_gap), Lang.s(R.string.status_top_gap_desc), dark,
+                            trailing = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        Modifier.size(30.dp).clip(CircleShape)
+                                            .background(glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap > 0) 0.16f else 0.05f))
+                                            .clickable(enabled = DuoState.statusTopGap > 0) {
+                                                DuoState.statusTopGap = (DuoState.statusTopGap - 8).coerceAtLeast(0)
+                                                DuoState.save()
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Remove, null,
+                                            tint = glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap > 0) 1f else 0.35f),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    Box(Modifier.widthIn(min = 52.dp), contentAlignment = Alignment.Center) {
+                                        Text(
+                                            Lang.s(R.string.status_top_gap_val, DuoState.statusTopGap),
+                                            fontSize = 13.sp, color = glassTextColor(dark)
+                                        )
+                                    }
+                                    Box(
+                                        Modifier.size(30.dp).clip(CircleShape)
+                                            .background(glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap < 400) 0.16f else 0.05f))
+                                            .clickable(enabled = DuoState.statusTopGap < 400) {
+                                                DuoState.statusTopGap = (DuoState.statusTopGap + 8).coerceAtMost(400)
+                                                DuoState.save()
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            Icons.Filled.Add, null,
+                                            tint = glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap < 400) 1f else 0.35f),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            })
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),
                             DuoState.showStatusTime, dark, divider = false) { DuoState.showStatusTime = it; DuoState.save() }
                     }

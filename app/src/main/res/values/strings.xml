@@ -510,6 +510,9 @@
     <string name="island_action_panel">Open panel</string>
     <string name="island_action_open_app">Open music app</string>
     <string name="island_action_pause_hide">Pause &amp; hide</string>
+    <string name="status_top_gap">Top distance</string>
+    <string name="status_top_gap_desc">Extra gap above the status bar; raise it if the camera cutout overlaps</string>
+    <string name="status_top_gap_val">%1$d px</string>
     <string name="island_look_title">Appearance</string>
     <string name="island_side_pad">Card side padding</string>
     <string name="island_card_radius">Card corner radius</string>

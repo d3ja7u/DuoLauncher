@@ -196,7 +196,7 @@ fun HomePage(
     val cornerDropDp = if (DuoState.statusRight) {
         (DuoState.cornerTopRightDp * 0.16f).coerceIn(2f, 12f)
     } else 2f
-    val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(cornerDropDp)
+    val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(cornerDropDp) + DuoState.statusTopGapDp
     // 状态块真实高度（时间 / 三合一徽标可分别关闭）走 DuoState 的唯一口径，
     // 关掉其中一项后，胶囊与侧栏会跟着上移，不会留下空档。
     val statusHeight = DuoState.statusBlockHeightDp()
@@ -1220,8 +1220,9 @@ fun HomePage(
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         // 364：整机上移避开左上挖孔安全区（123px），左右加宽让开 R95 圆角
+                        // 431：贴顶改造后 drawTop 可能小于 8dp，直接 -8 会把横排裁到屏幕外，先夹到 0
                         .offset(y = (-8).dp)
-                        .padding(top = statusDrawTop.dp, start = 32.dp, end = 32.dp)
+                        .padding(top = (statusDrawTop - 8f).coerceAtLeast(0f).dp, start = 32.dp, end = 32.dp)
                 } else {
                     Modifier
                         .align(if (DuoState.statusRight) Alignment.TopEnd else Alignment.TopStart)
