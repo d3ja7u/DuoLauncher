@@ -1821,7 +1821,9 @@ private fun PlayerPanel(
                 )
                 .padding(padding)
         ) {
-            GlassCard(
+            IosFrostCard(
+                dark = dark,
+                strong = true,
                 // 消费卡片范围内的点击，避免卡片内空白区误触关闭
                 modifier = Modifier
                     .align(alignment)
@@ -1832,8 +1834,7 @@ private fun PlayerPanel(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {}
-                    ),
-                radius = 28.dp, level = 0.9f, fill = 1f, dark = dark
+                    )
             ) {
                 Column(Modifier.padding(20.dp)) {
                 // 标题行：封面 + 歌名歌手 + 频谱

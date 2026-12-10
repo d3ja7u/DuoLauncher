@@ -104,10 +104,6 @@ fun IconPickerDialog(
         }
     }
 
-    // Dialog 窗口本身透明，这里自绘不透明底板（沿用文件夹窗口的做法）
-    val shape = RoundedCornerShape(30.dp)
-    val base = if (dark) Color(0xFF141926) else Color(0xFFF5F7FC)
-
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -119,24 +115,16 @@ fun IconPickerDialog(
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } },
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                Modifier
+            // 424：统一磨砂卡（桌面长按菜单同源）；图标网格用 strong 保证可读
+            IosFrostCard(
+                dark = dark,
+                strong = true,
+                modifier = Modifier
                     .fillMaxWidth(0.95f)
                     .fillMaxHeight(0.86f)
-                    .clip(shape)
-                    .background(base.copy(alpha = 0.98f))
-                    .border(1.dp, Color.White.copy(alpha = if (dark) 0.16f else 0.85f), shape)
                     // 吃掉窗口内部的点击，避免误关
                     .pointerInput(Unit) { detectTapGestures { } }
             ) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = if (dark) 0.06f else 0.5f), Color.Transparent),
-                            endY = 160f
-                        )
-                    )
-                )
                 Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 14.dp)) {
                     // ── 标题 ──
                     Text(

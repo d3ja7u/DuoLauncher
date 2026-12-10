@@ -492,6 +492,46 @@ fun MenuRow(icon: ImageVector, label: String, danger: Boolean = false, dark: Boo
 }
 
 /**
+ * 424：统一磨砂卡——桌面长按菜单同款配方：壁纸裁切糊化做磨砂 + 半透明色调层 + 30dp 大圆角。
+ * 启动器所有弹窗 / 面板共用（长按菜单、选择弹窗、播放面板等），质感完全一致。
+ * [strong] 色调层加重，更新说明这类长文字内容用。
+ */
+@Composable
+fun IosFrostCard(
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+    wallpaper: Bitmap? = rememberWallpaperBitmap(),
+    strong: Boolean = false,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(30.dp)
+    val density = LocalDensity.current
+    var cardH by remember { mutableStateOf(0) }
+    Box(modifier.clip(shape).onSizeChanged { cardH = it.height }) {
+        if (wallpaper != null && cardH > 0) {
+            Image(
+                bitmap = wallpaper.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(with(density) { cardH.toDp() })
+                    .blur(30.dp)
+            )
+        }
+        Box(
+            Modifier.matchParentSize().background(
+                if (wallpaper != null)
+                    (if (strong) (if (dark) Color(0xBF1C1C1E) else Color(0xCCFFFFFF))
+                    else (if (dark) Color(0x8C1C1C1E) else Color(0xA6FFFFFF)))
+                else (if (dark) Color(0xE61C1C1E) else Color(0xF2FFFFFF))
+            )
+        )
+        content()
+    }
+}
+
+/**
  * iOS 上下文菜单风弹窗：窗口级背景模糊 + 低透磨砂大圆角卡，无标题、行直接铺。
  * 长按图标 / 长按桌面两个菜单共用（参考 iOS 主屏长按菜单）。
  */
@@ -514,33 +554,13 @@ fun IosMenuOverlay(
             .pointerInput(Unit) { detectTapGestures { onDismiss() } },
         contentAlignment = Alignment.Center
     ) {
-        val shape = RoundedCornerShape(30.dp)
-        val density = LocalDensity.current
-        var cardH by remember { mutableStateOf(0) }
-        Box(Modifier.fillMaxWidth(0.62f).wrapContentHeight().clip(shape)) {
-            // 卡片内铺一层按卡片尺寸裁切糊化的壁纸当磨砂底，模糊被严格限制在圆角里
-            if (wallpaper != null && cardH > 0) {
-                Image(
-                    bitmap = wallpaper.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(with(density) { cardH.toDp() })
-                        .blur(30.dp)
-                )
-            }
-            Box(
-                Modifier.matchParentSize().background(
-                    if (wallpaper != null) (if (dark) Color(0x8C1C1C1E) else Color(0xA6FFFFFF))
-                    else (if (dark) Color(0xE61C1C1E) else Color(0xF2FFFFFF))
-                )
-            )
+        // 424：与各弹窗同一张磨砂卡，物理同源
+        IosFrostCard(dark = dark, wallpaper = wallpaper,
+            modifier = Modifier.fillMaxWidth(0.62f).wrapContentHeight()) {
             Column(
                 Modifier
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .padding(vertical = 12.dp)
-                    .onSizeChanged { cardH = it.height },
+                    .padding(vertical = 12.dp),
                 content = content
             )
         }
@@ -603,17 +623,17 @@ fun DuoDialog(
     opaque: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        // 长文本弹窗（如更新说明）需要更实的底板，否则背后的设置项文字会透上来干扰阅读。
-        // 默认关闭，其它弹窗保持原来的通透玻璃效果。
-        val shape = RoundedCornerShape(28.dp)
-        val cardModifier = Modifier.fillMaxWidth().wrapContentHeight().let {
-            if (opaque) it.background(if (dark) Color(0xEE1B2030) else Color(0xF5FFFFFF), shape)
-            else it
-        }
-        GlassCard(modifier = cardModifier, radius = 28.dp, level = level, dark = dark) {
-            Column(Modifier.padding(20.dp)) {
-                Text(title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = glassTextColor(dark))
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        // 424：与桌面长按菜单同款磨砂卡；opaque→加重色调层保证长文字可读
+        IosFrostCard(dark = dark, strong = opaque,
+            modifier = Modifier.fillMaxWidth(0.86f).wrapContentHeight()) {
+            Column(Modifier.padding(horizontal = 22.dp, vertical = 16.dp)) {
+                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium,
+                    color = if (dark) Color.White else Color.Black,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(12.dp))
                 content()
             }

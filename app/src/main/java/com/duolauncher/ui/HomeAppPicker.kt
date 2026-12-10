@@ -1,6 +1,8 @@
 package com.duolauncher.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -51,18 +54,20 @@ fun HomeAppPickerDialog(
         }
         .sortedBy { it.label.lowercase() }
 
-    Dialog(onDismissRequest = onDismiss) {
-        GlassCard(
-            modifier = Modifier.fillMaxWidth().height(480.dp),
-            radius = 28.dp,
-            level = 0.9f,
-            dark = dark
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        IosFrostCard(
+            dark = dark,
+            modifier = Modifier.fillMaxWidth(0.86f).height(480.dp)
         ) {
             Column(Modifier.fillMaxSize().padding(18.dp)) {
                 Text(
                     Lang.s(R.string.add_app_to_home),
-                    fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
-                    color = glassTextColor(dark)
+                    fontSize = 17.sp, fontWeight = FontWeight.Medium,
+                    color = if (dark) Color.White else Color.Black,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(12.dp))
                 // 搜索框
