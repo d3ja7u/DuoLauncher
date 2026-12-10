@@ -1143,43 +1143,45 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         }
         if (group == "g_status") {
             item {
-                // 379：状态栏设置拆「应用内 / 桌面」两组；本组为应用内（模块接管）
-                SectionTitle(Lang.s(R.string.sec_mod_bar), dark)
+                // 379：状态栏设置拆「应用内 / 桌面」两组；427：应用内组重组——
+                // 模块环境独立分区；锁屏/快捷通知/控制中心三个界面各自独立分区，文案「接管」改「状态栏」
+                // 369：duostatus 模块引导——隐藏系统次要图标并接管 iOS/三合一显示（LSPosed scope=SystemUI）
+                val moduleInstalled = remember { mutableStateOf(false) }
+                // 373：探测已装模块是否旧版（Provider 无 hide_icons 列即早于 373，需更新才能用新开关）
+                val moduleOutdated = remember { mutableStateOf(false) }
+                val modCtx = LocalContext.current
+                // 370：每次 resume 重新探测，修复安装流程完成返回后本行不刷新
+                val modLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+                DisposableEffect(modLifecycle) {
+                    val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                            moduleInstalled.value = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
+                            moduleOutdated.value = com.duolauncher.util.DuoStatusModule.isOutdated(modCtx)
+                        }
+                    }
+                    modLifecycle.addObserver(obs)
+                    onDispose { modLifecycle.removeObserver(obs) }
+                }
+                // 405：模块环境状态头（Root/LSPosed 依赖明示）+ 组合时一次性探测
+                val moduleRootOk = remember { mutableStateOf<Boolean?>(null) }
+                val envHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+                DisposableEffect(Unit) {
+                    Thread {
+                        val r = com.duolauncher.util.DuoStatusModule.rootAvailable()
+                        val inst = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
+                        val out = com.duolauncher.util.DuoStatusModule.isOutdated(modCtx)
+                        envHandler.post {
+                            moduleRootOk.value = r
+                            moduleInstalled.value = inst
+                            moduleOutdated.value = out
+                        }
+                    }.start()
+                    onDispose { }
+                }
+                // 427：模块环境独立分区——环境状态 / 安装·更新 / 重启 SystemUI
+                SectionTitle(Lang.s(R.string.sec_mod_env), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
-                        // 369：duostatus 模块引导——隐藏系统次要图标并接管 iOS/三合一显示（LSPosed scope=SystemUI）
-                        val moduleInstalled = remember { mutableStateOf(false) }
-                        // 373：探测已装模块是否旧版（Provider 无 hide_icons 列即早于 373，需更新才能用新开关）
-                        val moduleOutdated = remember { mutableStateOf(false) }
-                        val modCtx = LocalContext.current
-                        // 370：每次 resume 重新探测，修复安装流程完成返回后本行不刷新
-                        val modLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
-                        DisposableEffect(modLifecycle) {
-                            val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                                if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                                    moduleInstalled.value = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
-                                    moduleOutdated.value = com.duolauncher.util.DuoStatusModule.isOutdated(modCtx)
-                                }
-                            }
-                            modLifecycle.addObserver(obs)
-                            onDispose { modLifecycle.removeObserver(obs) }
-                        }
-                        // 405：模块环境状态头（Root/LSPosed 依赖明示）+ 组合时一次性探测
-                        val moduleRootOk = remember { mutableStateOf<Boolean?>(null) }
-                        val envHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-                        DisposableEffect(Unit) {
-                            Thread {
-                                val r = com.duolauncher.util.DuoStatusModule.rootAvailable()
-                                val inst = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
-                                val out = com.duolauncher.util.DuoStatusModule.isOutdated(modCtx)
-                                envHandler.post {
-                                    moduleRootOk.value = r
-                                    moduleInstalled.value = inst
-                                    moduleOutdated.value = out
-                                }
-                            }.start()
-                            onDispose { }
-                        }
                         SettingRow(Lang.s(R.string.duo_module_env),
                             when {
                                 !moduleInstalled.value -> Lang.s(R.string.mod_env_not_installed)
@@ -1189,6 +1191,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             }, dark)
                         SettingRow(Lang.s(R.string.duo_module),
                             Lang.s(if (moduleInstalled.value) R.string.duo_module_on else R.string.duo_module_off), dark,
+                            divider = moduleInstalled.value,
                             trailing = {
                                 Text(
                                     Lang.s(when {
@@ -1215,6 +1218,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         // 372：模块已安装时给出手动重启 SystemUI 的入口（root 路径，失败给兜底提示）
                         if (moduleInstalled.value) {
                             SettingRow(Lang.s(R.string.sysui_restart), Lang.s(R.string.sysui_restart_desc), dark,
+                                divider = false,
                                 trailing = {
                                     Text(
                                         Lang.s(R.string.sysui_restart_action),
@@ -1235,8 +1239,14 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     )
                                 })
                         }
-                        // 373：模块独立开关——应用内状态栏（接管）与隐藏系统图标（保留通知图标区）
-                        if (moduleInstalled.value) {
+                    }
+                }
+                // 427：模块已安装——应用内状态栏 + 三个界面各自独立分区
+                if (moduleInstalled.value) {
+                    SectionTitle(Lang.s(R.string.sec_mod_bar), dark)
+                    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            // 373：模块独立开关——应用内状态栏与隐藏系统图标（保留通知图标区）
                             SettingToggle(Lang.s(R.string.mod_app_bar), Lang.s(R.string.mod_app_bar_desc),
                                 DuoState.moduleAppBar, dark) {
                                 DuoState.moduleAppBar = it; DuoState.save()
@@ -1253,25 +1263,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 DuoState.notifMono = it; DuoState.save()
                                 Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
                             }
-                            // 409/410：锁屏界面接管（独立开关）
-                            SettingToggle(Lang.s(R.string.mod_cover_lock), Lang.s(R.string.mod_cover_lock_desc),
-                                DuoState.moduleCoverLock, dark) {
-                                DuoState.moduleCoverLock = it; DuoState.save()
-                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
-                            }
-                            // 410：下拉快捷通知接管（独立开关）
-                            SettingToggle(Lang.s(R.string.mod_cover_shade), Lang.s(R.string.mod_cover_shade_desc),
-                                DuoState.moduleCoverShade, dark) {
-                                DuoState.moduleCoverShade = it; DuoState.save()
-                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
-                            }
-                            // 411：控制中心接管（独立开关）
-                            SettingToggle(Lang.s(R.string.mod_cover_cc), Lang.s(R.string.mod_cover_cc_desc),
-                                DuoState.moduleCoverCC, dark) {
-                                DuoState.moduleCoverCC = it; DuoState.save()
-                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
-                            }
-                            // 376：模块接管栏风格独立可选（Duo / iOS），与桌面自绘栏解耦
+                            // 376：模块栏风格独立可选（Duo / iOS），与桌面自绘栏解耦
                             SettingRow(Lang.s(R.string.mod_bar_style), Lang.s(R.string.mod_bar_style_desc), dark,
                                 trailing = {
                                     Row {
@@ -1296,8 +1288,41 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 })
                             // 382：防烧屏微移开关（模块侧内容每分钟亚像素循环位移）
                             SettingToggle(Lang.s(R.string.mod_antiburn), Lang.s(R.string.mod_antiburn_desc),
-                                DuoState.moduleAntiBurn, dark) {
+                                DuoState.moduleAntiBurn, dark, divider = false) {
                                 DuoState.moduleAntiBurn = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                            }
+                        }
+                    }
+                    // 427：锁屏界面独立分区
+                    SectionTitle(Lang.s(R.string.sec_lock_bar), dark)
+                    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            SettingToggle(Lang.s(R.string.mod_cover_lock), Lang.s(R.string.mod_cover_lock_desc),
+                                DuoState.moduleCoverLock, dark, divider = false) {
+                                DuoState.moduleCoverLock = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                            }
+                        }
+                    }
+                    // 427：下拉快捷通知界面独立分区
+                    SectionTitle(Lang.s(R.string.sec_shade_bar), dark)
+                    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            SettingToggle(Lang.s(R.string.mod_cover_shade), Lang.s(R.string.mod_cover_shade_desc),
+                                DuoState.moduleCoverShade, dark, divider = false) {
+                                DuoState.moduleCoverShade = it; DuoState.save()
+                                Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                            }
+                        }
+                    }
+                    // 427：控制中心界面独立分区
+                    SectionTitle(Lang.s(R.string.sec_cc_bar), dark)
+                    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            SettingToggle(Lang.s(R.string.mod_cover_cc), Lang.s(R.string.mod_cover_cc_desc),
+                                DuoState.moduleCoverCC, dark, divider = false) {
+                                DuoState.moduleCoverCC = it; DuoState.save()
                                 Thread { com.duolauncher.util.DuoStatusModule.apply(modCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
                             }
                         }
