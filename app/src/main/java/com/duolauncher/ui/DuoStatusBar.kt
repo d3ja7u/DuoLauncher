@@ -1179,7 +1179,8 @@ private fun IosStatusRow(
                 var x = 0f
                 if (hasMark) {
                     val mh = 16f * u
-                    translate(0f, (size.height - mh) / 2f) {
+                    // 426：光学下移 0.6dp——Logo 字形在 16dp 框内视觉偏上
+                    translate(0f, (size.height - mh) / 2f + 0.6f * u) {
                         if (customMarkBmp != null) {
                             drawImage(customMarkBmp, dstSize = androidx.compose.ui.unit.IntSize(mh.toInt(), mh.toInt()))
                         } else if (markPainter != null) {
@@ -1224,12 +1225,15 @@ private fun IosStatusRow(
                     if (showWifi) x += gap * u
                 } else {
                     val lv = status.level
+                    // 426：底对齐画布下沿 → 垂直居中的 15dp 区内底对齐，与 Logo/电池同中心（原底对齐让信号格相对偏下）
+                    val clH = 15f * u
+                    val clTop = (size.height - clH) / 2f
                     for (i in 0..3) {
                         val bh = heights[i] * u
                         val bx = x + i * (barW * u + barGap * u)
                         drawRoundRect(
                             color = if (i < lv) inkColor else inkColor.copy(alpha = 0.35f),
-                            topLeft = Offset(bx, size.height - bh),
+                            topLeft = Offset(bx, clTop + (clH - bh)),
                             size = Size(barW * u, bh),
                             cornerRadius = CornerRadius(1.2f * u)
                         )
@@ -1254,9 +1258,8 @@ private fun IosStatusRow(
                 }
                 // ── 横电池：百分比嵌在胶囊里（参考图样式），填充色跟随电量/充电状态 ──
                 val px = x
-                // 369：胶囊改为底对齐（留 0.5dp 边距）——信号条/WiFi 都是底对齐图形，
-                // 原先垂直居中会让电池光学上偏高约 2dp。
-                val py = size.height - (pillH + 0.5f) * u
+                // 369 底对齐 → 426：信号条/WiFi 已改垂直居中族，胶囊随之居中，整簇同中心
+                val py = (size.height - pillH * u) / 2f
                 drawRoundRect(
                     color = inkColor.copy(alpha = 0.35f),
                     topLeft = Offset(px, py),
