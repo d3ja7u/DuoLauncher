@@ -1400,47 +1400,83 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 }
                             })
                         // 431：状态栏额外顶部距离（px）——竖排栏默认贴顶，挖孔压住时自己往下调
+                        // 432 补：步长 8px 没法微调，改成点开弹窗：滑条连续选 + ±1px 精确调
+                        var showTopGapDialog by remember { mutableStateOf(false) }
                         SettingRow(Lang.s(R.string.status_top_gap), Lang.s(R.string.status_top_gap_desc), dark,
                             trailing = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        Modifier.size(30.dp).clip(CircleShape)
-                                            .background(glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap > 0) 0.16f else 0.05f))
-                                            .clickable(enabled = DuoState.statusTopGap > 0) {
-                                                DuoState.statusTopGap = (DuoState.statusTopGap - 8).coerceAtLeast(0)
-                                                DuoState.save()
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.Remove, null,
-                                            tint = glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap > 0) 1f else 0.35f),
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                                Text(
+                                    Lang.s(R.string.status_top_gap_val, DuoState.statusTopGap),
+                                    fontSize = 13.sp, color = glassSubTextColor(dark)
+                                )
+                            },
+                            onClick = { showTopGapDialog = true })
+                        if (showTopGapDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showTopGapDialog = false },
+                                confirmButton = {
+                                    TextButton(onClick = { showTopGapDialog = false }) {
+                                        Text(Lang.s(R.string.done), color = glassBlue)
                                     }
-                                    Box(Modifier.widthIn(min = 52.dp), contentAlignment = Alignment.Center) {
+                                },
+                                title = { Text(Lang.s(R.string.status_top_gap), color = glassTextColor(dark)) },
+                                text = {
+                                    Column {
+                                        Text(
+                                            Lang.s(R.string.status_top_gap_desc),
+                                            fontSize = 12.sp, color = glassSubTextColor(dark)
+                                        )
+                                        Spacer(Modifier.height(14.dp))
                                         Text(
                                             Lang.s(R.string.status_top_gap_val, DuoState.statusTopGap),
-                                            fontSize = 13.sp, color = glassTextColor(dark)
+                                            fontSize = 15.sp, color = glassTextColor(dark),
+                                            modifier = Modifier.align(Alignment.CenterHorizontally)
                                         )
-                                    }
-                                    Box(
-                                        Modifier.size(30.dp).clip(CircleShape)
-                                            .background(glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap < 400) 0.16f else 0.05f))
-                                            .clickable(enabled = DuoState.statusTopGap < 400) {
-                                                DuoState.statusTopGap = (DuoState.statusTopGap + 8).coerceAtMost(400)
-                                                DuoState.save()
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            Icons.Filled.Add, null,
-                                            tint = glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap < 400) 1f else 0.35f),
-                                            modifier = Modifier.size(16.dp)
-                                        )
+                                        Spacer(Modifier.height(6.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Box(
+                                                Modifier.size(30.dp).clip(CircleShape)
+                                                    .background(glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap > 0) 0.16f else 0.05f))
+                                                    .clickable(enabled = DuoState.statusTopGap > 0) {
+                                                        DuoState.statusTopGap = (DuoState.statusTopGap - 1).coerceAtLeast(0)
+                                                        DuoState.save()
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Filled.Remove, null,
+                                                    tint = glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap > 0) 1f else 0.35f),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                            Slider(
+                                                value = DuoState.statusTopGap.toFloat(),
+                                                onValueChange = {
+                                                    DuoState.statusTopGap = Math.round(it).coerceIn(0, 400)
+                                                    DuoState.save()
+                                                },
+                                                valueRange = 0f..400f,
+                                                modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
+                                            )
+                                            Box(
+                                                Modifier.size(30.dp).clip(CircleShape)
+                                                    .background(glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap < 400) 0.16f else 0.05f))
+                                                    .clickable(enabled = DuoState.statusTopGap < 400) {
+                                                        DuoState.statusTopGap = (DuoState.statusTopGap + 1).coerceAtMost(400)
+                                                        DuoState.save()
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Filled.Add, null,
+                                                    tint = glassTextColor(dark).copy(alpha = if (DuoState.statusTopGap < 400) 1f else 0.35f),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
-                            })
+                            )
+                        }
                         SettingToggle(Lang.s(R.string.status_show_time), Lang.s(R.string.status_show_time_desc),
                             DuoState.showStatusTime, dark, divider = false) { DuoState.showStatusTime = it; DuoState.save() }
                     }

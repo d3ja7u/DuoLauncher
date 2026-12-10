@@ -694,6 +694,7 @@ object DuoState {
             statusRight = o.optBoolean("statusRight", true)
             status24h = o.optBoolean("status24h", true)
             statusTop = o.optInt("statusTop", 26)
+            statusTopGap = o.optInt("stTopGap", 0)
             statusTopVer = o.optInt("statusTopVer", 0)
             statusScale = o.optDouble("statusScale", 1.0).toFloat()
             showBatteryNumber = o.optBoolean("battNum", true)
@@ -1036,7 +1037,7 @@ object DuoState {
         "isleGtHide",
         // "isleGtDbl" 是老的「双击暂停」开关，双击手势已下线，留着是为了让「重置所有设置」能清干净
         "isleGtDbl",
-        "duoStatus", "statusRight", "status24h", "statusTop", "statusScale", "net4g",
+        "duoStatus", "statusRight", "status24h", "statusTop", "stTopGap", "statusScale", "net4g",
         "battNum", "stTime", "stBadge", "sbStyle", "stOvl", "stRepl", "stReplMod", "sysPriv",
         // 已移除的「顶部未读图标 / 数字」历史键：老存档里可能还有，重置设置时一并清掉
         "stNotifIcons", "stNotifNums",
@@ -1383,13 +1384,10 @@ object DuoState {
      * 表现出来就是「最上面白白空着一排，图标和小组件都放不进去」。
      */
     fun gridTopGapDp(landscape: Boolean, systemTopDp: Float = this.systemTopDp): Float {
-        // 431：左 / 右一律 statusTop，去掉左侧 64dp 强制下限——竖排栏默认贴顶，
-        // 挖孔避让交给用户可调的 statusTopGap（额外顶部距离，默认 0）。
-        val statusTopPad = statusTop
+        // 432 补：statusTop（旧滑条遗留值）不再参与定位；竖排栏顶 = 2dp 圆角让位 + statusTopGap，
+        // 与 HomePage.kt 的 statusDrawTop 同口径，改动必须两边同步。
         val statusH = statusBlockHeightDp()
-        // 与 HomePage.kt 的 statusDrawTop 保持同一口径（时间 + 三合一的绘制起点）。
-        // 改动必须两边同步，否则网格避让跟实际绘制位置对不上。
-        val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(2f) + statusTopGapDp
+        val statusDrawTop = 2f + statusTopGapDp
         // 状态块画在侧栏通道里，且与侧栏同侧
         val statusInLane = showSidebar && !sidebarBottom && (sidebarLeft != statusRight)
         // 顶部只避开真实的状态栏 / 挖孔：拿得到系统 inset 就用它，拿不到（隐藏状态栏、

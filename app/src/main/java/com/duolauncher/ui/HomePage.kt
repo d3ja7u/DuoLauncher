@@ -181,9 +181,9 @@ fun HomePage(
     var pendingDownOffset by remember { mutableStateOf(Offset.Zero) }
     var pendingTravelPx by remember { mutableStateOf(0f) }
     var pageOrigin by remember { mutableStateOf(Offset.Zero) }      // 本页在根坐标系的原点
-    val statusTopPad = if (DuoState.statusRight) DuoState.statusTop
-    else maxOf(DuoState.statusTop, 64)
-    // 时间 + 电量三合一再往上提：只挪绘制位置，网格 topGap 仍用 statusTopPad，不动图标行距。
+    // 432 补：statusTop 是旧微调滑条的遗留值，不再参与定位（旧存档里的 64 会把栏继续顶下去不贴顶）；
+    // 竖排栏顶 = 圆角让位 + 用户「顶部距离」（statusTopGap，默认 0 即贴顶）。
+    // 时间 + 电量三合一再往上提：只挪绘制位置，网格 topGap 走 gridTopGapDp 同口径，不动图标行距。
     // 侧栏「靠下居中」的基准也用这个真实下沿（见下方 sbRegionTop），两者始终对齐。
     //
     // 但右上角是圆角时（TT2 Elite 约 46dp，TT2 的角小得多）不能贴到 2dp：
@@ -196,7 +196,7 @@ fun HomePage(
     val cornerDropDp = if (DuoState.statusRight) {
         (DuoState.cornerTopRightDp * 0.16f).coerceIn(2f, 12f)
     } else 2f
-    val statusDrawTop = (statusTopPad - 26f).coerceAtLeast(cornerDropDp) + DuoState.statusTopGapDp
+    val statusDrawTop = cornerDropDp + DuoState.statusTopGapDp
     // 状态块真实高度（时间 / 三合一徽标可分别关闭）走 DuoState 的唯一口径，
     // 关掉其中一项后，胶囊与侧栏会跟着上移，不会留下空档。
     val statusHeight = DuoState.statusBlockHeightDp()
