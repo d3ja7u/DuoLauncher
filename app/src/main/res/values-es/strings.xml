@@ -169,8 +169,6 @@
     <string name="status_pos_left">Arriba a la izquierda (baja cuando la barra lateral también está a la izquierda)</string>
     <string name="status_24h">Reloj de 24 horas</string>
     <string name="status_24h_desc">Desactivado se usa un reloj de 12 horas</string>
-    <string name="status_top_padding">Desplazamiento superior</string>
-    <string name="status_scale">Tamaño de la barra de estado</string>
     <string name="live_status">Estado en vivo</string>
     <string name="status_no_network">Sin red</string>
     <string name="sec_gesture">Gestos</string>

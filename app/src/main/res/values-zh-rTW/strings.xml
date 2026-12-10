@@ -171,8 +171,6 @@
     <string name="status_pos_left">左上（側欄同側時自動下移避讓）</string>
     <string name="status_24h">24 小時制</string>
     <string name="status_24h_desc">關閉後按 12 小時制顯示</string>
-    <string name="status_top_padding">距頂部高度</string>
-    <string name="status_scale">狀態列大小</string>
     <string name="live_status">實時狀態</string>
     <string name="status_no_network">無網路</string>
     <string name="sec_gesture">手勢</string>

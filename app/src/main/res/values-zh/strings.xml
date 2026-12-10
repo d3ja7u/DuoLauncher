@@ -172,8 +172,6 @@
     <string name="status_pos_left">左上（侧栏同侧时自动下移避让）</string>
     <string name="status_24h">24 小时制</string>
     <string name="status_24h_desc">关闭后按 12 小时制显示</string>
-    <string name="status_top_padding">距顶部高度</string>
-    <string name="status_scale">状态栏大小</string>
     <string name="live_status">实时状态</string>
     <string name="status_no_network">无网络</string>
     <string name="sec_gesture">手势</string>
@@ -575,7 +573,6 @@
     <string name="status_mark_desc">在蜂窝信号左侧显示一个 Logo，桌面与应用内状态栏同时生效（应用内需模块），内置多款图标，支持自定义图片</string>
     <string name="desk_sec_layout">布局与样式</string>
     <string name="desk_sec_content">内容与Logo</string>
-    <string name="desk_sec_tweak">微调</string>
     <string name="desk_sec_diag">权限与状态</string>
     <string name="duo_module_env">环境状态</string>
     <string name="mod_env_not_installed">未安装 · 需要 Root + LSPosed（KernelSU）</string>

@@ -1485,15 +1485,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         ) { DuoState.showBatteryNumber = it; DuoState.save() }
                     }
                 }
-                SectionTitle(Lang.s(R.string.desk_sec_tweak), dark)
-                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
-                    Column(Modifier.padding(vertical = 6.dp)) {
-                        SettingSliderRow(Lang.s(R.string.status_top_padding), "${DuoState.statusTop} dp", DuoState.statusTop.toFloat(),
-                            8f..140f, dark) { DuoState.statusTop = it.toInt(); DuoState.save() }
-                        SettingSliderRow(Lang.s(R.string.status_scale), "${"%.1f".format(DuoState.statusScale)}×", DuoState.statusScale,
-                            0.7f..1.6f, dark) { DuoState.statusScale = it; DuoState.save() }
-                    }
-                }
                 SectionTitle(Lang.s(R.string.desk_sec_diag), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {

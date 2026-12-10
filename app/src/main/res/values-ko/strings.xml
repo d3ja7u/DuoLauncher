@@ -169,8 +169,6 @@
     <string name="status_pos_left">왼쪽 위 (사이드바도 왼쪽이면 아래로 이동)</string>
     <string name="status_24h">24시간제</string>
     <string name="status_24h_desc">끄면 12시간제로 표시합니다</string>
-    <string name="status_top_padding">상단 오프셋</string>
-    <string name="status_scale">상태 표시줄 크기</string>
     <string name="live_status">실시간 상태</string>
     <string name="status_no_network">네트워크 없음</string>
     <string name="sec_gesture">제스처</string>

@@ -172,8 +172,6 @@
     <string name="status_pos_left">Top left (shifts down when the sidebar is also on the left)</string>
     <string name="status_24h">24-hour clock</string>
     <string name="status_24h_desc">Off uses a 12-hour clock</string>
-    <string name="status_top_padding">Top offset</string>
-    <string name="status_scale">Status bar size</string>
     <string name="live_status">Live status</string>
     <string name="status_no_network">No network</string>
     <string name="sec_gesture">Gestures</string>
@@ -575,7 +573,6 @@
     <string name="status_mark_desc">Show a logo left of the cellular signal on both desktop and in-app bars (in-app requires module); built-in icons or custom image</string>
     <string name="desk_sec_layout">Layout &amp; Style</string>
     <string name="desk_sec_content">Content &amp; Logo</string>
-    <string name="desk_sec_tweak">Fine-tuning</string>
     <string name="desk_sec_diag">Permissions &amp; Status</string>
     <string name="duo_module_env">Environment</string>
     <string name="mod_env_not_installed">Not installed · Requires Root + LSPosed (KernelSU)</string>

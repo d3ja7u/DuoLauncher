@@ -171,8 +171,6 @@
     <string name="status_pos_left">左上（サイドバーが左の場合は自動で下げる）</string>
     <string name="status_24h">24 時間表示</string>
     <string name="status_24h_desc">オフの場合は 12 時間表示</string>
-    <string name="status_top_padding">上端からの距離</string>
-    <string name="status_scale">ステータスバーのサイズ</string>
     <string name="live_status">現在の状態</string>
     <string name="status_no_network">ネットワークなし</string>
     <string name="sec_gesture">ジェスチャー</string>

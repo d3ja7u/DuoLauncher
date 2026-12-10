@@ -169,8 +169,6 @@
     <string name="status_pos_left">Kiri atas (geser ke bawah bila sidebar juga di kiri)</string>
     <string name="status_24h">Jam 24 jam</string>
     <string name="status_24h_desc">Nonaktif memakai jam 12 jam</string>
-    <string name="status_top_padding">Jarak dari atas</string>
-    <string name="status_scale">Ukuran bilah status</string>
     <string name="live_status">Status langsung</string>
     <string name="status_no_network">Tidak ada jaringan</string>
     <string name="sec_gesture">Gestur</string>
