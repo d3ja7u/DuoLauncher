@@ -1419,19 +1419,9 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 )
                             })
                         if (showMarkPicker) {
-                            Dialog(onDismissRequest = { showMarkPicker = false }) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(if (dark) Color(0xFF1B1D22) else Color.White)
-                                        .padding(12.dp)
-                                ) {
-                                    Column {
-                                        Text(Lang.s(R.string.status_mark), fontSize = 16.sp,
-                                            color = if (dark) Color.White else Color.Black)
-                                        Spacer(Modifier.height(10.dp))
-                                        LazyVerticalGrid(
+                            DuoDialog(Lang.s(R.string.status_mark), dark, level = 0.9f, opaque = true,
+                                onDismiss = { showMarkPicker = false }) {
+                                LazyVerticalGrid(
                                             columns = GridCells.Fixed(4),
                                             modifier = Modifier.fillMaxWidth().height(400.dp),
                                             contentPadding = PaddingValues(4.dp)
@@ -1453,8 +1443,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                                     pickMarkImg.launch("image/*")
                                                 }
                                             }
-                                        }
-                                    }
                                 }
                             }
                         }
@@ -2037,13 +2025,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     }
 
     if (showWpInterval) {
-        Dialog(onDismissRequest = { showWpInterval = false }) {
-            SettingsCard(Modifier.fillMaxWidth(), radius = 26.dp, level = 0.9f, dark = dark) {
-                Column(Modifier.padding(18.dp)) {
-                    Text(Lang.s(R.string.wp_interval), fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold, color = glassTextColor(dark))
-                    Spacer(Modifier.height(12.dp))
-                    listOf(15, 30, 60, 180, 360, 1440).forEach { min ->
+        DuoDialog(Lang.s(R.string.wp_interval), dark, level = 0.9f, opaque = true, onDismiss = { showWpInterval = false }) {
+            listOf(15, 30, 60, 180, 360, 1440).forEach { min ->
                         val on = DuoState.wallpaperIntervalMin == min
                         Row(
                             Modifier.fillMaxWidth()
@@ -2061,19 +2044,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 color = glassTextColor(dark), modifier = Modifier.weight(1f))
                             if (on) Icon(Icons.Filled.Check, null, tint = glassBlue, modifier = Modifier.size(20.dp))
                         }
-                    }
-                }
             }
         }
     }
 
     if (pickIconPack) {
-        Dialog(onDismissRequest = { pickIconPack = false }) {
-            SettingsCard(Modifier.fillMaxWidth().heightIn(max = 540.dp), radius = 26.dp, level = 0.9f, dark = dark) {
-                Column(Modifier.padding(18.dp)) {
-                    Text(Lang.s(R.string.choose_icon_pack), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = glassTextColor(dark))
-                    Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+        DuoDialog(Lang.s(R.string.choose_icon_pack), dark, level = 0.9f, opaque = true, onDismiss = { pickIconPack = false }) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                                 .background(if (DuoState.iconPack.isBlank()) glassBlue.copy(alpha = 0.18f) else glassTextColor(dark).copy(alpha = 0.08f))
@@ -2109,8 +2086,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             }
                             Spacer(Modifier.height(6.dp))
                         }
-                    }
-                }
             }
         }
     }
@@ -2646,12 +2621,8 @@ private fun AppPickerDialog(
     val apps = DuoState.visibleApps().filter {
         query.isBlank() || it.label.contains(query, true) || it.packageName.contains(query, true)
     }
-    Dialog(onDismissRequest = onDismiss) {
-        SettingsCard(Modifier.fillMaxWidth().heightIn(max = 520.dp), radius = 26.dp, level = 0.9f, dark = dark) {
-            Column(Modifier.padding(18.dp)) {
-                Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = glassTextColor(dark))
-                Spacer(Modifier.height(12.dp))
-                SettingsCard(Modifier.fillMaxWidth().height(40.dp), radius = 12.dp, level = 0.8f, dark = dark) {
+    DuoDialog(title, dark, level = 0.9f, opaque = true, onDismiss = onDismiss) {
+        SettingsCard(Modifier.fillMaxWidth().height(40.dp), radius = 12.dp, level = 0.8f, dark = dark) {
                     Box(Modifier.fillMaxSize().padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) Text(Lang.s(R.string.search_apps), fontSize = 13.sp, color = glassSubTextColor(dark))
                         BasicTextField(
@@ -2683,9 +2654,7 @@ private fun AppPickerDialog(
                         }
                     }
                 }
-            }
         }
-    }
 }
 
 /** 待改名 / 待新建的输入框目标：id 为空表示新建 */
