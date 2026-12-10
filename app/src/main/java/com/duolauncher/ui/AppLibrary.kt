@@ -60,6 +60,7 @@ import com.duolauncher.util.Lang
 import com.duolauncher.data.AppInfo
 import com.duolauncher.data.AppRepository
 import com.duolauncher.data.CATEGORY_OTHER
+import com.duolauncher.data.CATEGORY_RECENT
 import com.duolauncher.data.DuoState
 import com.duolauncher.data.categoryName
 import kotlinx.coroutines.delay
@@ -121,7 +122,7 @@ fun LibraryPage(nav: Nav, dark: Boolean, wallpaper: Bitmap?, isActive: Boolean =
     // 分类被删掉后，原本挂在它下面的应用不能凭空消失，统一收进「其他」卡。
     val groups: List<Pair<String, List<AppInfo>>> =
         remember(all, DuoState.smartCategory, DuoState.categoryList(), DuoState.categoryOverride.toMap()) {
-            if (DuoState.smartCategory) {
+            val base: List<Pair<String, List<AppInfo>>> = if (DuoState.smartCategory) {
                 val cats = DuoState.categoryList()
                 val known = cats.map { it.first }.toHashSet()
                 val grouped = all.groupBy { DuoState.categoryOf(it) }
@@ -135,7 +136,22 @@ fun LibraryPage(nav: Nav, dark: Boolean, wallpaper: Bitmap?, isActive: Boolean =
             } else {
                 listOf("all" to all)
             }
+            // 「最近安装」：主用户按安装时间倒序取最近 16 个，置顶（最左）。
+            // 装/卸应用走包广播整表替换 → all 变 → 这里自动重算，无需额外监听。
+            val recent = all.asSequence()
+                .filter { it.userId == 0 && it.firstInstall > 0L }
+                .sortedByDescending { it.firstInstall }
+                .take(16)
+                .toList()
+            if (recent.isNotEmpty()) listOf(CATEGORY_RECENT to recent) + base else base
         }
+
+    // 卡片 / 窗口标题：all=全部应用，recent=最近安装，其余走分类名
+    fun catTitle(cat: String): String = when (cat) {
+        "all" -> Lang.s(R.string.all_apps)
+        CATEGORY_RECENT -> Lang.s(R.string.recently_installed)
+        else -> categoryName(cat)
+    }
 
     // ── 字母列表（iOS 样式）：列表视图专用，从第一个字母开始铺满整屏 ──
     val sections = remember(all) { buildLetterSections(all) }
@@ -387,7 +403,7 @@ fun LibraryPage(nav: Nav, dark: Boolean, wallpaper: Bitmap?, isActive: Boolean =
                                 row.forEach { (cat, list) ->
                                     CategoryTile(
                                         modifier = Modifier.weight(1f),
-                                        title = if (cat == "all") Lang.s(R.string.all_apps) else categoryName(cat),
+                                        title = catTitle(cat),
                                         list = list,
                                         dark = dark,
                                         onLaunch = { app -> AppRepository.launch(ctx, app.id) },
@@ -447,7 +463,7 @@ fun LibraryPage(nav: Nav, dark: Boolean, wallpaper: Bitmap?, isActive: Boolean =
     // ── 分类「窗口」：点卡片展开 ──
     openCat?.let { (cat, list) ->
         FolderIosWindow(
-            name = if (cat == "all") Lang.s(R.string.all_apps) else categoryName(cat),
+            name = catTitle(cat),
             apps = list,
             dark = dark,
             onDismiss = { openCat = null },

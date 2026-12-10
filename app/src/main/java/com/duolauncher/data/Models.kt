@@ -20,6 +20,8 @@ data class AppInfo(
     val packageName: String,
     val icon: Drawable,
     val systemCategory: Int = -1,
+    /** 首次安装时间（epoch ms），资源库「最近安装」文件夹排序用 */
+    val firstInstall: Long = 0L,
     /** 启动 Activity 的完整类名（含包名），用于图标包 appfilter 匹配 */
     val activityClass: String = "",
     /** 安装用户的序号：0 = 主用户；非 0 = 克隆 / 工作资料（UserManager.getSerialNumberForUser） */
@@ -85,6 +87,9 @@ data class CategoryDef(val id: String, val name: String) {
 
 /** 落在分类表之外的「孤儿」应用（分类被删掉后）统一归到这张卡 */
 const val CATEGORY_OTHER = "other"
+
+/** 资源库置顶的「最近安装」虚拟分类（不进分类表，仅分组展示用） */
+const val CATEGORY_RECENT = "recent"
 
 /** 分类表：id -> 名称字符串资源（存 id，切换语言后立即生效） */
 val CATEGORY_LIST: List<Pair<String, Int>> = listOf(

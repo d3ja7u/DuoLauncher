@@ -112,6 +112,7 @@ object AppRepository {
                                 packageName = cn.packageName,
                                 icon = icon,
                                 systemCategory = ai.category,
+                                firstInstall = runCatching { pm.getPackageInfo(cn.packageName, 0).firstInstallTime }.getOrDefault(0L),
                                 activityClass = cn.className,
                                 userId = userId,
                                 userHandle = uh
@@ -141,6 +142,7 @@ object AppRepository {
                         packageName = ri.activityInfo.packageName,
                         icon = icon,
                         systemCategory = ai.category,
+                        firstInstall = runCatching { pm.getPackageInfo(ri.activityInfo.packageName, 0).firstInstallTime }.getOrDefault(0L),
                         activityClass = ri.activityInfo.name
                     )
                 }.getOrNull()

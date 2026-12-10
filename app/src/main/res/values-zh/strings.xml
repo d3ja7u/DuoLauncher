@@ -17,6 +17,7 @@
     <string name="app">应用</string>
     <string name="open_media_failed">没有找到正在播放的音乐应用</string>
     <string name="all_apps">全部应用</string>
+    <string name="recently_installed">最近安装</string>
     <string name="no_match_apps">没有找到匹配的应用</string>
     <string name="search_apps">搜索应用</string>
     <string name="icon_search_hint">搜索图标资源名…</string>

@@ -17,6 +17,7 @@
     <string name="app">App</string>
     <string name="open_media_failed">No music app found for the current session</string>
     <string name="all_apps">All Apps</string>
+    <string name="recently_installed">Recently Added</string>
     <string name="no_match_apps">No matching apps</string>
     <string name="search_apps">Search apps</string>
     <string name="icon_search_hint">Search icon resources…</string>
