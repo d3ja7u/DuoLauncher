@@ -72,7 +72,7 @@ android {
         // 2026-12-08：修复悬浮状态栏进程冷启动不挂载（DuoApp 启动补 sync）。测试包 361。
         // 2026-12-08：icon_blacklist 在 Unihertz/AGUI 触发空心手机占位图标 vendor bug，
         //   启动器在该厂商自动跳过写入（只清残留）；开关说明同步更新。测试包 367。
-        versionCode = 420
+        versionCode = 421
         versionName = "1.8.2"
     }
 
