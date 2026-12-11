@@ -122,6 +122,23 @@ fun SettingsScreen(
 }
 
 /** 壁纸切换间隔的显示文案 */
+// 436：把打赏收款码写进公共相册（固定文件名、覆盖旧图），供微信「扫一扫 → 相册」识别
+private fun saveDonateQrToAlbum(ctx: Context) {
+    runCatching {
+        val resolver = ctx.contentResolver
+        val collection = android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+        resolver.delete(collection, "_display_name = ?", arrayOf("duo_donate_qr.png"))
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "duo_donate_qr.png")
+            put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.os.Environment.DIRECTORY_PICTURES)
+        }
+        val uri = resolver.insert(collection, values) ?: return
+        val bmp = android.graphics.BitmapFactory.decodeResource(ctx.resources, R.drawable.donate_qr)
+        resolver.openOutputStream(uri)?.use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }.onFailure { android.util.Log.w("DonateDbg", "save qr failed", it) }
+}
+
 private fun wpIntervalLabel(min: Int): String = when {
     min >= 1440 -> Lang.s(R.string.wp_every_day)
     min >= 60 -> Lang.s(R.string.wp_every_hours, min / 60)
@@ -420,8 +437,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     /** 434：赞助打赏弹窗（入口在首页新手引导下面；弹窗挂函数级作用域，任何页面都能弹） */
     var showDonate by remember { mutableStateOf(false) }
     if (showDonate) {
-        // 收款码的真实内容是微信支付收款链接，浏览器打开直达付款页并唤起微信
-        val donateUrl = "https://payapp.wechatpay.cn/sjt/qr/AQEwB_OESpZJuCmejp8ZgkHh"
         DuoDialog(Lang.s(R.string.donate_title), dark, opaque = true, onDismiss = { showDonate = false }) {
             Text(Lang.s(R.string.donate_dialog_hint), fontSize = 12.sp, color = glassSubTextColor(dark))
             Spacer(Modifier.height(10.dp))
@@ -440,15 +455,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 Spacer(Modifier.weight(1f))
                 GlassPrimaryButton(Lang.s(R.string.donate_go_wechat), dark, onClick = {
                     showDonate = false
-                    runCatching {
-                        ctx.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse(donateUrl))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
-                    }.onFailure {
-                        val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
-                        if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
-                        else runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    // 微信不收外部深链：存码到相册 + 拉起微信，走 扫一扫→相册 识别
+                    saveDonateQrToAlbum(ctx)
+                    val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
+                    if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
+                    else {
+                        runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        nav.toast(Lang.s(R.string.donate_scan_hint))
                     }
                 })
             }
