@@ -417,6 +417,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     BackHandler(enabled = group != null) { group = null }
     /** 「重置所有设置」的二次确认弹窗 */
     var askReset by remember { mutableStateOf(false) }
+    /** 434：赞助打赏弹窗（入口在新手引导下面，弹窗挂在函数级作用域） */
+    var showDonate by remember { mutableStateOf(false) }
     // 打开音乐胶囊开关时若缺无障碍 / 通知使用权，弹窗引导逐项去系统授权页
     var islandPermMissing by remember { mutableStateOf(emptyList<String>()) }
 
@@ -787,6 +789,51 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             )
                             Text(
                                 Lang.s(R.string.onb_replay_desc),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Normal,
+                                color = glassSubTextColor(dark)
+                            )
+                        }
+                        Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
+                    }
+                }
+                // 434：赞助打赏入口（用户指定放新手引导下面）；点开收款码弹窗
+                Spacer(Modifier.height(2.dp))
+                SettingsCard(
+                    Modifier.fillMaxWidth().wrapContentHeight(),
+                    radius = 24.dp, level = 0.9f, dark = dark
+                ) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { showDonate = true }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(26.dp)
+                                .background(androidx.compose.ui.graphics.Color(0xFFE5537B).copy(alpha = 0.22f), RoundedCornerShape(9.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Filled.Favorite, null,
+                                tint = androidx.compose.ui.graphics.Color(0xFFE5537B),
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        Column(
+                            Modifier.weight(1f).padding(horizontal = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                Lang.s(R.string.donate_title),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = glassTextColor(dark)
+                            )
+                            Text(
+                                Lang.s(R.string.donate_desc),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Normal,
                                 color = glassSubTextColor(dark)
@@ -2059,49 +2106,36 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         ) { askReset = true }
                     }
                 }
-                // 434：赞助打赏固定放在设置最下面——点开收款码弹窗，可复制口令跳微信支付
-                var showDonate by remember { mutableStateOf(false) }
-                Spacer(Modifier.height(14.dp))
-                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
-                    Column(Modifier.padding(vertical = 6.dp)) {
-                        SettingRow(
-                            Lang.s(R.string.donate_title),
-                            Lang.s(R.string.donate_desc),
-                            dark,
-                            trailing = { Icon(Icons.Filled.Favorite, null, tint = androidx.compose.ui.graphics.Color(0xFFE5537B)) },
-                            divider = false
-                        ) { showDonate = true }
-                    }
-                }
+                // 434：赞助打赏弹窗——收款码内容是微信支付收款链接，浏览器打开直达付款页并唤起微信
                 if (showDonate) {
-                    // 微信收款口令：复制后打开微信会被自动识别并跳到付款页
-                    val donateTag = "#付款:déjàvu(d3ja7uX)"
+                    val donateUrl = "https://payapp.wechatpay.cn/sjt/qr/AQEwB_OESpZJuCmejp8ZgkHh"
                     DuoDialog(Lang.s(R.string.donate_title), dark, opaque = true, onDismiss = { showDonate = false }) {
                         Text(Lang.s(R.string.donate_dialog_hint), fontSize = 12.sp, color = glassSubTextColor(dark))
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(10.dp))
                         Image(
                             painterResource(R.drawable.donate_qr), null,
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp)
-                                .clip(RoundedCornerShape(14.dp)),
+                            modifier = Modifier.widthIn(max = 210.dp)
+                                .align(Alignment.CenterHorizontally)
+                                .clip(RoundedCornerShape(12.dp)),
                             contentScale = androidx.compose.ui.layout.ContentScale.Fit
                         )
                         Spacer(Modifier.height(10.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = {
-                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                                cm?.setPrimaryClip(android.content.ClipData.newPlainText("duo-donate", donateTag))
-                                nav.toast(Lang.s(R.string.donate_copied))
-                            }) { Text(Lang.s(R.string.donate_copy_link), fontSize = 13.sp, color = glassBlue) }
+                            TextButton(onClick = { showDonate = false }) {
+                                Text(Lang.s(R.string.cancel), fontSize = 13.sp, color = glassSubTextColor(dark))
+                            }
                             Spacer(Modifier.weight(1f))
                             GlassPrimaryButton(Lang.s(R.string.donate_go_wechat), dark, onClick = {
-                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-                                cm?.setPrimaryClip(android.content.ClipData.newPlainText("duo-donate", donateTag))
-                                val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
                                 showDonate = false
-                                if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
-                                else {
-                                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    runCatching { ctx.startActivity(it) }
+                                runCatching {
+                                    ctx.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(donateUrl))
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }.onFailure {
+                                    val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
+                                    if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
+                                    else runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                                 }
                             })
                         }
