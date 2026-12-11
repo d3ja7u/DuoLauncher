@@ -636,7 +636,7 @@
     <string name="onb_replay_title">再看一次新手引导</string>
     <string name="onb_replay_desc">重新走一遍首次启动向导。</string>
     <string name="donate_title">赞助打赏</string>
-    <string name="donate_desc">觉得好用的话，请开发者喝杯咖啡，金额随意</string>
+    <string name="donate_desc">感谢您的使用，觉得好用的话，可以打赏一下开发者，金额随意。</string>
     <string name="donate_dialog_hint">另一台设备：用微信「扫一扫」扫本码。本机：按钮会把收款码存进相册并打开微信，走 扫一扫 → 右上角相册 选它付款。</string>
     <string name="donate_go_wechat">存收款码并开微信</string>
     <string name="donate_scan_hint">收款码已存相册：微信里点 扫一扫 → 右上角相册，选 duo_donate_qr 即可付款</string>
