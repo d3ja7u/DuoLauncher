@@ -2059,6 +2059,54 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         ) { askReset = true }
                     }
                 }
+                // 434：赞助打赏固定放在设置最下面——点开收款码弹窗，可复制口令跳微信支付
+                var showDonate by remember { mutableStateOf(false) }
+                Spacer(Modifier.height(14.dp))
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        SettingRow(
+                            Lang.s(R.string.donate_title),
+                            Lang.s(R.string.donate_desc),
+                            dark,
+                            trailing = { Icon(Icons.Filled.Favorite, null, tint = androidx.compose.ui.graphics.Color(0xFFE5537B)) },
+                            divider = false
+                        ) { showDonate = true }
+                    }
+                }
+                if (showDonate) {
+                    // 微信收款口令：复制后打开微信会被自动识别并跳到付款页
+                    val donateTag = "#付款:déjàvu(d3ja7uX)"
+                    DuoDialog(Lang.s(R.string.donate_title), dark, opaque = true, onDismiss = { showDonate = false }) {
+                        Text(Lang.s(R.string.donate_dialog_hint), fontSize = 12.sp, color = glassSubTextColor(dark))
+                        Spacer(Modifier.height(12.dp))
+                        Image(
+                            painterResource(R.drawable.donate_qr), null,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp)
+                                .clip(RoundedCornerShape(14.dp)),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = {
+                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                cm?.setPrimaryClip(android.content.ClipData.newPlainText("duo-donate", donateTag))
+                                nav.toast(Lang.s(R.string.donate_copied))
+                            }) { Text(Lang.s(R.string.donate_copy_link), fontSize = 13.sp, color = glassBlue) }
+                            Spacer(Modifier.weight(1f))
+                            GlassPrimaryButton(Lang.s(R.string.donate_go_wechat), dark, onClick = {
+                                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                cm?.setPrimaryClip(android.content.ClipData.newPlainText("duo-donate", donateTag))
+                                val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
+                                showDonate = false
+                                if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
+                                else {
+                                    it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    runCatching { ctx.startActivity(it) }
+                                }
+                            })
+                        }
+                    }
+                }
             }
         }
     }
