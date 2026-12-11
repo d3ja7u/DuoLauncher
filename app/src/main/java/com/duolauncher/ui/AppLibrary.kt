@@ -49,6 +49,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -801,7 +803,17 @@ private fun AlphabetIndexBar(
                 letters.forEach { letter ->
                     val active = letter == current
                     Box(
-                        Modifier.height(step).fillMaxWidth(),
+                        Modifier
+                            .height(step)
+                            .fillMaxWidth()
+                            .semantics {
+                                onClick {
+                                    current = letter
+                                    onActive(letter)
+                                    onJump(letter)
+                                    true
+                                }
+                            },
                         contentAlignment = Alignment.CenterEnd
                     ) {
                         Text(
