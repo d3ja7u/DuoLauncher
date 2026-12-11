@@ -417,8 +417,43 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     BackHandler(enabled = group != null) { group = null }
     /** 「重置所有设置」的二次确认弹窗 */
     var askReset by remember { mutableStateOf(false) }
-    /** 434：赞助打赏弹窗（入口在新手引导下面，弹窗挂在函数级作用域） */
+    /** 434：赞助打赏弹窗（入口在首页新手引导下面；弹窗挂函数级作用域，任何页面都能弹） */
     var showDonate by remember { mutableStateOf(false) }
+    if (showDonate) {
+        // 收款码的真实内容是微信支付收款链接，浏览器打开直达付款页并唤起微信
+        val donateUrl = "https://payapp.wechatpay.cn/sjt/qr/AQEwB_OESpZJuCmejp8ZgkHh"
+        DuoDialog(Lang.s(R.string.donate_title), dark, opaque = true, onDismiss = { showDonate = false }) {
+            Text(Lang.s(R.string.donate_dialog_hint), fontSize = 12.sp, color = glassSubTextColor(dark))
+            Spacer(Modifier.height(10.dp))
+            Image(
+                painterResource(R.drawable.donate_qr), null,
+                modifier = Modifier.widthIn(max = 210.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .clip(RoundedCornerShape(12.dp)),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showDonate = false }) {
+                    Text(Lang.s(R.string.cancel), fontSize = 13.sp, color = glassSubTextColor(dark))
+                }
+                Spacer(Modifier.weight(1f))
+                GlassPrimaryButton(Lang.s(R.string.donate_go_wechat), dark, onClick = {
+                    showDonate = false
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse(donateUrl))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }.onFailure {
+                        val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
+                        if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
+                        else runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }
+                })
+            }
+        }
+    }
     // 打开音乐胶囊开关时若缺无障碍 / 通知使用权，弹窗引导逐项去系统授权页
     var islandPermMissing by remember { mutableStateOf(emptyList<String>()) }
 
@@ -2104,41 +2139,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
                             divider = false
                         ) { askReset = true }
-                    }
-                }
-                // 434：赞助打赏弹窗——收款码内容是微信支付收款链接，浏览器打开直达付款页并唤起微信
-                if (showDonate) {
-                    val donateUrl = "https://payapp.wechatpay.cn/sjt/qr/AQEwB_OESpZJuCmejp8ZgkHh"
-                    DuoDialog(Lang.s(R.string.donate_title), dark, opaque = true, onDismiss = { showDonate = false }) {
-                        Text(Lang.s(R.string.donate_dialog_hint), fontSize = 12.sp, color = glassSubTextColor(dark))
-                        Spacer(Modifier.height(10.dp))
-                        Image(
-                            painterResource(R.drawable.donate_qr), null,
-                            modifier = Modifier.widthIn(max = 210.dp)
-                                .align(Alignment.CenterHorizontally)
-                                .clip(RoundedCornerShape(12.dp)),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { showDonate = false }) {
-                                Text(Lang.s(R.string.cancel), fontSize = 13.sp, color = glassSubTextColor(dark))
-                            }
-                            Spacer(Modifier.weight(1f))
-                            GlassPrimaryButton(Lang.s(R.string.donate_go_wechat), dark, onClick = {
-                                showDonate = false
-                                runCatching {
-                                    ctx.startActivity(
-                                        Intent(Intent.ACTION_VIEW, Uri.parse(donateUrl))
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }.onFailure {
-                                    val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
-                                    if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
-                                    else runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                                }
-                            })
-                        }
                     }
                 }
             }

@@ -636,7 +636,7 @@
     <string name="onb_replay_title">Replay onboarding</string>
     <string name="onb_replay_desc">Run through the first-run guide again.</string>
     <string name="donate_title">Sponsor &amp; Tip</string>
-    <string name="donate_desc">Like DuoLauncher? Buy the dev a coffee</string>
+    <string name="donate_desc">Like DuoLauncher? Buy the dev a coffee — any amount is welcome</string>
     <string name="donate_dialog_hint">Scan with WeChat on another device, or tap below to open the pay link and jump straight to WeChat Pay.</string>
     <string name="donate_go_wechat">Open WeChat Pay</string>
     <string name="donate_wechat_missing">WeChat is not installed</string>
