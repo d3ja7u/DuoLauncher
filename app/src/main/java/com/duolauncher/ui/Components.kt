@@ -868,7 +868,7 @@ fun GlassPrimaryButton(text: String, dark: Boolean, onClick: () -> Unit, modifie
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (dark) Color(0xFF5B7CFF) else Color(0xFF3D6BFF),
+            containerColor = if (dark) glassBlueBright else glassBlue,
             contentColor = Color.White
         )
     ) { Text(text, fontSize = 14.sp) }

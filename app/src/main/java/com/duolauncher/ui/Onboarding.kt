@@ -180,7 +180,7 @@ fun OnboardingScreen(dark: Boolean, onFinish: () -> Unit) {
                             .size(if (i == step) 7.dp else 5.dp)
                             .align(Alignment.CenterVertically)
                             .background(
-                                if (i == step) Color(0xFF3D6BFF)
+                                if (i == step) glassBlue
                                 else if (dark) Color.White.copy(alpha = 0.25f)
                                 else Color.Black.copy(alpha = 0.15f)
                             )
@@ -321,7 +321,7 @@ private fun OnbDefaultHome(dark: Boolean, resumed: Boolean) {
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OnbIcon(Icons.Filled.Home, Color(0xFF3D6BFF))
+                    OnbIcon(Icons.Filled.Home, glassBlue)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -439,7 +439,7 @@ private fun OnbPermRow(
             Box(
                 Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFF3D6BFF))
+                    .background(glassBlue)
                     .clickable(onClick = onOpen)
                     .padding(horizontal = 12.dp, vertical = 5.dp)
             ) {
@@ -456,7 +456,7 @@ private fun OnbGestures(dark: Boolean) {
     OnbBody(Lang.s(R.string.onb_gesture_body), dark)
     OnbCard(
         listOf(
-            OnbEntry(Icons.Filled.ArrowDownward, Color(0xFF3D6BFF), R.string.onb_g1_t, R.string.onb_g1_d),
+            OnbEntry(Icons.Filled.ArrowDownward, glassBlue, R.string.onb_g1_t, R.string.onb_g1_d),
             OnbEntry(Icons.Filled.TouchApp, Color(0xFF30B0C7), R.string.onb_g2_t, R.string.onb_g2_d),
             OnbEntry(Icons.Filled.Menu, Color(0xFFFF9F0A), R.string.onb_g3_t, R.string.onb_g3_d),
             OnbEntry(Icons.Filled.Search, Color(0xFF34C759), R.string.onb_g4_t, R.string.onb_g4_d),

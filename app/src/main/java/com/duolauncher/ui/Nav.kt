@@ -24,3 +24,4 @@ class Nav(
 )
 
 val glassBlue = Color(0xFF3D6BFF)
+val glassBlueBright = Color(0xFF5B7CFF)
