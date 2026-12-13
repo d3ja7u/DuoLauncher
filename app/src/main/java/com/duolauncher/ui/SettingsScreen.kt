@@ -2704,7 +2704,7 @@ private fun DonateScreen(nav: Nav, dark: Boolean, onBack: () -> Unit) {
             Image(
                 painterResource(R.drawable.donate_qr), null,
                 modifier = Modifier
-                    .size(180.dp)
+                    .size(240.dp)
                     .clip(RoundedCornerShape(14.dp)),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit
             )
