@@ -115,6 +115,7 @@ fun SettingsScreen(
                 "batch_remove" -> BatchEditScreen(BatchMode.REMOVE, nav, dark, onBack = { sub = null })
                 "shortcuts" -> ShortcutSettingsScreen(nav, dark, onBack = { sub = null })
                 "guide" -> GuideScreen(dark, onBack = { sub = null })
+                "donate" -> DonateScreen(nav, dark, onBack = { sub = null })
             "onboarding" -> OnboardingScreen(dark) { sub = null }
                 else -> MainSettings(nav, dark, onClose, mainListState) { sub = it }
             }
@@ -435,48 +436,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     BackHandler(enabled = group != null) { group = null }
     /** 「重置所有设置」的二次确认弹窗 */
     var askReset by remember { mutableStateOf(false) }
-    /** 434：赞助打赏弹窗（入口在首页新手引导下面；弹窗挂函数级作用域，任何页面都能弹） */
-    var showDonate by remember { mutableStateOf(false) }
-    if (showDonate) {
-        DuoDialog(Lang.s(R.string.donate_title), dark, opaque = true, widthFraction = 0.82f, onDismiss = { showDonate = false }) {
-            Text(Lang.s(R.string.donate_dialog_hint), fontSize = 12.sp, color = glassSubTextColor(dark))
-            Spacer(Modifier.height(10.dp))
-            Image(
-                painterResource(R.drawable.donate_qr), null,
-                modifier = Modifier.widthIn(max = 200.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .clip(RoundedCornerShape(12.dp)),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                Lang.s(R.string.donate_note),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = glassTextColor(dark),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { showDonate = false }) {
-                    Text(Lang.s(R.string.cancel), fontSize = 13.sp, color = glassSubTextColor(dark))
-                }
-                Spacer(Modifier.weight(1f))
-                GlassPrimaryButton(Lang.s(R.string.donate_go_wechat), dark, onClick = {
-                    showDonate = false
-                    // 微信不收外部深链：存码到相册 + 拉起微信，走 扫一扫→相册 识别
-                    saveDonateQrToAlbum(ctx)
-                    val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
-                    if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
-                    else {
-                        runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        nav.toast(Lang.s(R.string.donate_scan_hint))
-                    }
-                })
-            }
-        }
-    }
+    /** 434：赞助打赏改为全屏子页面 DonateScreen（入口见 MainSettings，点开走 sub="donate"） */
     // 打开音乐胶囊开关时若缺无障碍 / 通知使用权，弹窗引导逐项去系统授权页
     var islandPermMissing by remember { mutableStateOf(emptyList<String>()) }
 
@@ -864,7 +824,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { showDonate = true }
+                            .clickable { open("donate") }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -2720,6 +2680,59 @@ private fun parseGuide(raw: String): List<GuideSection> {
  * 只放静态说明，不带任何开关和状态，所以独立成一页最省事；
  * 文案全部走 [R.string.guide_body]，跟随界面语言（默认跟随系统）。
  */
+/** 434：赞助打赏全屏页（原弹窗内容多易截断，改为整页展示；二维码不放大，居中即可） */
+@Composable
+private fun DonateScreen(nav: Nav, dark: Boolean, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    SubPageFrame(Lang.s(R.string.donate_title), dark, onBack) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                Lang.s(R.string.donate_dialog_hint),
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                color = glassSubTextColor(dark),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+            )
+            Spacer(Modifier.height(22.dp))
+            Image(
+                painterResource(R.drawable.donate_qr), null,
+                modifier = Modifier
+                    .size(180.dp)
+                    .clip(RoundedCornerShape(14.dp)),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                Lang.s(R.string.donate_note),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = glassTextColor(dark),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(26.dp))
+            GlassPrimaryButton(Lang.s(R.string.donate_go_wechat), dark, onClick = {
+                // 微信不收外部深链：存码到相册 + 拉起微信，走 扫一扫→相册 识别
+                saveDonateQrToAlbum(ctx)
+                val it = ctx.packageManager.getLaunchIntentForPackage("com.tencent.mm")
+                if (it == null) nav.toast(Lang.s(R.string.donate_wechat_missing))
+                else {
+                    runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    nav.toast(Lang.s(R.string.donate_scan_hint))
+                }
+            })
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
 @Composable
 private fun GuideScreen(dark: Boolean, onBack: () -> Unit) {
     val sections = remember { parseGuide(Lang.s(R.string.guide_body)) }
