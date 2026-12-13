@@ -438,12 +438,12 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     /** 434：赞助打赏弹窗（入口在首页新手引导下面；弹窗挂函数级作用域，任何页面都能弹） */
     var showDonate by remember { mutableStateOf(false) }
     if (showDonate) {
-        DuoDialog(Lang.s(R.string.donate_title), dark, opaque = true, onDismiss = { showDonate = false }) {
+        DuoDialog(Lang.s(R.string.donate_title), dark, opaque = true, widthFraction = 0.82f, onDismiss = { showDonate = false }) {
             Text(Lang.s(R.string.donate_dialog_hint), fontSize = 12.sp, color = glassSubTextColor(dark))
             Spacer(Modifier.height(10.dp))
             Image(
                 painterResource(R.drawable.donate_qr), null,
-                modifier = Modifier.widthIn(max = 180.dp)
+                modifier = Modifier.widthIn(max = 200.dp)
                     .align(Alignment.CenterHorizontally)
                     .clip(RoundedCornerShape(12.dp)),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit

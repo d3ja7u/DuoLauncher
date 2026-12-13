@@ -624,6 +624,7 @@ fun DuoDialog(
     onDismiss: () -> Unit,
     level: Float = 0.8f,
     opaque: Boolean = false,
+    widthFraction: Float = 0.62f,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(
@@ -634,7 +635,7 @@ fun DuoDialog(
         // 内容超高时限制到屏幕 72% 并允许内部滚动，避免底部按钮被截断
         val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.72f
         IosFrostCard(dark = dark, strong = opaque,
-            modifier = Modifier.fillMaxWidth(0.62f).heightIn(max = maxH)) {
+            modifier = Modifier.fillMaxWidth(widthFraction).heightIn(max = maxH)) {
             Column(
                 Modifier.padding(horizontal = 22.dp, vertical = 16.dp)
                     .verticalScroll(rememberScrollState())
