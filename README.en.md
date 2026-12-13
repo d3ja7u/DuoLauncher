@@ -333,3 +333,13 @@ Only a random anonymous ID, app version, UI language, Android API level, device 
 
 A personal project that grew out of my own daily use. The code favors "easy to change" over broad device support or unit tests. Issues and ideas are welcome.
 
+
+---
+
+## 11. Sponsor
+
+Thanks for using DuoLauncher! If you find it handy, you can tip the developer via the WeChat QR code below — any amount is welcome.
+
+<p align="center"><img src="docs/donate_qr.png" width="220" alt="WeChat QR code"></p>
+
+> Please note your nickname when tipping — thanks for your support!
