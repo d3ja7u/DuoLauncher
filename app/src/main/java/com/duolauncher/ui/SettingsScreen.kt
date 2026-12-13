@@ -443,7 +443,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
             Spacer(Modifier.height(10.dp))
             Image(
                 painterResource(R.drawable.donate_qr), null,
-                modifier = Modifier.widthIn(max = 210.dp)
+                modifier = Modifier.widthIn(max = 180.dp)
                     .align(Alignment.CenterHorizontally)
                     .clip(RoundedCornerShape(12.dp)),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit

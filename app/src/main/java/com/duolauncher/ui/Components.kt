@@ -17,6 +17,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicTextField
@@ -50,6 +52,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
@@ -628,9 +631,14 @@ fun DuoDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         // 424：与桌面长按菜单同款磨砂卡；opaque→加重色调层保证长文字可读
+        // 内容超高时限制到屏幕 72% 并允许内部滚动，避免底部按钮被截断
+        val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.72f
         IosFrostCard(dark = dark, strong = opaque,
-            modifier = Modifier.fillMaxWidth(0.62f).wrapContentHeight()) {
-            Column(Modifier.padding(horizontal = 22.dp, vertical = 16.dp)) {
+            modifier = Modifier.fillMaxWidth(0.62f).heightIn(max = maxH)) {
+            Column(
+                Modifier.padding(horizontal = 22.dp, vertical = 16.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium,
                     color = if (dark) Color.White else Color.Black,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())

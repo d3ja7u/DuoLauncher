@@ -637,9 +637,9 @@
     <string name="onb_replay_desc">Run through the first-run guide again.</string>
     <string name="donate_title">Sponsor &amp; Tip</string>
     <string name="donate_desc">Thanks for using DuoLauncher! If you find it handy, consider tipping the dev — any amount is welcome</string>
-    <string name="donate_dialog_hint">Another device: scan this code with WeChat. On this phone the button saves the code to your album and opens WeChat — use Scan → Albums to pick it.</string>
+    <string name="donate_dialog_hint">Another device: scan this code with WeChat. On this phone, tap the button to save the code and open WeChat.</string>
     <string name="donate_note">Please note your nickname — thanks for your support!</string>
-    <string name="donate_go_wechat">Save QR &amp; open WeChat</string>
+    <string name="donate_go_wechat">Save &amp; open WeChat</string>
     <string name="donate_scan_hint">QR saved to album — in WeChat: Scan → Albums (top right) → pick duo_donate_qr</string>
     <string name="donate_wechat_missing">WeChat is not installed</string>
 </resources>
