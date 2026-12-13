@@ -596,7 +596,7 @@
     <string name="onb_start">Start</string>
     <string name="onb_back">Back</string>
     <string name="onb_welcome_title">Welcome to DuoLauncher</string>
-    <string name="onb_welcome_body">Four quick steps to set up your dual-screen home.</string>
+    <string name="onb_welcome_body">Four quick steps to set up DuoLauncher.</string>
     <string name="onb_feat_statusbar_t">Custom status bar</string>
     <string name="onb_feat_statusbar_d">iOS-style bar or Duo island replaces the system bar, showing time, battery and notifications in real time.</string>
     <string name="onb_feat_island_t">Music capsule</string>
@@ -638,6 +638,7 @@
     <string name="donate_title">Sponsor &amp; Tip</string>
     <string name="donate_desc">Thanks for using DuoLauncher! If you find it handy, consider tipping the dev — any amount is welcome</string>
     <string name="donate_dialog_hint">Another device: scan this code with WeChat. On this phone the button saves the code to your album and opens WeChat — use Scan → Albums to pick it.</string>
+    <string name="donate_note">Please note your nickname — thanks for your support!</string>
     <string name="donate_go_wechat">Save QR &amp; open WeChat</string>
     <string name="donate_scan_hint">QR saved to album — in WeChat: Scan → Albums (top right) → pick duo_donate_qr</string>
     <string name="donate_wechat_missing">WeChat is not installed</string>
