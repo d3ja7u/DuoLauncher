@@ -238,6 +238,22 @@ object DuoState {
         }
     }
 
+    /** 挖孔包围盒右边界（px）：左上角挖孔时 > 0，供 iOS 横排状态栏的时间横向让位 */
+    var systemHoleRightPx by mutableStateOf(0)
+    var holeRightDensity by mutableStateOf(1f)
+
+    val holeRightDp: Float
+        get() = if (holeRightDensity > 0f) systemHoleRightPx / holeRightDensity else 0f
+
+    fun setHoleRight(px: Int, density: Float) {
+        if (density <= 0f) return
+        val p = if (px < 0) 0 else px
+        if (p != systemHoleRightPx || density != holeRightDensity) {
+            systemHoleRightPx = p
+            holeRightDensity = density
+        }
+    }
+
     var glassLevel by mutableStateOf(0.55f)
     var showPageDots by mutableStateOf(true)
     var reversePages by mutableStateOf(false)

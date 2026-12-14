@@ -202,6 +202,12 @@ fun HomePage(
     val statusHeight = DuoState.statusBlockHeightDp()
     val cfg = LocalConfiguration.current
     val landscape = cfg.screenWidthDp > cfg.screenHeightDp
+    // iOS 横排状态栏时间横向让位：左上角挖孔（holeRight 明显小于屏宽一半）时把时间推到孔右侧，
+    // 避免时间撞进摄像头孔；居中/右侧挖孔或读不到时保持默认 32dp 不动。
+    val holeRightDp = DuoState.holeRightDp
+    val statusBarStartPadDp = if (holeRightDp > 0f && holeRightDp < cfg.screenWidthDp * 0.5f) {
+        (holeRightDp + 4f).coerceAtLeast(32f)
+    } else 32f
     // 顶部留白走 DuoState 的唯一口径：状态块和侧栏同侧时不再为它整块让位；
     // 系统状态栏 / 挖孔高度由 MainActivity 的 windowInsets 监听写入 DuoState
     // （取「状态栏高度」与「挖孔包围盒下沿」的较大值，角部挖孔也不会压住第一行），
@@ -1219,8 +1225,8 @@ fun HomePage(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        // iOS 整行横排与三合一徽标同口径贴顶（顶部 = statusDrawTop），不再 offset(-8) 超顶
-                        .padding(top = statusDrawTop.dp, start = 32.dp, end = 32.dp)
+                        // iOS 整行横排与三合一徽标同口径贴顶（顶部 = statusDrawTop）；左侧时间让开挖孔
+                        .padding(top = statusDrawTop.dp, start = statusBarStartPadDp.dp, end = 32.dp)
                 } else {
                     Modifier
                         .align(if (DuoState.statusRight) Alignment.TopEnd else Alignment.TopStart)

@@ -101,10 +101,13 @@ class MainActivity : ComponentActivity() {
             val barsTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
             val holeBottom = insets.displayCutout?.boundingRects?.maxOfOrNull { it.bottom } ?: 0
             val cutTop = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+            val holeRight = insets.displayCutout?.boundingRects?.maxOfOrNull { it.right } ?: 0
             DuoState.setSystemTopInset(
                 maxOf(barsTop, holeBottom, cutTop),
                 resources.displayMetrics.density
             )
+            // 挖孔右边界：左上角挖孔（如 TT2 Elite）时 > 0，iOS 横排状态栏时间据此横向让位
+            DuoState.setHoleRight(holeRight, resources.displayMetrics.density)
             // 圆角半径一起记下来：同一个人两台机器（TT2 / TT2 Elite）角半径不同，
             // 紧贴顶部的时间在角大的那台上会被圆角削掉一截，顶部状态块据此往下让。
             DuoState.setCornerTopRight(
