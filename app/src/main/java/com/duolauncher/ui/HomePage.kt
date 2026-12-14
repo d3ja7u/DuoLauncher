@@ -1219,10 +1219,8 @@ fun HomePage(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        // 364：整机上移避开左上挖孔安全区（123px），左右加宽让开 R95 圆角
-                        // 431：贴顶改造后 drawTop 可能小于 8dp，直接 -8 会把横排裁到屏幕外，先夹到 0
-                        .offset(y = (-8).dp)
-                        .padding(top = (statusDrawTop - 8f).coerceAtLeast(0f).dp, start = 32.dp, end = 32.dp)
+                        // iOS 整行横排与三合一徽标同口径贴顶（顶部 = statusDrawTop），不再 offset(-8) 超顶
+                        .padding(top = statusDrawTop.dp, start = 32.dp, end = 32.dp)
                 } else {
                     Modifier
                         .align(if (DuoState.statusRight) Alignment.TopEnd else Alignment.TopStart)
