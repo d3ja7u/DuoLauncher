@@ -2,9 +2,13 @@
 
 [简体中文](README.md) | **English**
 
-An Android home screen launcher written in Kotlin + Jetpack Compose, with an iOS-inspired glass aesthetic, hand-tuned for **Unihertz Titan 2 / Elite and other full-keyboard devices** (near-square displays with a physical keyboard).
+**Minimal — but unmistakable.**
 
-This is not a theme or an icon pack — it is a complete launcher (`android.intent.category.HOME`) and can be set as your default home app.
+DuoLauncher is a personal project — a minimalist launcher I crafted in the spirit of the iPhone Duo style: the trinity status bar and iOS interface elements at its heart, the signature Duo ring badge, and glass-style surfaces, simple and clean by design. It is shared with everyone who loves this style as much as I do.
+
+Inside you'll find a dual-style status bar, music capsule, dock, app library, swipe-to-search, and hardware-key shortcuts.
+
+Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set it as your default home screen to get started.
 
 > The screenshots use the Smartisan OS icon pack.
 

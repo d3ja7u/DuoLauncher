@@ -2,9 +2,13 @@
 
 **简体中文** | [English](README.en.md)
 
-一个用 Kotlin + Jetpack Compose 写的 Android 桌面启动器，iOS 玻璃拟态风格，为 **Unihertz Titan 2 / Elite 等全键盘机型**（近方形屏 + 实体键盘）手工适配。
+**少，但一眼认得出。**
 
-不是主题包，也不是图标包——它就是一个完整的 Launcher（`android.intent.category.HOME`），可以直接设为默认桌面。
+DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——以三合一状态栏与 iOS 界面元素为核心，标志性 Duo 环形徽标、玻璃质感界面，设计简约清爽，分享给同样喜欢这个风格的朋友们。
+
+内置功能：双风格状态栏、音乐胶囊、程序坞、应用资源库、侧滑搜索、实体按键快捷绑定。
+
+为 **Unihertz Titan 2 / Elite 等全键盘机型**精心适配，设为默认桌面即可使用。
 
 > 截图使用的图标包为锤子图标包（Smartisan OS）。
 
