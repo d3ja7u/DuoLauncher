@@ -644,4 +644,9 @@
     <string name="donate_go_wechat">存码并打开微信</string>
     <string name="donate_scan_hint">收款码已存相册：微信里点 扫一扫 → 右上角相册，选 duo_donate_qr 即可付款</string>
     <string name="donate_wechat_missing">未安装微信</string>
+    <!-- 467：设置主页底部分类 tab -->
+    <string name="settings_tab_look">外观</string>
+    <string name="settings_tab_status">状态栏</string>
+    <string name="settings_tab_interact">交互</string>
+    <string name="settings_tab_system">系统</string>
 </resources>

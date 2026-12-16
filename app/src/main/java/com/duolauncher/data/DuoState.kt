@@ -167,6 +167,8 @@ object DuoState {
     // ── GitHub / Gitee Releases 更新检查 ──
     /** 当前用哪个官方源：github / gitee（默认 Gitee，国内直连更稳） */
     var updateSource by mutableStateOf(UpdateChecker.SOURCE_GITEE)
+    /** 467：设置主页上次选中的底部分类 tab（0=外观 1=状态栏 2=交互 3=系统） */
+    var settingsTab by mutableStateOf(0)
     /** 进入设置页 / 回到桌面时静默检查；默认开启，可在「更新与关于」里关闭 */
     var autoCheckUpdate by mutableStateOf(true)
     /** 自动检查间隔（小时）：12 / 24 / 48 / 72 */
@@ -773,6 +775,7 @@ object DuoState {
             autoCheckUpdate = o.optBoolean("updAuto", true)
             updateIntervalHours = o.optInt("updInt", UpdateChecker.DEFAULT_INTERVAL_HOURS)
                 .takeIf { it in UpdateChecker.INTERVAL_CHOICES } ?: UpdateChecker.DEFAULT_INTERVAL_HOURS
+            settingsTab = o.optInt("setTab", 0)
             lastUpdateCheck = o.optLong("updAt", 0L)
             lastSeenVersion = o.optString("updVer", "")
             notifiedVersion = o.optString("updNotified", "")
@@ -1001,6 +1004,7 @@ object DuoState {
             o.put("searchOn", showSearchPage)
             o.put("searchBarOn", showSearchBar)
             o.put("updSrc", updateSource)
+            o.put("setTab", settingsTab)
             o.put("updAuto", autoCheckUpdate)
             o.put("updInt", updateIntervalHours)
             o.put("updAt", lastUpdateCheck)
@@ -1067,7 +1071,7 @@ object DuoState {
         "wpRotate", "wpInterval", "wpRandom", "wpSwipe", "wpSyncLs",
         "badgeOn", "badgeColor", "recentCnt", "searchEng", "searchContacts", "glassIcons",
         "showSb", "libOn", "searchOn", "searchBarOn", "iconPack",
-        "updSrc", "updAuto", "updInt", "statOn", "statUrl"
+        "updSrc", "updAuto", "updInt", "setTab", "statOn", "statUrl"
     )
 
     private fun JSONObject.strArray(key: String): List<String> {

@@ -45,8 +45,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -246,7 +251,16 @@ private fun SettingsGroupIcon(group: SettingsGroup) {
 }
 
 /** 「用法」一节：手势、按键与更新关于；其余归「个性化」 */
-private val USAGE_GROUP_IDS = setOf("g_gesture", "g_keys", "g_system")
+/** 467：设置主页底部的四个分类 tab——每个 tab 承载若干既有分组条目（id 对应 SETTINGS_GROUPS）。
+ * 首页原「用法说明 / 个性化」两段式分区随之撤掉；用户指南 / 新手引导 / 赞助打赏三张固定卡并入「系统」tab。 */
+private class SettingsTab(val titleRes: Int, val icon: ImageVector, val groups: List<String>)
+
+private val SETTINGS_TABS = listOf(
+    SettingsTab(R.string.settings_tab_look, Icons.Filled.Palette, listOf("g_home", "g_sidebar", "g_look")),
+    SettingsTab(R.string.settings_tab_status, Icons.Filled.SignalCellularAlt, listOf("g_status")),
+    SettingsTab(R.string.settings_tab_interact, Icons.Filled.TouchApp, listOf("g_island", "g_gesture", "g_keys", "g_search")),
+    SettingsTab(R.string.settings_tab_system, Icons.Filled.SystemUpdate, listOf("g_system")),
+)
 
 /** 设置主页头部：应用图标 + 名称 + 副标题，仿参考设置页的头部排布 */
 @Composable
@@ -414,6 +428,88 @@ private fun SettingsGroupCard(groups: List<SettingsGroup>, dark: Boolean, onPick
     }
 }
 
+/** 467：设置主页底部的液态玻璃 tab 条，样式参考 iOS（App Store / 电话）的液态玻璃底栏：
+ * 整条是全圆角胶囊磨砂底 + 一道缓慢扫过的斜向高光；选中项是一枚深色胶囊，图标与文字用强调色；
+ * 未选中项是浅色图标 + 文字。不做每帧实时 blur（代价太高），用半透明底色 + 渐变高光模拟玻璃质感。 */
+@Composable
+private fun SettingsGlassTabBar(dark: Boolean, selected: Int, onSelect: (Int) -> Unit) {
+    val sweep = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            sweep.animateTo(1f, tween(durationMillis = 6000, easing = LinearEasing))
+            sweep.snapTo(0f)
+        }
+    }
+    val barShape = RoundedCornerShape(50)
+    // 未选中项颜色：深色底上用近白，浅色底上用系统灰，跟 iOS 底栏一致
+    val idleColor = if (dark) Color.White.copy(alpha = 0.92f) else Color(0xFF6E6E73)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 18.dp, end = 18.dp, bottom = 12.dp)
+                .clip(barShape)
+                .background(if (dark) Color(0x993A3A3C) else Color(0xB3F2F2F7))
+                .border(
+                    width = 1.dp,
+                    color = if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.9f),
+                    shape = barShape
+                )
+                .drawWithContent {
+                    drawContent()
+                    // 高光带从左到右循环扫过，给玻璃一条「在流动」的高光
+                    val w = size.width
+                    val x = w * (-0.4f + sweep.value * 1.8f)
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = if (dark) 0.08f else 0.5f),
+                                Color.Transparent
+                            ),
+                            start = Offset(x - w * 0.3f, 0f),
+                            end = Offset(x + w * 0.3f, size.height)
+                        )
+                    )
+                }
+        ) {
+            Row(Modifier.fillMaxWidth().padding(6.dp)) {
+                SETTINGS_TABS.forEachIndexed { i, t ->
+                    val sel = i == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            // 选中胶囊：深色底上更深（近黑），浅色底上是白色浮起的一枚
+                            .background(
+                                if (sel) (if (dark) Color(0xE6111113) else Color(0xFAFFFFFF))
+                                else Color.Transparent
+                            )
+                            .clickable { onSelect(i) }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                t.icon, null,
+                                tint = if (sel) glassBlue else idleColor,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                Lang.s(t.titleRes),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                color = if (sel) glassBlue else idleColor
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListState: LazyListState, open: (String) -> Unit) {
     val ctx = LocalContext.current
@@ -432,6 +528,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     val subListState = remember(group) { LazyListState() }
     /** 主页搜索词：只过滤分组标题与说明，进入子页后原样保留，返回还能接着点 */
     var searchText by remember { mutableStateOf("") }
+    /** 467：当前选中的底部分类 tab；上次选择写进 DuoState.settingsTab 持久化 */
+    var tab by remember { mutableStateOf(DuoState.settingsTab.coerceIn(SETTINGS_TABS.indices)) }
+    val switchTab: (Int) -> Unit = { t ->
+        tab = t
+        DuoState.settingsTab = t
+        DuoState.save()
+    }
     // 子页里按返回先退回入口页；入口页的返回交给外层的 SettingsScreen（关闭设置）
     BackHandler(enabled = group != null) { group = null }
     /** 「重置所有设置」的二次确认弹窗 */
@@ -665,6 +768,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         accBroken = !ScreenOff.isReady() && ScreenOff.isEnabled(ctx)
     }
     val packs = remember { IconPacks.listPacks(ctx) }
+    // 467：列表外包一层 Box，方便在主页底部叠放液态玻璃 tab 条
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         state = if (group == null) mainListState else subListState,
         modifier = Modifier.fillMaxSize(),
@@ -680,14 +785,25 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     Spacer(Modifier.height(14.dp))
                     SettingsSearchField(searchText, { searchText = it }, dark)
                     val q = searchText.trim()
+                    // 467：分组条目收进底部四个分类 tab。不搜索时只渲染当前 tab 的条目；
+                    // 搜索时跨全部分类平铺结果，点击直接跳进对应 tab 的子页。
+                    val openGroup: (String) -> Unit = { id ->
+                        val t = SETTINGS_TABS.indexOfFirst { id in it.groups }
+                        if (t >= 0) switchTab(t)
+                        // 按键设置没有分类页，直接进独立子页（返回仍回到设置主页）
+                        if (id == "g_keys") open("shortcuts") else group = id
+                    }
                     // 按键设置：有 Agui 系统快捷键的机型，或有实体键盘的机型（Q25 / 雷火 M1 这类）
                     val all = SETTINGS_GROUPS.filter {
                         it.id != "g_keys" ||
                             ShortcutManager.hasSystemSupport(ctx) || ShortcutManager.hasHardKeyboard(ctx)
                     }
-                    val visible = if (q.isEmpty()) all
-                    else all.filter { g ->
-                        Lang.s(g.titleRes).contains(q, true) || Lang.s(g.descRes).contains(q, true)
+                    val visible = if (q.isEmpty()) {
+                        SETTINGS_TABS[tab].groups.mapNotNull { id -> all.firstOrNull { it.id == id } }
+                    } else {
+                        all.filter { g ->
+                            Lang.s(g.titleRes).contains(q, true) || Lang.s(g.descRes).contains(q, true)
+                        }
                     }
                     if (visible.isEmpty()) {
                         Text(
@@ -698,32 +814,11 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                     } else {
-                        val personal = visible.filter { it.id !in USAGE_GROUP_IDS }
-                        val usage = visible.filter { it.id in USAGE_GROUP_IDS }
-                        if (personal.isNotEmpty()) {
-                            Text(
-                                Lang.s(R.string.grp_personal),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = glassSubTextColor(dark),
-                                modifier = Modifier.padding(start = 6.dp, top = 2.dp, bottom = 2.dp)
-                            )
-                            SettingsGroupCard(personal, dark) { group = it }
-                        }
-                        if (usage.isNotEmpty()) {
-                            Text(
-                                Lang.s(R.string.grp_usage),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = glassSubTextColor(dark),
-                                modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 2.dp)
-                            )
-                            // 按键设置没有分类页，直接进独立子页（返回仍回到用法这一屏）
-                            SettingsGroupCard(usage, dark) {
-                                if (it == "g_keys") open("shortcuts") else group = it
-                            }
-                        }
+                        Spacer(Modifier.height(20.dp))
+                        SettingsGroupCard(visible, dark) { openGroup(it) }
                     }
+                    // 467：用户指南 / 新手引导 / 赞助打赏三张固定卡并入「系统」tab，其余 tab 不再显示
+                    if (tab == SETTINGS_TABS.lastIndex) {
                     // 用户指南钉在首页最下面：刚装上这个桌面的人多半不知道手势和胶囊怎么用，
                     // 搜索也搜不到具体操作，所以给它一个固定位置，不进分类列表。
                     Spacer(Modifier.height(2.dp))
@@ -769,6 +864,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
                         }
                     }
+                    }
+                if (tab == SETTINGS_TABS.lastIndex) {
                 }
                 // 408：新手引导重看入口（与首次启动向导同一份页面，向导不再自动弹出）
                 Spacer(Modifier.height(2.dp))
@@ -859,6 +956,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         }
                         Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
                     }
+                }
                 }
             } else {
                 val def = SETTINGS_GROUPS.firstOrNull { it.id == cur }
@@ -2168,6 +2266,10 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 islandPermMissing = emptyList()
             }
         }
+    }
+
+        // 467：液态玻璃 tab 条只在设置主页出现；进入二级子页时整体隐藏
+        if (group == null) SettingsGlassTabBar(dark, tab, switchTab)
     }
 
     if (askReset) {
