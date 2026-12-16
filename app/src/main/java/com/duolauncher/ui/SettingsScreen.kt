@@ -262,6 +262,9 @@ private val SETTINGS_TABS = listOf(
     SettingsTab(R.string.settings_tab_system, Icons.Filled.SystemUpdate, listOf("g_system")),
 )
 
+/** 468：分组内容直接平铺在 tab 页里、不再点入口卡进子页的 tab：状态栏、系统 */
+private val INLINE_TAB_GROUP = mapOf(1 to "g_status", 3 to "g_system")
+
 /** 设置主页头部：应用图标 + 名称 + 副标题，仿参考设置页的头部排布 */
 @Composable
 private fun SettingsHeader(dark: Boolean, onClose: () -> Unit) {
@@ -493,12 +496,12 @@ private fun SettingsGlassTabBar(dark: Boolean, selected: Int, onSelect: (Int) ->
                             Icon(
                                 t.icon, null,
                                 tint = if (sel) glassBlue else idleColor,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 Lang.s(t.titleRes),
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 maxLines = 1,
                                 color = if (sel) glassBlue else idleColor
                             )
@@ -520,7 +523,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
      * 二级菜单：null = 分类入口页，否则为某一组的设置子页。
      *
      * 设置项已经有十几组，一页铺下来要滑好久；这里只把「分组」搬到首页，
-     * 各组的内容仍是原来那些 item（用 if (group == "g_xxx") 圈起来），
+     * 各组的内容仍是原来那些 item（用 if (effGroup == "g_xxx") 圈起来），
      * 所以状态、弹窗、权限回调全都留在同一作用域里，不存在子页拿不到状态的问题。
      */
     var group by remember { mutableStateOf<String?>(null) }
@@ -768,6 +771,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         accBroken = !ScreenOff.isReady() && ScreenOff.isEnabled(ctx)
     }
     val packs = remember { IconPacks.listPacks(ctx) }
+    // 468：内联 tab（状态栏 / 系统）在主页直接渲染对应分组的条目；真子页仍用 group
+    val effGroup = group ?: INLINE_TAB_GROUP[tab]
     // 467：列表外包一层 Box，方便在主页底部叠放液态玻璃 tab 条
     Box(Modifier.fillMaxSize()) {
     LazyColumn(
@@ -790,8 +795,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     val openGroup: (String) -> Unit = { id ->
                         val t = SETTINGS_TABS.indexOfFirst { id in it.groups }
                         if (t >= 0) switchTab(t)
-                        // 按键设置没有分类页，直接进独立子页（返回仍回到设置主页）
-                        if (id == "g_keys") open("shortcuts") else group = id
+                        when {
+                            // 内联组（状态栏 / 系统）：切到对应 tab 就直接可见，不用再进子页
+                            INLINE_TAB_GROUP.containsValue(id) -> Unit
+                            // 按键设置没有分类页，直接进独立子页（返回仍回到设置主页）
+                            id == "g_keys" -> open("shortcuts")
+                            else -> group = id
+                        }
                     }
                     // 按键设置：有 Agui 系统快捷键的机型，或有实体键盘的机型（Q25 / 雷火 M1 这类）
                     val all = SETTINGS_GROUPS.filter {
@@ -799,13 +809,16 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             ShortcutManager.hasSystemSupport(ctx) || ShortcutManager.hasHardKeyboard(ctx)
                     }
                     val visible = if (q.isEmpty()) {
-                        SETTINGS_TABS[tab].groups.mapNotNull { id -> all.firstOrNull { it.id == id } }
+                        // 内联 tab（状态栏 / 系统）的条目直接平铺在下面，不进入口卡
+                        SETTINGS_TABS[tab].groups
+                            .filter { it != INLINE_TAB_GROUP[tab] }
+                            .mapNotNull { id -> all.firstOrNull { it.id == id } }
                     } else {
                         all.filter { g ->
                             Lang.s(g.titleRes).contains(q, true) || Lang.s(g.descRes).contains(q, true)
                         }
                     }
-                    if (visible.isEmpty()) {
+                    if (visible.isEmpty() && q.isNotEmpty()) {
                         Text(
                             Lang.s(R.string.settings_search_empty),
                             fontSize = 13.sp,
@@ -813,150 +826,10 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
-                    } else {
+                    } else if (visible.isNotEmpty()) {
                         Spacer(Modifier.height(20.dp))
                         SettingsGroupCard(visible, dark) { openGroup(it) }
                     }
-                    // 467：用户指南 / 新手引导 / 赞助打赏三张固定卡并入「系统」tab，其余 tab 不再显示
-                    if (tab == SETTINGS_TABS.lastIndex) {
-                    // 用户指南钉在首页最下面：刚装上这个桌面的人多半不知道手势和胶囊怎么用，
-                    // 搜索也搜不到具体操作，所以给它一个固定位置，不进分类列表。
-                    Spacer(Modifier.height(2.dp))
-                    SettingsCard(
-                        Modifier.fillMaxWidth().wrapContentHeight(),
-                        radius = 24.dp, level = 0.9f, dark = dark
-                    ) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { open("guide") }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(26.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(Color(0xFF30B0C7)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.MenuBook, null,
-                                    tint = Color.White, modifier = Modifier.size(16.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    Lang.s(R.string.guide),
-                                    fontSize = 15.sp, color = glassTextColor(dark)
-                                )
-                                Text(
-                                    Lang.s(R.string.guide_desc),
-                                    fontSize = 11.sp,
-                                    color = glassSubTextColor(dark),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 2.dp)
-                                )
-                            }
-                            Spacer(Modifier.width(8.dp))
-                            Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
-                        }
-                    }
-                    }
-                if (tab == SETTINGS_TABS.lastIndex) {
-                }
-                // 408：新手引导重看入口（与首次启动向导同一份页面，向导不再自动弹出）
-                Spacer(Modifier.height(2.dp))
-                SettingsCard(
-                    Modifier.fillMaxWidth().wrapContentHeight(),
-                    radius = 24.dp, level = 0.9f, dark = dark
-                ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { open("onboarding") }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier
-                                .size(26.dp)
-                                .background(Color(0xFF2AA198).copy(alpha = 0.28f), RoundedCornerShape(9.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Filled.Replay, null,
-                                tint = Color(0xFF4FC4BA),
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-                        Column(
-                            Modifier.weight(1f).padding(horizontal = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                Lang.s(R.string.onb_replay_title),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = glassTextColor(dark)
-                            )
-                            Text(
-                                Lang.s(R.string.onb_replay_desc),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = glassSubTextColor(dark)
-                            )
-                        }
-                        Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
-                    }
-                }
-                // 434：赞助打赏入口（用户指定放新手引导下面）；点开收款码弹窗
-                Spacer(Modifier.height(2.dp))
-                SettingsCard(
-                    Modifier.fillMaxWidth().wrapContentHeight(),
-                    radius = 24.dp, level = 0.9f, dark = dark
-                ) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { open("donate") }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier
-                                .size(26.dp)
-                                .background(androidx.compose.ui.graphics.Color(0xFFE5537B).copy(alpha = 0.22f), RoundedCornerShape(9.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Filled.Favorite, null,
-                                tint = androidx.compose.ui.graphics.Color(0xFFE5537B),
-                                modifier = Modifier.size(15.dp)
-                            )
-                        }
-                        Column(
-                            Modifier.weight(1f).padding(horizontal = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                Lang.s(R.string.donate_title),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = glassTextColor(dark)
-                            )
-                            Text(
-                                Lang.s(R.string.donate_desc),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = glassSubTextColor(dark)
-                            )
-                        }
-                        Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark))
-                    }
-                }
                 }
             } else {
                 val def = SETTINGS_GROUPS.firstOrNull { it.id == cur }
@@ -967,7 +840,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
-        if (group == "g_island") {
+        if (effGroup == "g_island") {
             item {
                 SectionTitle(Lang.s(R.string.grp_island), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1105,7 +978,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
-        if (group == "g_sidebar") {
+        if (effGroup == "g_sidebar") {
             item {
                 SectionTitle(Lang.s(R.string.sec_sidebar), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1181,7 +1054,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (group == "g_home") {
+        if (effGroup == "g_home") {
             item {
                 SectionTitle(Lang.s(R.string.sec_home), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1248,7 +1121,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (group == "g_search") {
+        if (effGroup == "g_search") {
             item {
                 SectionTitle(Lang.s(R.string.sec_search), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1304,7 +1177,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (group == "g_status") {
+        if (effGroup == "g_status") {
             item {
                 // 379：状态栏设置拆「应用内 / 桌面」两组；427：应用内组重组——
                 // 模块环境独立分区；锁屏/快捷通知/控制中心三个界面各自独立分区，文案「接管」改「状态栏」
@@ -1765,7 +1638,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (group == "g_gesture") {
+        if (effGroup == "g_gesture") {
             item {
                 SectionTitle(Lang.s(R.string.sec_gesture), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1875,7 +1748,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
             }
         }
         // 按键设置已提到一级菜单「用法」里，这里不再保留二级入口
-        if (group == "g_home") {
+        if (effGroup == "g_home") {
             item {
                 SectionTitle(Lang.s(R.string.app_library), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1893,7 +1766,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (group == "g_look") {
+        if (effGroup == "g_look") {
             item {
                 SectionTitle(Lang.s(R.string.sec_appearance), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1905,6 +1778,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
                             onClick = { pickIconPack = true }
                         )
+                        // 468：更换壁纸从系统 tab 移到「图标与壁纸」
+                        SettingRow(Lang.s(R.string.change_wallpaper), dark = dark) { AppRepository.wallpaper(ctx) }
                         SettingToggle(
                             Lang.s(R.string.glass_icons),
                             Lang.s(R.string.glass_icons_desc),
@@ -1922,7 +1797,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
-        if (group == "g_look") {
+        if (effGroup == "g_look") {
             item {
                 SectionTitle(Lang.s(R.string.sec_wallpaper_rotate), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -2005,7 +1880,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (group == "g_home") {
+        if (effGroup == "g_home") {
             item {
                 SectionTitle(Lang.s(R.string.sec_badges), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -2045,13 +1920,14 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
-        if (group == "g_system") {
+        if (effGroup == "g_system") {
             item {
                 SectionTitle(Lang.s(R.string.sec_update), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         val hasNew = DuoState.lastSeenVersion.isNotBlank() &&
                                 UpdateChecker.isNewer(DuoState.lastSeenVersion, ver)
+                        if (group == null) {
                         SettingRow(
                             Lang.s(R.string.check_update),
                             when {
@@ -2073,8 +1949,11 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     )
                                 }
                             },
+                            divider = false,
                             onClick = { doCheck(silent = false) }
                         )
+                        }
+                        if (group != null) {
                         SettingToggle(
                             Lang.s(R.string.auto_check_update), Lang.s(R.string.auto_check_desc),
                             DuoState.autoCheckUpdate, dark
@@ -2106,17 +1985,21 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             divider = false,
                             trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
                             onClick = { UpdateChecker.openInBrowser(ctx, UpdateChecker.GITEE_PROJECT) })
+                        }
                     }
                 }
-                Text(
-                    Lang.s(R.string.update_note),
-                    fontSize = 11.sp,
-                    color = glassSubTextColor(dark),
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
-                )
+                if (group != null) {
+                    Text(
+                        Lang.s(R.string.update_note),
+                        fontSize = 11.sp,
+                        color = glassSubTextColor(dark),
+                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
+                    )
+                }
             }
         }
-        if (group == "g_system") {
+        // 468：隐私统计只在「系统」子页里展示
+        if (effGroup == "g_system" && group != null) {
             item {
                 SectionTitle(Lang.s(R.string.sec_privacy), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -2154,7 +2037,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
-        if (group == "g_system") {
+        // 468：备份与恢复只在系统 tab 一级展示，子页不重复
+        if (effGroup == "g_system" && group == null) {
             item {
                 SectionTitle(Lang.s(R.string.sec_backup), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -2187,11 +2071,12 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
-        if (group == "g_system") {
+        if (effGroup == "g_system") {
             item {
                 SectionTitle(Lang.s(R.string.sec_system), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
+                        if (group == null) {
                         SettingRow(
                             Lang.s(R.string.language),
                             Lang.displayName(langChoice),
@@ -2202,14 +2087,18 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         SettingRow(Lang.s(R.string.set_default_launcher), Lang.s(R.string.set_default_desc), dark) {
                             AppRepository.setDefaultLauncher(ctx)
                         }
-                        SettingRow(Lang.s(R.string.change_wallpaper), dark = dark) { AppRepository.wallpaper(ctx) }
-                        SettingRow(Lang.s(R.string.app_info_self), dark = dark) {
-                            AppRepository.appDetails(ctx, ctx.packageName)
-                        }
                         // 版本号直接从包信息读，避免每次发版忘了改这里的硬编码
                         SettingRow(Lang.s(R.string.about), Lang.s(R.string.about_subtitle, ver), dark = dark, divider = false)
+                        }
+                        if (group != null) {
+                        SettingRow(Lang.s(R.string.app_info_self), dark = dark, divider = false) {
+                            AppRepository.appDetails(ctx, ctx.packageName)
+                        }
+                        }
                     }
                 }
+                // 468：语言说明与重置等低频项收进子页，系统 tab 主页只露高频项
+                if (group != null) {
                 Text(
                     Lang.s(R.string.language_desc),
                     fontSize = 11.sp,
@@ -2227,6 +2116,38 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
                             divider = false
                         ) { askReset = true }
+                    }
+                }
+                }
+            }
+            // 468：系统 tab 主页的帮助与支持卡：指南 / 新手引导 / 赞助打赏 + 进子页的入口
+            if (group == null) {
+                item {
+                    SectionTitle(Lang.s(R.string.sec_help), dark)
+                    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            SettingRow(
+                                Lang.s(R.string.guide), Lang.s(R.string.guide_desc), dark,
+                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                                onClick = { open("guide") }
+                            )
+                            SettingRow(
+                                Lang.s(R.string.onb_replay_title), Lang.s(R.string.onb_replay_desc), dark,
+                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                                onClick = { open("onboarding") }
+                            )
+                            SettingRow(
+                                Lang.s(R.string.donate_title), Lang.s(R.string.donate_desc), dark,
+                                trailing = { Icon(Icons.Filled.Favorite, null, tint = Color(0xFFFF3B30)) },
+                                onClick = { open("donate") }
+                            )
+                            SettingRow(
+                                Lang.s(R.string.sys_more), Lang.s(R.string.sys_more_desc), dark,
+                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                                divider = false,
+                                onClick = { group = "g_system" }
+                            )
+                        }
                     }
                 }
             }

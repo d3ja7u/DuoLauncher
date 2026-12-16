@@ -125,7 +125,7 @@
     <string name="grp_gesture_desc">双击息屏、下滑面板、右滑搜索与胶囊手势</string>
     <string name="grp_search">搜索</string>
     <string name="grp_search_desc">搜索引擎、最近常用、搜索栏、搜索页与通讯录</string>
-    <string name="grp_look">外观与壁纸</string>
+    <string name="grp_look">图标与壁纸</string>
     <string name="grp_look_desc">透明图标、图标包、玻璃模糊强度与壁纸轮换</string>
     <string name="grp_system">更新与关于</string>
     <string name="grp_system_desc">检查更新、备份恢复、隐私统计、默认桌面与语言版本</string>
@@ -194,7 +194,7 @@
     <string name="smart_category_switch">智能分类</string>
     <string name="smart_category_desc">按应用类型自动归类；关闭后统一放入全部应用</string>
     <string name="edit_category_desc">手动为每个应用指定分类</string>
-    <string name="sec_appearance">外观</string>
+    <string name="sec_appearance">图标与壁纸</string>
     <string name="glass_blur">玻璃模糊强度</string>
     <string name="sec_icon_pack">图标包</string>
     <string name="current_icon_pack">当前图标包</string>
@@ -364,7 +364,7 @@
     <string name="stats_anon_id_none">未生成（统计未启用）</string>
     <string name="stats_note">仅用于统计设备安装量，首次启动会询问一次，可随时在此关闭。</string>
     <string name="stats_consent_title">匿名使用统计</string>
-    <string name="stats_consent_body">为了了解有多少设备在使用 DuoLauncher，应用会在首次启动、版本升级以及每天首次使用时，向统计服务发送一个随机匿名 ID、版本号、界面语言、Android 版本和设备机型名（如 Titan 2 Elite）。\n\n机型只是通用型号名，不含序列号、IMEI、Android ID 等唯一标识，也不含 IP、位置、通讯录、已安装应用列表或你的任何使用内容。\n\n你可以在「设置 → 隐私与统计」随时关闭；关闭后本机匿名 ID 会立即删除，之后不再发送任何数据。不上报也完全不影响启动器功能。</string>
+    <string name="stats_consent_body">首次启动和版本升级时，会发送随机匿名 ID、版本号和机型名，用来了解有多少设备在用。不含序列号、IMEI、位置、通讯录或任何使用内容。可在「设置 → 隐私与统计」随时关闭。</string>
     <string name="stats_keep_on">保持开启</string>
     <string name="stats_disable">关闭统计</string>
     <string name="batch_add_apps">批量添加应用</string>
@@ -617,7 +617,7 @@
     <string name="onb_perm_notif_t">通知使用权</string>
     <string name="onb_perm_notif_d">读取通知，把图标显示到状态栏上。</string>
     <string name="onb_perm_access_t">无障碍</string>
-    <string name="onb_perm_access_d">让桌面常驻前台，不被系统回收。</string>
+    <string name="onb_perm_access_d">让桌面常驻前台、不被系统回收；双击桌面空白处息屏、音乐胶囊显示也依赖此服务。</string>
     <string name="onb_perm_phone_t">电话权限</string>
     <string name="onb_perm_phone_d">来电时自动隐藏胶囊等悬浮内容。</string>
     <string name="onb_perm_open">去开启</string>
@@ -645,8 +645,11 @@
     <string name="donate_scan_hint">收款码已存相册：微信里点 扫一扫 → 右上角相册，选 duo_donate_qr 即可付款</string>
     <string name="donate_wechat_missing">未安装微信</string>
     <!-- 467：设置主页底部分类 tab -->
-    <string name="settings_tab_look">外观</string>
+    <string name="settings_tab_look">图标与壁纸</string>
     <string name="settings_tab_status">状态栏</string>
     <string name="settings_tab_interact">交互</string>
     <string name="settings_tab_system">系统</string>
+    <string name="sec_help">帮助与支持</string>
+    <string name="sys_more">更多设置</string>
+    <string name="sys_more_desc">更新设置、隐私统计、版本信息与重置</string>
 </resources>

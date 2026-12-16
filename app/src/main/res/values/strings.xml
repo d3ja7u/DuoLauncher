@@ -125,7 +125,7 @@
     <string name="grp_gesture_desc">Double-tap to sleep, swipe down for panels, swipe right for search and capsule gestures</string>
     <string name="grp_search">Search</string>
     <string name="grp_search_desc">Search engine, recent apps, search bar, search page and contacts</string>
-    <string name="grp_look">Appearance &amp; wallpaper</string>
+    <string name="grp_look">Icons &amp; Wallpaper</string>
     <string name="grp_look_desc">Transparent icons, icon packs, glass blur and wallpaper rotation</string>
     <string name="grp_system">Updates &amp; about</string>
     <string name="grp_system_desc">Update check, backup and restore, privacy, default home screen and language</string>
@@ -194,7 +194,7 @@
     <string name="smart_category_switch">Smart categories</string>
     <string name="smart_category_desc">Group apps by type automatically; off puts everything in All Apps</string>
     <string name="edit_category_desc">Assign a category to each app manually</string>
-    <string name="sec_appearance">Appearance</string>
+    <string name="sec_appearance">Icons &amp; Wallpaper</string>
     <string name="glass_blur">Glass blur intensity</string>
     <string name="sec_icon_pack">Icon Pack</string>
     <string name="current_icon_pack">Current icon pack</string>
@@ -364,7 +364,7 @@
     <string name="stats_anon_id_none">Not created (statistics off)</string>
     <string name="stats_note">Only used to count how many devices have the app installed. You are asked once on first launch and can turn it off here at any time.</string>
     <string name="stats_consent_title">Anonymous usage statistics</string>
-    <string name="stats_consent_body">To understand how many devices use DuoLauncher, the app sends a random anonymous ID, its version, the UI language, the Android version and the device model name (e.g. Titan 2 Elite) to a statistics service on first launch, after an upgrade, and once a day.\n\nThe model is only a generic model name. No serial number, IMEI, Android ID or other unique identifier, IP address, location, contacts, installed app list, or any of your content is collected.\n\nYou can turn this off at any time in Settings - Privacy and statistics. Turning it off immediately deletes the local anonymous ID and stops all further reports. Declining does not affect any launcher feature.</string>
+    <string name="stats_consent_body">On first launch and after updates we send a random anonymous ID, version and device model name to see how many devices use the app. No serial, IMEI, location, contacts or usage content is included. You can turn it off anytime in Settings → Privacy &amp; Stats.</string>
     <string name="stats_keep_on">Keep on</string>
     <string name="stats_disable">Turn off</string>
     <string name="batch_add_apps">Batch add apps</string>
@@ -617,7 +617,7 @@
     <string name="onb_perm_notif_t">Notification access</string>
     <string name="onb_perm_notif_d">Read notifications so their icons can appear on the status bar.</string>
     <string name="onb_perm_access_t">Accessibility</string>
-    <string name="onb_perm_access_d">Keeps the launcher resident in the foreground.</string>
+    <string name="onb_perm_access_d">Keeps the launcher resident in the foreground; double-tap-to-sleep and the music capsule overlay also rely on this service.</string>
     <string name="onb_perm_phone_t">Phone state</string>
     <string name="onb_perm_phone_d">Auto-hides floating content during incoming calls.</string>
     <string name="onb_perm_open">Grant</string>
@@ -645,8 +645,11 @@
     <string name="donate_scan_hint">QR saved to album — in WeChat: Scan → Albums (top right) → pick duo_donate_qr</string>
     <string name="donate_wechat_missing">WeChat is not installed</string>
     <!-- 467: settings home bottom tabs -->
-    <string name="settings_tab_look">Appearance</string>
+    <string name="settings_tab_look">Icons &amp; Wallpaper</string>
     <string name="settings_tab_status">Status bar</string>
     <string name="settings_tab_interact">Interaction</string>
     <string name="settings_tab_system">System</string>
+    <string name="sec_help">Help &amp; support</string>
+    <string name="sys_more">More settings</string>
+    <string name="sys_more_desc">Update options, privacy stats, version info &amp; reset</string>
 </resources>
