@@ -238,6 +238,12 @@ object DuoState {
         }
     }
 
+    /**
+     * 顶部是否有摄像头挖孔（Titan 2 Elite 左上角挖孔 = true；Titan 2 等无挖孔 = false）。
+     * 由 MainActivity 读 displayCutout 写入。有挖孔时 iOS 横排状态栏整体下移到系统状态栏
+     * 高度内（和普通应用状态栏同位置），无挖孔时贴顶靠边。
+     */
+    var hasCutout by mutableStateOf(false)          // 临时状态，不持久化
     /** 挖孔包围盒右边界（px）：左上角挖孔时 > 0，供 iOS 横排状态栏的时间横向让位 */
     var systemHoleRightPx by mutableStateOf(0)
     var holeRightDensity by mutableStateOf(1f)
@@ -245,11 +251,12 @@ object DuoState {
     val holeRightDp: Float
         get() = if (holeRightDensity > 0f) systemHoleRightPx / holeRightDensity else 0f
 
-    fun setHoleRight(px: Int, density: Float) {
+    fun setCutout(has: Boolean, holeRightPx: Int, density: Float) {
         if (density <= 0f) return
-        val p = if (px < 0) 0 else px
-        if (p != systemHoleRightPx || density != holeRightDensity) {
-            systemHoleRightPx = p
+        val hr = if (holeRightPx < 0) 0 else holeRightPx
+        if (has != hasCutout || hr != systemHoleRightPx || density != holeRightDensity) {
+            hasCutout = has
+            systemHoleRightPx = hr
             holeRightDensity = density
         }
     }

@@ -202,12 +202,6 @@ fun HomePage(
     val statusHeight = DuoState.statusBlockHeightDp()
     val cfg = LocalConfiguration.current
     val landscape = cfg.screenWidthDp > cfg.screenHeightDp
-    // iOS 横排状态栏时间横向让位：左上角挖孔（holeRight 明显小于屏宽一半）时把时间推到孔右侧，
-    // 避免时间撞进摄像头孔；居中/右侧挖孔或读不到时保持默认 32dp 不动。
-    val holeRightDp = DuoState.holeRightDp
-    val statusBarStartPadDp = if (holeRightDp > 0f && holeRightDp < cfg.screenWidthDp * 0.5f) {
-        (holeRightDp + 4f).coerceAtLeast(32f)
-    } else 32f
     // 顶部留白走 DuoState 的唯一口径：状态块和侧栏同侧时不再为它整块让位；
     // 系统状态栏 / 挖孔高度由 MainActivity 的 windowInsets 监听写入 DuoState
     // （取「状态栏高度」与「挖孔包围盒下沿」的较大值，角部挖孔也不会压住第一行），
@@ -1222,11 +1216,22 @@ fun HomePage(
                 dark = dark,
                 // iOS 风格是整行横排（左时间、右图标），铺满宽度；三合一保持原来的左/右窄列
                 modifier = if (DuoState.statusBarStyle == 1) {
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        // iOS 整行横排与三合一徽标同口径贴顶（顶部 = statusDrawTop）；左侧时间让开挖孔
-                        .padding(top = statusDrawTop.dp, start = statusBarStartPadDp.dp, end = 32.dp)
+                    if (DuoState.hasCutout) {
+                        // 有挖孔：整行下移到系统状态栏高度内垂直居中，时间横向让开挖孔，
+                        // 和普通应用里系统状态栏同位置（Titan 2 Elite 左上角挖孔）
+                        val startPad = (DuoState.holeRightDp + 4f).coerceAtLeast(32f)
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(DuoState.systemTopDp.dp)
+                            .padding(start = startPad.dp, end = 32.dp)
+                    } else {
+                        // 无挖孔（Titan 2 等）：左右靠边、靠近顶部
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .padding(top = 4.dp, start = 32.dp, end = 32.dp)
+                    }
                 } else {
                     Modifier
                         .align(if (DuoState.statusRight) Alignment.TopEnd else Alignment.TopStart)

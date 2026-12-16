@@ -98,12 +98,18 @@ object DuoStatusModule {
         ctx.packageManager.getPackageInfo(PKG, 0).versionCode
     }.getOrDefault(-1)
 
-    /** 378：内置模块 APK 的 versionCode */
-    fun bundledVersionCode(ctx: Context): Int = runCatching {
-        val info = ctx.packageManager.getPackageArchiveInfo(extractBundled(ctx).absolutePath, 0)
-        @Suppress("DEPRECATION")
-        info?.versionCode ?: -1
-    }.getOrDefault(-1)
+    /** 378：内置模块 APK 的 versionCode；465：内置包进程生命周期内不变，解析一次后内存缓存，
+     *  避免每次回桌面（onResume 60s 节流）都重新释放 2.5MB asset 到磁盘再解析 manifest。 */
+    private var bundledVcCache = -2
+    fun bundledVersionCode(ctx: Context): Int {
+        if (bundledVcCache >= -1) return bundledVcCache
+        bundledVcCache = runCatching {
+            val info = ctx.packageManager.getPackageArchiveInfo(extractBundled(ctx).absolutePath, 0)
+            @Suppress("DEPRECATION")
+            info?.versionCode ?: -1
+        }.getOrDefault(-1)
+        return bundledVcCache
+    }
 
     fun rootAvailable(): Boolean = runCatching {
         val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))

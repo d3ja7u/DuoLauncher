@@ -101,10 +101,6 @@
         </service>
 
         <service
-            android:name=".service.StatusOverlayService"
-            android:exported="false" />
-
-        <service
             android:name=".service.DuoLockService"
             android:exported="true"
             android:label="@string/duo_lock_label"

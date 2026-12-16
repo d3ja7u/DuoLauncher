@@ -106,8 +106,8 @@ class MainActivity : ComponentActivity() {
                 maxOf(barsTop, holeBottom, cutTop),
                 resources.displayMetrics.density
             )
-            // 挖孔右边界：左上角挖孔（如 TT2 Elite）时 > 0，iOS 横排状态栏时间据此横向让位
-            DuoState.setHoleRight(holeRight, resources.displayMetrics.density)
+            // 有挖孔（左上角/顶部）→ iOS 状态栏跟系统应用状态栏同位置；无挖孔 → 贴顶靠边
+            DuoState.setCutout(holeBottom > 0 || cutTop > 0, holeRight, resources.displayMetrics.density)
             // 圆角半径一起记下来：同一个人两台机器（TT2 / TT2 Elite）角半径不同，
             // 紧贴顶部的时间在角大的那台上会被圆角削掉一截，顶部状态块据此往下让。
             DuoState.setCornerTopRight(
@@ -175,8 +175,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // 桌面自绘状态栏：悬浮窗让位（回桌面不挂，避免两条）
-        com.duolauncher.service.StatusOverlayController.setHomeVisible(true, this)
         // 393: 锁屏安装新包后进程起了但桌面可能没走 onCreate，回前台补一次模块静默更新
         startModuleAutoUpdate("onResume")
         reloadApps()
@@ -251,8 +249,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         DuoState.homeForeground = false
-        // 离开桌面：按设置决定要不要在其他应用上方挂悬浮状态栏
-        com.duolauncher.service.StatusOverlayController.setHomeVisible(false, this)
         // 配置写盘做了 250ms 合并（避免拖滑块时连续写盘），离开桌面时强制落一次，
         // 保证用户切走 / 熄屏后改动不会停在合并窗口里。
         com.duolauncher.data.DuoState.flush()

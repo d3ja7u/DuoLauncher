@@ -118,7 +118,7 @@
     <string name="grp_home">主屏幕</string>
     <string name="grp_home_desc">图标行列、状态栏与页面点、翻页方向与布局锁定、批量添加或清除、应用资源库与角标</string>
     <string name="grp_sidebar">程序坞</string>
-    <string name="grp_sidebar_desc">显示与位置、条目编辑、图标大小与玻璃</string>
+    <string name="grp_sidebar_desc">显示与位置（左/右/底部）、条目编辑、图标大小与玻璃</string>
     <string name="grp_status">状态栏</string>
     <string name="grp_status_desc">时间、电量与信号徽标、位置、24 小时制与字号</string>
     <string name="grp_gesture">手势</string>
@@ -525,11 +525,11 @@
     <string name="guide">用户指南</string>
     <string name="guide_desc">主屏幕、资源库、搜索、侧边栏、音乐胶囊与按键的用法</string>
     <string name="guide_intro">下面按功能分成几节，随时可以照着试一下。</string>
-    <string name="guide_body"># 主屏幕\n- 左右滑动翻页，最右一页是 App 资源库。\n- 长按空白处打开菜单：编辑主屏幕、添加应用、添加系统小组件、启动器设置、更换壁纸。\n- 长按图标拖动排序。编辑模式下点图标左上角的「-」会把它移到资源库，不会卸载应用。\n# 资源库\n- 从最右一页继续左滑进入，翻页方向也可以在设置里反转。\n- 分类卡和 A–Z 列表两种视图，点右上角图标，或在页面顶部下拉切换。\n- 列表右侧的字母条可以点按或拖动，直接跳到对应分组。\n# 搜索\n- 在最左页右滑打开，也可以在侧边栏里放一个「搜索」按钮。\n- 一次搜索应用、联系人和网页，按回车直接打开第一个结果。\n- 左滑、上滑或返回键关闭。\n# 侧边栏\n- 屏幕边缘竖排的常用应用，点一下直接打开。\n- 在「设置 → 侧边栏」里改位置、图标大小和内容，长按图标可以移出侧边栏。\n# 音乐胶囊\n- 播放音乐时自动出现在屏幕顶部，浮在其它应用之上。\n- 点一下展开控制面板：切歌、拖动进度、跳回播放器。\n- 胶囊上左滑上一曲、右滑下一曲；长按暂停并收起，恢复播放后会自动回来。\n- 使用前要在「设置 → 音乐胶囊」里打开，并授予无障碍服务和通知使用权。\n# 手势与按键\n- 左半屏下滑打开通知栏，右半屏下滑打开控制中心。\n- 双击桌面空白处息屏，需要无障碍服务。\n- 实体键盘的字母键可以在「设置 → 按键设置」里分别绑定短按和长按动作。\n# 设置与备份\n- 长按主屏空白处，选「启动器设置」进入设置。\n- 界面语言在「设置 → 更新与关于」里切换，默认跟随系统。\n- 「设置 → 更新与关于 → 备份与恢复」可以导出和导入全部配置。\n# 状态栏\n- 桌面状态栏由启动器自绘，「设置 → 状态栏」可选样式（Duo 状态 / iOS 原始状态）、显示与否、左右位置、24 小时制与电量百分比数字。\n- 其他应用内由 duostatus 模块接管状态栏（需安装模块并在 LSPosed 勾选 SystemUI 作用域）；设置里分为「应用内状态栏」与「桌面状态栏」两组。\n- 应用内状态栏支持：接管开关、隐藏系统时钟与右侧图标（保留通知图标区）、时间显示在左或右、Duo / iOS 风格独立选择。\n- 启动器内置模块安装与静默自动更新：打开启动器时发现内置版本更新会自动安装（需 root）并重启 SystemUI；设置行内也可手动安装/更新。\n- 锁屏不显示自绘栏（锁屏保持系统原生）；三合一徽标 = 电量环 + 顶部百分比 + 中心 WiFi/信号条 + 底部信号点或制式文字。</string>
+    <string name="guide_body"># 主屏幕\n- 左右滑动翻页，最右一页是 App 资源库。\n- 长按空白处打开菜单：编辑主屏幕、添加应用、添加系统小组件、启动器设置、更换壁纸。\n- 长按图标拖动排序。编辑模式下点图标左上角的「-」会把它移到资源库，不会卸载应用。\n# 资源库\n- 从最右一页继续左滑进入，翻页方向也可以在设置里反转。\n- 分类卡和 A–Z 列表两种视图，点右上角图标，或在页面顶部下拉切换。\n- 列表右侧的字母条可以点按或拖动，直接跳到对应分组。\n# 搜索\n- 在最左页右滑打开，也可以在侧边栏里放一个「搜索」按钮。\n- 一次搜索应用、联系人和网页，按回车直接打开第一个结果。\n- 左滑、上滑或返回键关闭。\n# 程序坞\n- 屏幕边缘竖排或底部横排的常用应用，点一下直接打开。\n- 在「设置 → 程序坞」里改位置（左侧/右侧/底部）、图标大小和内容，长按图标可以移出程序坞。\n# 音乐胶囊\n- 播放音乐时自动出现在屏幕顶部，浮在其它应用之上。\n- 点一下展开控制面板：切歌、拖动进度、跳回播放器。\n- 胶囊上左滑上一曲、右滑下一曲；长按暂停并收起，恢复播放后会自动回来。\n- 使用前要在「设置 → 音乐胶囊」里打开，并授予无障碍服务和通知使用权。\n# 手势与按键\n- 左半屏下滑打开通知栏，右半屏下滑打开控制中心。\n- 双击桌面空白处息屏，需要无障碍服务。\n- 实体键盘的字母键可以在「设置 → 按键设置」里分别绑定短按和长按动作。\n# 设置与备份\n- 长按主屏空白处，选「启动器设置」进入设置。\n- 界面语言在「设置 → 更新与关于」里切换，默认跟随系统。\n- 「设置 → 更新与关于 → 备份与恢复」可以导出和导入全部配置。\n# 状态栏\n- 桌面状态栏由启动器自绘，「设置 → 状态栏」可选样式（Duo 状态 / iOS 状态）、显示与否、左右位置、24 小时制与电量百分比数字。\n- 其他应用内由 duostatus 模块接管状态栏（需安装模块并在 LSPosed 勾选 SystemUI 作用域）；设置里分为「应用内状态栏」与「桌面状态栏」两组。\n- 应用内状态栏支持：接管开关、隐藏系统时钟与右侧图标（保留通知图标区）、时间显示在左或右、Duo / iOS 风格独立选择。\n- 启动器内置模块安装与静默自动更新：打开启动器时发现内置版本更新会自动安装（需 root）并重启 SystemUI；设置行内也可手动安装/更新。\n- 锁屏不显示自绘栏（锁屏保持系统原生）；三合一徽标 = 电量环 + 顶部百分比 + 中心 WiFi/信号条 + 底部信号点或制式文字。</string>
     <string name="status_style">桌面状态栏样式</string>
-    <string name="status_style_desc">桌面自绘状态栏的样式：Duo 状态（三合一徽标）或 iOS 原始整行</string>
+    <string name="status_style_desc">桌面自绘状态栏的样式：Duo 状态（三合一徽标）或 iOS 状态整行</string>
     <string name="status_style_tri">Duo 状态</string>
-    <string name="status_style_ios">iOS 原始状态</string>
+    <string name="status_style_ios">iOS 状态</string>
     <string name="show_status">显示状态</string>
     <string name="show_status_desc">关闭后 Duo 状态与 iOS 状态都不显示</string>
     <string name="duo_module">状态栏模块</string>
@@ -547,12 +547,13 @@
     <string name="sysui_restart_fail">重启失败：无 root 权限，请重启手机或在 LSPosed 管理器重启 SystemUI</string>
     <string name="duo_module_update">更新模块</string>
     <string name="mod_app_bar">应用内状态栏</string>
-    <string name="sec_mod_env">模块环境</string>
-    <string name="sec_lock_bar">锁屏</string>
-    <string name="sec_shade_bar">快捷通知</string>
-    <string name="sec_cc_bar">控制中心</string>
-    <string name="sec_mod_bar">应用内状态栏（其他应用）</string>
-    <string name="sec_desk_bar">桌面状态栏</string>
+    <string name="sec_mod_env">模块环境（需要 Root）</string>
+    <string name="sec_lock_bar">锁屏（需要 Root）</string>
+    <string name="sec_shade_bar">快捷通知（需要 Root）</string>
+    <string name="sec_cc_bar">控制中心（需要 Root）</string>
+    <string name="sec_mod_bar">应用内状态栏（其他应用 · 需要 Root）</string>
+    <string name="mod_bar_device_note">应用内状态栏目前已在 Titan 2 / Titan 2 Elite 上测试可用，其他机型暂不保证正常生效。</string>
+    <string name="sec_desk_bar">桌面状态栏（免 Root）</string>
     <string name="mod_app_bar_desc">开启后 DuoStatus 在其他应用内接管系统状态栏，显示 Duo/iOS 状态；关闭则显示原生状态栏（需在 LSPosed 中启用模块作用域）</string>
     <string name="mod_hide_icons">隐藏系统图标</string>
     <string name="mod_notif_mono">黑白通知图标</string>
@@ -567,7 +568,7 @@
     <string name="mod_time_right">时间显示在右侧</string>
     <string name="mod_time_right_desc">接管状态栏的时间显示在右侧，默认在左侧</string>
     <string name="mod_bar_style">应用内状态栏样式</string>
-    <string name="mod_bar_style_desc">模块接管栏使用 Duo 状态或 iOS 原始状态，与桌面自绘栏独立</string>
+    <string name="mod_bar_style_desc">模块接管栏使用 Duo 状态或 iOS 状态，与桌面自绘栏独立</string>
     <string name="status_overlay">在其他应用中显示</string>
     <string name="status_overlay_desc">开启后其他应用前台时，在系统状态栏正下方挂一条悬浮状态栏（样式跟随状态栏设置；需授予「显示在其他应用上层」权限）</string>
     <string name="status_overlay_perm">请先允许「显示在其他应用上层」，再打开此开关</string>
@@ -579,7 +580,7 @@
     <string name="desk_notifs">显示通知图标</string>
     <string name="status_mark">状态栏Logo</string>
     <string name="status_mark_desc">在蜂窝信号左侧显示一个 Logo，桌面与应用内状态栏同时生效（应用内需模块），内置多款图标，支持自定义图片</string>
-    <string name="desk_sec_layout">布局与样式</string>
+    <string name="desk_sec_layout">布局与样式（免 Root）</string>
     <string name="desk_sec_content">内容与Logo</string>
     <string name="desk_sec_diag">权限与状态</string>
     <string name="duo_module_env">环境状态</string>
@@ -597,7 +598,7 @@
     <string name="onb_back">返回</string>
     <string name="onb_welcome_title">欢迎使用 DuoLauncher</string>
     <string name="onb_welcome_body">四步快速上手 DuoLauncher。</string>
-    <string name="onb_feat_statusbar_t">自绘状态栏</string>
+    <string name="onb_feat_statusbar_t">个性化状态栏</string>
     <string name="onb_feat_statusbar_d">iOS 风格 / Duo 灵动岛替换系统状态栏，实时显示时间、电量与通知。</string>
     <string name="onb_feat_island_t">音乐胶囊</string>
     <string name="onb_feat_island_d">听歌时桌面上会浮出实时播放信息胶囊。</string>
@@ -636,9 +637,10 @@
     <string name="onb_replay_title">再看一次新手引导</string>
     <string name="onb_replay_desc">重新走一遍首次启动向导。</string>
     <string name="donate_title">赞助打赏</string>
-    <string name="donate_desc">感谢您的使用，觉得好用的话，可以打赏一下开发者，金额随意。</string>
-    <string name="donate_dialog_hint">另一台设备用微信「扫一扫」扫本码；本机点下方按钮即可存码到相册并打开微信。</string>
-    <string name="donate_note">请备注您的昵称，感谢支持！</string>
+    <string name="donate_desc">感谢使用 DuoLauncher！如果觉得好用的话，欢迎打赏，多少随意，没有也一样免费使用。</string>
+    <string name="donate_way1">方式一：另一台设备用微信「扫一扫」扫本码</string>
+    <string name="donate_way2">方式二：本机点下方按钮，存码到相册并打开微信</string>
+    <string name="donate_note">打赏时请备注您的昵称，感谢支持！</string>
     <string name="donate_go_wechat">存码并打开微信</string>
     <string name="donate_scan_hint">收款码已存相册：微信里点 扫一扫 → 右上角相册，选 duo_donate_qr 即可付款</string>
     <string name="donate_wechat_missing">未安装微信</string>

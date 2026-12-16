@@ -473,34 +473,52 @@ private object StatusBus {
     private var pending: Job? = null
     private var inFlight: Job? = null
     /** 388：充电真值后台心跳——界面不可见/息屏时 StatusBus 停采，
-     *  但接管栏在其他应用上方仍然显示，真值不能断；每分钟一次轻量读
-     *  （sysfs 一次 + sticky 广播一次），代价可忽略 */
+     *  但接管栏在其他应用上方仍然显示，真值不能断。
+     *  465：改插/拔电广播事件驱动（初始 sticky 读一次），只保留 15 分钟兜底轮询防个别
+     *  ROM 吞广播；周期唤醒从每分钟一次（≈1440 次/天）降到 ≈0。 */
     private var heartbeat: Job? = null
+    private var powerReceiver: BroadcastReceiver? = null
     private fun ensureHeartbeat(ctx: Context) {
-        if (heartbeat != null) return
+        if (powerReceiver != null) return
+        val app = ctx.applicationContext
+        val readTruth = {
+            runCatching {
+                val sys = runCatching {
+                    val f = java.io.File("/sys/class/power_supply/battery/status")
+                    if (f.canRead()) f.readText().trim() else null
+                }.getOrDefault(null)
+                var charging = false
+                val sticky = app.registerReceiver(
+                    null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                if (sticky != null) {
+                    val st = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+                    charging = st == BatteryManager.BATTERY_STATUS_CHARGING ||
+                            st == BatteryManager.BATTERY_STATUS_FULL
+                    when {
+                        sys.equals("Charging", true) || sys.equals("Full", true) -> charging = true
+                        sys.equals("Discharging", true) || sys.equals("Not charging", true) -> charging = false
+                    }
+                }
+                pushChargingTruth(app, charging)
+            }
+        }
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) { readTruth() }
+        }
+        ContextCompat.registerReceiver(
+            app, r,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_POWER_CONNECTED)
+                addAction(Intent.ACTION_POWER_DISCONNECTED)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        powerReceiver = r
+        readTruth()
         heartbeat = scope.launch {
             while (isActive) {
-                delay(60_000)
-                runCatching {
-                    val app = ctx.applicationContext
-                    val sys = runCatching {
-                        val f = java.io.File("/sys/class/power_supply/battery/status")
-                        if (f.canRead()) f.readText().trim() else null
-                    }.getOrDefault(null)
-                    var charging = false
-                    val sticky = app.registerReceiver(
-                        null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-                    if (sticky != null) {
-                        val st = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-                        charging = st == BatteryManager.BATTERY_STATUS_CHARGING ||
-                                st == BatteryManager.BATTERY_STATUS_FULL
-                        when {
-                            sys.equals("Charging", true) || sys.equals("Full", true) -> charging = true
-                            sys.equals("Discharging", true) || sys.equals("Not charging", true) -> charging = false
-                        }
-                    }
-                    pushChargingTruth(app, charging)
-                }
+                delay(15 * 60_000L)
+                readTruth()
             }
         }
     }
@@ -764,7 +782,8 @@ fun DuoStatusBar(dark: Boolean, modifier: Modifier = Modifier, forceInk: Color? 
     // 这里按实测文本宽度等比缩字号（最低 0.62 倍），保证时间永远是单行且整段可见。
     BoxWithConstraints(
         modifier.then(Modifier.onGloballyPositioned { blockBounds = it.boundsInWindow() }),
-        contentAlignment = Alignment.TopCenter
+        // iOS 横排（有挖孔时父层给了系统状态栏高度）垂直居中；三合一徽标仍贴顶
+        contentAlignment = if (DuoState.statusBarStyle == 1) Alignment.Center else Alignment.TopCenter
     ) {
         val availPx = constraints.maxWidth
         // 留 3% 余量：贴着边缘看起来就像被裁掉了，留一点空更稳
@@ -1099,10 +1118,9 @@ private fun rememberNotifIcons(): State<List<androidx.compose.ui.graphics.ImageB
         }
         try {
             refresh()
-            while (isActive) {
-                delay(30_000)
-                refresh()
-            }
+            // 465：变更全部由 ACTION_CHANGED 广播推送；协程只活到组合结束用于注销接收器，
+            // 不再每 30s 做一次「读 raw 比对」的冗余轮询
+            kotlinx.coroutines.awaitCancellation()
         } finally {
             runCatching { ctx.unregisterReceiver(receiver) }
         }
@@ -1179,8 +1197,8 @@ private fun IosStatusRow(
                 var x = 0f
                 if (hasMark) {
                     val mh = 16f * u
-                    // 426：光学下移 0.6dp——Logo 字形在 16dp 框内视觉偏上
-                    translate(0f, (size.height - mh) / 2f + 0.6f * u) {
+                    // 452：黑莓 vector 在 24×24 viewport 内 path 几何居中，Logo 直接几何居中于画布即可与居中族对齐
+                    translate(0f, (size.height - mh) / 2f) {
                         if (customMarkBmp != null) {
                             drawImage(customMarkBmp, dstSize = androidx.compose.ui.unit.IntSize(mh.toInt(), mh.toInt()))
                         } else if (markPainter != null) {
@@ -1225,15 +1243,15 @@ private fun IosStatusRow(
                     if (showWifi) x += gap * u
                 } else {
                     val lv = status.level
-                    // 426：底对齐画布下沿 → 垂直居中的 15dp 区内底对齐，与 Logo/电池同中心（原底对齐让信号格相对偏下）
-                    val clH = 15f * u
-                    val clTop = (size.height - clH) / 2f
+                    // 452：单卡信号条仍底对齐阶梯，但让最高柱中心与画布中心重合，
+                    // 与居中族的 Logo/电池/WiFi 同中心（原 15dp 区间底对齐让信号条视觉偏下）
+                    val clBottom = size.height / 2f + heights[3] * u / 2f
                     for (i in 0..3) {
                         val bh = heights[i] * u
                         val bx = x + i * (barW * u + barGap * u)
                         drawRoundRect(
                             color = if (i < lv) inkColor else inkColor.copy(alpha = 0.35f),
-                            topLeft = Offset(bx, clTop + (clH - bh)),
+                            topLeft = Offset(bx, clBottom - bh),
                             size = Size(barW * u, bh),
                             cornerRadius = CornerRadius(1.2f * u)
                         )

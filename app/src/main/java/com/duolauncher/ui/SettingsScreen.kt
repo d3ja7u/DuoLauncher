@@ -1309,6 +1309,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 // 427：模块已安装——应用内状态栏 + 三个界面各自独立分区
                 if (moduleInstalled.value) {
                     SectionTitle(Lang.s(R.string.sec_mod_bar), dark)
+                    Text(
+                        Lang.s(R.string.mod_bar_device_note),
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = if (dark) Color(0xFF8E8E93) else Color(0xFF6D6D6E),
+                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
+                    )
                     SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                         Column(Modifier.padding(vertical = 6.dp)) {
                             // 373：模块独立开关——应用内状态栏与隐藏系统图标（保留通知图标区）
@@ -2693,7 +2700,16 @@ private fun DonateScreen(nav: Nav, dark: Boolean, onBack: () -> Unit) {
         ) {
             Spacer(Modifier.height(8.dp))
             Text(
-                Lang.s(R.string.donate_dialog_hint),
+                Lang.s(R.string.donate_way1),
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                color = glassSubTextColor(dark),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                Lang.s(R.string.donate_way2),
                 fontSize = 13.sp,
                 lineHeight = 20.sp,
                 color = glassSubTextColor(dark),
@@ -2704,18 +2720,9 @@ private fun DonateScreen(nav: Nav, dark: Boolean, onBack: () -> Unit) {
             Image(
                 painterResource(R.drawable.donate_qr), null,
                 modifier = Modifier
-                    .size(240.dp)
+                    .size(300.dp)
                     .clip(RoundedCornerShape(14.dp)),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit
-            )
-            Spacer(Modifier.height(14.dp))
-            Text(
-                Lang.s(R.string.donate_note),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = glassTextColor(dark),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(26.dp))
             GlassPrimaryButton(Lang.s(R.string.donate_go_wechat), dark, onClick = {
