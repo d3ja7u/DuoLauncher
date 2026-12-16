@@ -2,7 +2,7 @@
 
 **简体中文** | [English](README.en.md)
 
-DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——以三合一状态栏与 iOS 界面元素为核心，标志性 Duo 环形徽标、玻璃质感界面，设计简约清爽，分享给同样喜欢这个风格的朋友们。
+DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——以标志性的 Duo 三合一环形状态栏与 iOS 界面元素为核心，玻璃质感界面，设计简约清爽，分享给同样喜欢这个风格的朋友们。
 
 内置功能：双风格状态栏、音乐胶囊、程序坞、应用资源库、侧滑搜索、实体按键快捷绑定。
 
@@ -11,7 +11,7 @@ DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——�
 > 截图使用的图标包为锤子图标包（Smartisan OS）。
 
 [![GitHub Release](https://img.shields.io/github/v/release/d3ja7u/DuoLauncher?label=github)](https://github.com/d3ja7u/DuoLauncher/releases/latest)
-[![Gitee Release](https://img.shields.io/gitee/v/release/d3ja7u/DuoLauncher?label=gitee)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
+[![Gitee Release](https://img.shields.io/badge/gitee-release-c71b36)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
 [![License](https://img.shields.io/github/license/d3ja7u/DuoLauncher)](LICENSE)
 
 <p align="center">

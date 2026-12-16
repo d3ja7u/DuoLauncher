@@ -2,7 +2,7 @@
 
 [简体中文](README.md) | **English**
 
-DuoLauncher is a personal project — a minimalist launcher I crafted in the spirit of the iPhone Duo style: the trinity status bar and iOS interface elements at its heart, the signature Duo ring badge, and glass-style surfaces, simple and clean by design. It is shared with everyone who loves this style as much as I do.
+DuoLauncher is a personal project — a minimalist launcher I crafted in the spirit of the iPhone Duo style: the signature Duo trinity ring status bar and iOS interface elements at its heart, with glass-style surfaces, simple and clean by design. It is shared with everyone who loves this style as much as I do.
 
 Inside you'll find a dual-style status bar, music capsule, dock, app library, swipe-to-search, and hardware-key shortcuts.
 
@@ -11,7 +11,7 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 > The screenshots use the Smartisan OS icon pack.
 
 [![GitHub Release](https://img.shields.io/github/v/release/d3ja7u/DuoLauncher?label=github)](https://github.com/d3ja7u/DuoLauncher/releases/latest)
-[![Gitee Release](https://img.shields.io/gitee/v/release/d3ja7u/DuoLauncher?label=gitee)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
+[![Gitee Release](https://img.shields.io/badge/gitee-release-c71b36)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
 [![License](https://img.shields.io/github/license/d3ja7u/DuoLauncher)](LICENSE)
 
 <p align="center">
