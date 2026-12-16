@@ -2,8 +2,6 @@
 
 [简体中文](README.md) | **English**
 
-**Minimal — but unmistakable.**
-
 DuoLauncher is a personal project — a minimalist launcher I crafted in the spirit of the iPhone Duo style: the trinity status bar and iOS interface elements at its heart, the signature Duo ring badge, and glass-style surfaces, simple and clean by design. It is shared with everyone who loves this style as much as I do.
 
 Inside you'll find a dual-style status bar, music capsule, dock, app library, swipe-to-search, and hardware-key shortcuts.
