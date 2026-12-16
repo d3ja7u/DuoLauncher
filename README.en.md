@@ -16,16 +16,21 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 
 <p align="center">
   <img src="screenshots/01-home.jpg" width="23%">
-  <img src="screenshots/02-sidebar-music.jpg" width="23%">
-  <img src="screenshots/03-library-categories.jpg" width="23%">
-  <img src="screenshots/04-library-list.jpg" width="23%">
+  <img src="screenshots/09-home-bottom-dock.jpg" width="23%">
+  <img src="screenshots/02-music-capsule-home.jpg" width="23%">
   <img src="screenshots/05-player-panel.jpg" width="23%">
-  <img src="screenshots/06-search.jpg" width="23%">
+  <img src="screenshots/10-control-center.jpg" width="23%">
+  <img src="screenshots/11-notification-shade.jpg" width="23%">
+  <img src="screenshots/12-system-settings-duo.jpg" width="23%">
+  <img src="screenshots/13-system-settings-ios.jpg" width="23%">
   <img src="screenshots/07-settings.jpg" width="23%">
   <img src="screenshots/08-shortcut-keys.jpg" width="23%">
+  <img src="screenshots/03-library-categories.jpg" width="23%">
+  <img src="screenshots/04-library-list.jpg" width="23%">
+  <img src="screenshots/06-search.jpg" width="23%">
 </p>
 
-> All screenshots were taken on a Unihertz Titan 2 Elite (v1.8.0) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
+> All screenshots were taken on Unihertz Titan 2 series devices (v1.8.2) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
 
 ---
 
