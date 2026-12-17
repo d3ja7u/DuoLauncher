@@ -634,6 +634,8 @@ fun DuoDialog(
         // 424：与桌面长按菜单同款磨砂卡；opaque→加重色调层保证长文字可读
         // 内容超高时限制到屏幕 72% 并允许内部滚动，避免底部按钮被截断
         val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.72f
+        // 477：外层全屏容器锁垂直居中，避免小弹窗贴顶
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box {
             IosFrostCard(dark = dark, strong = opaque,
                 modifier = Modifier.fillMaxWidth(widthFraction).heightIn(max = maxH)) {
@@ -664,6 +666,7 @@ fun DuoDialog(
                     tint = Color.White, modifier = Modifier.size(16.dp)
                 )
             }
+        }
         }
     }
 }

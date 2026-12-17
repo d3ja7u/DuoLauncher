@@ -542,8 +542,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     val subListState = remember(group) { LazyListState() }
     /** 主页搜索词：只过滤分组标题与说明，进入子页后原样保留，返回还能接着点 */
     var searchText by remember { mutableStateOf("") }
-    /** 467：当前选中的底部分类 tab；上次选择写进 DuoState.settingsTab 持久化 */
-    var tab by remember { mutableStateOf(DuoState.settingsTab.coerceIn(SETTINGS_TABS.indices)) }
+    /** 477：每次打开设置固定从第一个 tab（外观）开始，不再恢复上次停留的 tab */
+    var tab by remember { mutableStateOf(0) }
     val switchTab: (Int) -> Unit = { t ->
         tab = t
         DuoState.settingsTab = t
@@ -2538,11 +2538,7 @@ internal fun UpdateResultDialog(
                 GlassPrimaryButton(Lang.s(R.string.retry), dark, onRetry)
             }
         } else if (info != null && !hasNew) {
-            // 已是最新：只留标题和一个关闭按钮（475：居中）。
-            // 版本对比「当前 vX → 最新 vX」与复制/打开链接在这里没有任何用处。
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                GlassPrimaryButton(Lang.s(R.string.close), dark, onDismiss)
-            }
+            // 已是最新：标题 + 左上角关闭钮足够（476：去掉多余的文字关闭按钮）
         } else if (info != null) {
             val rel = info
             val st = dlState
