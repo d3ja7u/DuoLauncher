@@ -199,7 +199,7 @@ object DuoState {
     /** 总开关：任意界面屏幕边缘挂触控条，点按 / 向内滑展开程序坞面板 */
     var gdockEnabled by mutableStateOf(false)
     /** 触控条挂左侧还是右侧（默认右） */
-    var gdockEdge by mutableStateOf("right")  // iter9：挂载位置 left/right/bottom，面板跟随边
+    var gdockEdge by mutableStateOf("right")  // iter10：挂载位置 left/right，面板跟随边
     /** 双栏模式：最近 + 常用并排；单栏则底部一键切换 */
     var gdockShowDock by mutableStateOf(false)
     var gdockStripY by mutableStateOf(0.5f)
@@ -632,6 +632,7 @@ object DuoState {
             sidebarBottom = o.optBoolean("sbBottom", false)
             gdockEnabled = o.optBoolean("gdock", false)
             gdockEdge = o.optString("gdockEdge", if (o.optBoolean("gdockLeft", false)) "left" else "right")
+            if (gdockEdge == "bottom") gdockEdge = "right"  // iter10：底边挂边已移除，旧值迁右
             gdockShowDock = o.optBoolean("gdockDock", false)
             gdockStripY = o.optDouble("gdockY", 0.5).toFloat()
             gdockHeightDp = o.optDouble("gdockH", 420.0).toFloat()

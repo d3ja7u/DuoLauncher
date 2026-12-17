@@ -1126,15 +1126,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         SettingRow(Lang.s(R.string.gdock_edge),
                             when (DuoState.gdockEdge) {
                                 "left" -> Lang.s(R.string.left_short)
-                                "bottom" -> Lang.s(R.string.bottom_short)
                                 else -> Lang.s(R.string.right_short)
                             }, dark,
                             trailing = {
                                 SegmentedChips(
                                     options = listOf(
                                         "left" to Lang.s(R.string.left_short),
-                                        "right" to Lang.s(R.string.right_short),
-                                        "bottom" to Lang.s(R.string.bottom_short)
+                                        "right" to Lang.s(R.string.right_short)
                                     ),
                                     selected = DuoState.gdockEdge,
                                     dark = dark
