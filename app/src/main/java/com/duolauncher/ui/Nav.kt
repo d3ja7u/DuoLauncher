@@ -8,8 +8,6 @@ class Nav(
     /** 打开搜索页：与跳转 App 资源库一样，用 pager 的 animateScrollToPage */
     val openSearch: () -> Unit,
     val openSettings: () -> Unit,
-    /** 484：控制中心爱心钮直达赞助页 */
-    val openDonate: () -> Unit,
     val openSidebarEditor: () -> Unit,
     val openCategoryEditor: () -> Unit,
     val openHiddenEditor: () -> Unit,

@@ -2564,22 +2564,7 @@ internal fun UpdateResultDialog(
                 GlassPrimaryButton(Lang.s(R.string.retry), dark, onRetry)
             }
         } else if (info != null && !hasNew) {
-            // 484：原是空内容，弹窗太扁；补一行居中说明把卡片撑高一点
-            Column(
-                Modifier.fillMaxWidth().padding(vertical = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    Icons.Filled.CheckCircle, null,
-                    tint = glassBlue, modifier = Modifier.size(30.dp)
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    // 484：文案说「当前」，用本机版本号而不是远端版本号
-                    Lang.s(R.string.update_up_to_date_body, localVersion),
-                    fontSize = 13.sp, color = glassSubTextColor(dark)
-                )
-            }
+            // 已是最新：标题 + 左上角关闭钮足够（476：去掉多余的文字关闭按钮）
         } else if (info != null) {
             val rel = info
             val st = dlState
