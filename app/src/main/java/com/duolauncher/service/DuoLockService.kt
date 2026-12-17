@@ -92,6 +92,7 @@ class DuoLockService : AccessibilityService() {
         // 灵动岛挂在这个无障碍服务上：TYPE_ACCESSIBILITY_OVERLAY 不需要额外悬浮窗授权，
         // 服务断开时覆盖层也会被系统一起收掉
         com.duolauncher.overlay.IslandOverlay.ensure(this)
+        com.duolauncher.overlay.GlobalDockOverlay.ensure(this)
         com.duolauncher.overlay.IslandTriggers.start(this)
         // 进程刚起来时 DuoState 的存档可能还没落定，ensure 会看到默认的「关」而跳过挂窗。
         // 稍后再对齐一次，避免用户明明开着灵动岛、重启后却要进设置里拨一下开关才出现。
@@ -99,6 +100,7 @@ class DuoLockService : AccessibilityService() {
         // 服务刚连上时系统可能紧接着走一次 unbind，那条对齐任务就没了。
         Handler(Looper.getMainLooper()).postDelayed({
             com.duolauncher.overlay.IslandOverlay.refresh()
+            com.duolauncher.overlay.GlobalDockOverlay.refresh()
             com.duolauncher.overlay.IslandTriggers.recompute()
         }, 800L)
     }
@@ -698,6 +700,7 @@ class DuoLockService : AccessibilityService() {
         cancelChains()
         com.duolauncher.overlay.IslandTriggers.stop()
         com.duolauncher.overlay.IslandOverlay.remove()
+        com.duolauncher.overlay.GlobalDockOverlay.remove()
         super.onDestroy()
     }
 

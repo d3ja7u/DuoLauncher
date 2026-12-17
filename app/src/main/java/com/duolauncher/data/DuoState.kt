@@ -195,6 +195,15 @@ object DuoState {
     // 程序坞「底部」模式：为 true 时侧栏不再走左/右纵向通道，改在屏幕底部横向铺开
     // （sidebarLeft 仍保留旧值，底部模式下不参与布局判断；旧存档没有此键 → 默认 false）
     var sidebarBottom by mutableStateOf(false)
+    // ── 全局 Dock：免 Root 全局侧边栏（无障碍覆盖层，与音乐胶囊同链路）──
+    /** 总开关：任意界面屏幕边缘挂触控条，点按 / 向内滑展开程序坞面板 */
+    var gdockEnabled by mutableStateOf(false)
+    /** 触控条挂左侧还是右侧（默认右） */
+    var gdockLeft by mutableStateOf(false)
+    /** 双栏模式：最近 + 常用并排；单栏则底部一键切换 */
+    var gdockDual by mutableStateOf(false)
+    /** 面板最大高度（dp） */
+    var gdockHeightDp by mutableStateOf(420f)
     // 「顶部额外留白」：0 = 只按系统状态栏 / 挖孔自动避让（推荐）。
     // 老存档里的 88 是旧版"整块让位"的默认值，load() 里已迁移成 0；
     // 新装也必须是 0，否则第一行会被顶到 120dp 以下。
@@ -620,6 +629,10 @@ object DuoState {
             smartCategory = o.optBoolean("smart", true)
             sidebarLeft = o.optBoolean("left", false)
             sidebarBottom = o.optBoolean("sbBottom", false)
+            gdockEnabled = o.optBoolean("gdock", false)
+            gdockLeft = o.optBoolean("gdockLeft", false)
+            gdockDual = o.optBoolean("gdockDual", false)
+            gdockHeightDp = o.optDouble("gdockH", 420.0).toFloat()
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
             // 这个值只剩「额外再加多少」。旧存档里的 88（老默认，没人真调过）迁移成 0，
             // 否则第一行图标会比系统状态栏低出一大截。cutoutV2 保证迁移只做一次。
@@ -889,6 +902,10 @@ object DuoState {
             val slots = JSONObject(); homeSlots.forEach { (k, v) -> slots.put(k, v) }
             o.put("homeSlots", slots)
             o.put("sidebar", JSONArray(sidebar.map { it.encode() }))
+            o.put("gdock", gdockEnabled)
+            o.put("gdockLeft", gdockLeft)
+            o.put("gdockDual", gdockDual)
+            o.put("gdockH", gdockHeightDp.toDouble())
             o.put("hidden", JSONArray(hidden))
             o.put("folders", JSONArray(folders.map { it.encode() }))
             o.put("iconPack", iconPack)
