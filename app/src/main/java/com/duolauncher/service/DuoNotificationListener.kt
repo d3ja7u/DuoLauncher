@@ -88,7 +88,9 @@ class DuoNotificationListener : NotificationListenerService() {
     private var artKey: String = ""
     private var artCache: Bitmap? = null
     /** 上一次用的原图（未缩放）：通知重复 post 时是同一个实例，可直接判等复用 */
-    private var artRaw: Bitmap? = null
+    /** 488：改弱引用——原图本来就被 MediaMetadata 持有，这里再强引用只为做「原图是否换了」的身份比较，白占几 MB */
+    private var artRawRef = java.lang.ref.WeakReference<Bitmap>(null)
+    private val artRaw: Bitmap? get() = artRawRef.get()
     /** 晚到封面的重试计数（按 artKey 归零，最多重试几次） */
     private var artRetryKey: String = ""
     private var artRetryCount: Int = 0
@@ -730,7 +732,7 @@ class DuoNotificationListener : NotificationListenerService() {
         if (raw === artRaw && key == artKey) return artCache
         val out = downscale(raw)
         artKey = key
-        artRaw = raw
+        artRawRef = java.lang.ref.WeakReference(raw)
         artCache = out
         return out
     }

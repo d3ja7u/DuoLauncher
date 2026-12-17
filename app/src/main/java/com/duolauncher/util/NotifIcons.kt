@@ -35,7 +35,13 @@ object NotifIcons {
     fun decode(raw: List<String>): List<Bitmap> = raw.mapNotNull { b64 ->
         runCatching {
             val bytes = Base64.decode(b64, Base64.NO_WRAP)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
+            // 488：状态栏镜像图标显示尺寸很小，解码直接限到 96px 内
+            val max = maxOf(b.width, b.height)
+            if (max <= 96) b else Bitmap.createScaledBitmap(
+                b, (b.width * 96f / max).toInt().coerceAtLeast(1),
+                (b.height * 96f / max).toInt().coerceAtLeast(1), true
+            )
         }.getOrNull()
     }
 
