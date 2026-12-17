@@ -450,11 +450,10 @@ private fun SettingsGroupCard(groups: List<SettingsGroup>, dark: Boolean, onPick
 @Composable
 private fun SettingsGlassTabBar(dark: Boolean, selected: Int, onSelect: (Int) -> Unit) {
     val sweep = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            sweep.animateTo(1f, tween(durationMillis = 6000, easing = LinearEasing))
-            sweep.snapTo(0f)
-        }
+    // 487：扫光从无限循环改为切 tab/首现时单次扫过，设置开着期间不再持续跑 GPU
+    LaunchedEffect(selected) {
+        sweep.snapTo(0f)
+        sweep.animateTo(1f, tween(durationMillis = 1600, easing = LinearEasing))
     }
     val barShape = RoundedCornerShape(50)
     // 未选中项颜色：深色底上用近白，浅色底上用系统灰，跟 iOS 底栏一致

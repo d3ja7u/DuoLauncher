@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
 import android.util.Log
+import com.duolauncher.util.IconCap
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -122,7 +123,7 @@ object IconPacks {
     fun drawableOf(ctx: Context, packPkg: String, name: String): Drawable? = runCatching {
         val pRes = ctx.packageManager.getResourcesForApplication(packPkg)
         val id = pRes.getIdentifier(name, "drawable", packPkg)
-        if (id == 0) null else pRes.getDrawable(id)?.mutate()
+        if (id == 0) null else pRes.getDrawable(id)?.mutate()?.let { IconCap.cap(it, 256) }
     }.getOrNull()
 
     /**
@@ -179,7 +180,7 @@ object IconPacks {
                 }
             }
             if (id == 0) return@runCatching null
-            pRes.getDrawable(id)?.mutate()
+            pRes.getDrawable(id)?.mutate()?.let { IconCap.cap(it, 256) }
         }.getOrNull()
 
         if (result != null) iconCache[cacheKey] = result else iconMisses.add(cacheKey)

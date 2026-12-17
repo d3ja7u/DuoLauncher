@@ -18,6 +18,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import android.provider.MediaStore
 import android.provider.Settings
+import com.duolauncher.util.IconCap
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -104,7 +105,7 @@ object AppRepository {
                         runCatching {
                             val cn = info.componentName
                             val rawIcon = if (userId == 0) info.getIcon(density) else info.getBadgedIcon(density)
-                            val icon: Drawable = rawIcon ?: ColorDrawable(Color.DKGRAY)
+                            val icon: Drawable = IconCap.cap(rawIcon ?: ColorDrawable(Color.DKGRAY), 256)
                             val ai = info.applicationInfo
                             AppInfo(
                                 label = info.label.toString() +
@@ -136,7 +137,7 @@ object AppRepository {
             resolved.mapNotNullTo(out) { ri ->
                 runCatching {
                     val ai = ri.activityInfo.applicationInfo
-                    val icon: Drawable = try { ri.loadIcon(pm) } catch (e: Exception) { ColorDrawable(Color.DKGRAY) }
+                    val icon: Drawable = IconCap.cap(try { ri.loadIcon(pm) } catch (e: Exception) { ColorDrawable(Color.DKGRAY) }, 256)
                     AppInfo(
                         label = ri.loadLabel(pm).toString(),
                         packageName = ri.activityInfo.packageName,
