@@ -238,6 +238,7 @@
     <string name="update_note">Checks use public APIs (no login required). New versions can be downloaded and installed in place (requires the Install unknown apps permission).</string>
     <string name="update_check_failed">Check failed</string>
     <string name="update_up_to_date">You\'re up to date</string>
+    <string name="update_up_to_date_body">Current version v%1$s</string>
     <string name="update_error_hint">Check your connection and the update source URL, then try again.</string>
     <string name="open_download_page">Open download page</string>
     <string name="clip_page_link">Download page URL</string>

@@ -145,6 +145,19 @@ object UpdateChecker {
             Log.d(TAG, "备用源 $fallback -> ${second.exceptionOrNull()?.message ?: "成功"}")
             if (second.isSuccess) return@withContext second
         }
+        // 486：两个官方源交叉回退。GitHub 匿名配额撞限或仓库暂无 release 时，
+        // 改走 Gitee 镜像拿真实最新结果，避免设置行一直挂旧的缓存「已是最新」。
+        // 自建镜像地址是用户刻意指定的，不做交叉回退。
+        val cross = when {
+            target.startsWith("https://api.github.com") -> GITEE_URL
+            target.startsWith("https://gitee.com/api") -> GITHUB_URL
+            else -> null
+        }
+        if (cross != null) {
+            val third = request(cross, localVersion).mapCatching { parse(it, cross) }
+            Log.d(TAG, "交叉回退源 $cross -> ${third.exceptionOrNull()?.message ?: "成功"}")
+            if (third.isSuccess) return@withContext third
+        }
         first
     }
 

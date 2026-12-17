@@ -83,7 +83,7 @@ android {
         //   搜索跨分类平铺、点结果跳对应 tab；记住上次选中的 tab。
         // 2026-12-16：468 设置 tab 细化——状态栏/系统 tab 内容直接平铺；系统 tab 只露高频项，
         //   其余收进子页；打赏进系统 tab 帮助卡，不再每页重复。
-        versionCode = 485
+        versionCode = 486
         versionName = "1.8.2"
     }
 
