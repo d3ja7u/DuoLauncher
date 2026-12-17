@@ -1155,10 +1155,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     com.duolauncher.overlay.GlobalDockOverlay.refresh()
                                 }
                             })
-                        SettingSliderRow(Lang.s(R.string.gdock_height), "${DuoState.gdockHeightDp.toInt()} dp", DuoState.gdockHeightDp,
-                            240f..560f, dark) {
-                            DuoState.gdockHeightDp = it; DuoState.save(); com.duolauncher.overlay.GlobalDockOverlay.refresh()
-                        }
                         SettingRow(Lang.s(R.string.gdock_recent_src),
                             if (com.duolauncher.overlay.GlobalDockOverlay.hasUsageAccess(ctx)) Lang.s(R.string.gdock_recent_sys) else Lang.s(R.string.gdock_recent_local),
                             dark,

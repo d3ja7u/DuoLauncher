@@ -175,6 +175,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // 489 iter6：在别的界面展开的全局程序坞，回桌面即收起
+        com.duolauncher.overlay.GlobalDockOverlay.dismissPanel()
         // 393: 锁屏安装新包后进程起了但桌面可能没走 onCreate，回前台补一次模块静默更新
         startModuleAutoUpdate("onResume")
         reloadApps()
@@ -257,6 +259,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // 489 iter6：已在桌面时再按 HOME 也收起程序坞
+        com.duolauncher.overlay.GlobalDockOverlay.dismissPanel()
         if (intent.hasCategory(Intent.CATEGORY_HOME) || intent.action == Intent.ACTION_MAIN) {
             homeSignal++
             reloadApps()

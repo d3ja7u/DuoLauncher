@@ -11,6 +11,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Process
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -243,9 +244,22 @@ object GlobalDockOverlay {
         scrim = sc
         panel = cv
         owner = o
+        // iter6：面板窗口拿焦点，系统返回（含返回手势）= 收起程序坞
+        cv.isFocusable = true
+        cv.isFocusableInTouchMode = true
+        cv.setOnKeyListener { _, keyCode, ev ->
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                if (ev.action == KeyEvent.ACTION_UP) collapse()
+                true
+            } else false
+        }
+        cv.requestFocus()
         expanded = true
         strip?.visibility = View.GONE
     }
+
+    /** 回桌面 / onNewIntent 时收起面板（MainActivity 调） */
+    fun dismissPanel() = collapse()
 
     private fun collapse() {
         if (!expanded) return
@@ -263,17 +277,29 @@ object GlobalDockOverlay {
 
     private fun dp(c: Context, v: Float) = (v * c.resources.displayMetrics.density).toInt()
 
-    // ── 489 iter5：iOS 式边缘标签——竖拖改位置、横拖过中线换边 ──
+    // iter6：边缘触控带（窗口）与细标签尺寸；底边留白避开桌面程序坞
+    private fun tabHPx(c: Context) = dp(c, 76f)
+    private fun railHPx(c: Context) = dp(c, 200f)
+    private fun edgeTopPadPx(c: Context) = dp(c, 48f)
+    private fun dockReservePx(c: Context) = dp(c, if (DuoState.sidebarBottom) 150f else 70f)
 
-    private fun dragStrip(rawX: Float, rawY: Float) {
+    /** 标签顶边的全局 Y（屏幕坐标），按 gdockStripY 比例落位、避开状态栏与桌面程序坞 */
+    private fun tabTopY(c: Context): Int {
+        val dm = c.resources.displayMetrics
+        val usable = dm.heightPixels - edgeTopPadPx(c) - dockReservePx(c) - tabHPx(c)
+        return edgeTopPadPx(c) + (DuoState.gdockStripY * usable.coerceAtLeast(0)).toInt()
+    }
+
+    // ── 489 iter6：iOS 式边缘标签——竖拖改位置；左右边由设置决定；上下留白避开程序坞 ──
+
+    private fun dragStrip(rawY: Float) {
         val c = ctx ?: return
         val s = strip ?: return
         val dm = c.resources.displayMetrics
-        val h = dp(c, 88f)
-        DuoState.gdockLeft = rawX < dm.widthPixels / 2f
-        DuoState.gdockStripY = ((rawY - h / 2f) / (dm.heightPixels - h)).coerceIn(0.02f, 0.98f)
+        val top = edgeTopPadPx(c); val th = tabHPx(c)
+        val usable = dm.heightPixels - top - dockReservePx(c) - th
+        DuoState.gdockStripY = ((rawY - th / 2f - top) / usable.coerceAtLeast(1)).coerceIn(0f, 1f)
         runCatching { wm?.updateViewLayout(s, stripParams(c)) }
-        // updateViewLayout 不触发重绘：换边后圆角/箭头方向会留着旧边的画法
         s.invalidate()
     }
 
@@ -296,7 +322,7 @@ object GlobalDockOverlay {
 
     private fun stripParams(c: Context): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
-            dp(c, 30f), dp(c, 88f),
+            dp(c, 24f), railHPx(c),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
@@ -304,7 +330,8 @@ object GlobalDockOverlay {
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = (if (DuoState.gdockLeft) Gravity.START else Gravity.END) or Gravity.TOP
-            y = (DuoState.gdockStripY * (c.resources.displayMetrics.heightPixels - dp(c, 88f))).toInt()
+            val rh = railHPx(c)
+            y = (tabTopY(c) + tabHPx(c) / 2 - rh / 2).coerceIn(0, c.resources.displayMetrics.heightPixels - rh)
         }
 
     private fun panelParams(c: Context): WindowManager.LayoutParams =
@@ -312,7 +339,7 @@ object GlobalDockOverlay {
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
@@ -371,10 +398,10 @@ object GlobalDockOverlay {
     private class StripView(
         c: Context,
         private val onOpen: () -> Unit,
-        private val onDrag: (Float, Float) -> Unit,
+        private val onDrag: (Float) -> Unit,
         private val onDragEnd: () -> Unit,
     ) : View(c) {
-        // iOS 边缘标签：systemGray 半透明贴边圆角块 + 内向箭头
+        // iter6：24dp 宽触控带里的细标签；带内朝屏幕里侧滑 = 展开程序坞
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x738E8E93.toInt() }
         private val chev = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xE6FFFFFF.toInt()
@@ -387,31 +414,43 @@ object GlobalDockOverlay {
         private var downX = 0f
         private var downY = 0f
         private var downT = 0L
+        private var inTab = false
         private var dragging = false
+        private var swiped = false
+
+        /** 标签矩形（窗口局部坐标）：全局位置与 overlay 共用同一套公式 */
+        private fun tabRect(): RectF {
+            val d = resources.displayMetrics.density
+            val dm = resources.displayMetrics
+            val winY = (layoutParams as? WindowManager.LayoutParams)?.y ?: 0
+            val top = 48f * d
+            val th = 76f * d
+            val usable = dm.heightPixels - top - (if (DuoState.sidebarBottom) 150f else 70f) * d - th
+            val gTop = top + DuoState.gdockStripY * usable.coerceAtLeast(0f)
+            val tw = 12f * d
+            val left = DuoState.gdockLeft
+            val x0 = if (left) 0f else width - tw
+            return RectF(x0, gTop - winY, x0 + tw, gTop - winY + th)
+        }
 
         override fun onDraw(c: Canvas) {
+            tab.set(tabRect())
             val d = resources.displayMetrics.density
-            val tw = 20f * d
-            val left = DuoState.gdockLeft
-            tab.set(
-                if (left) 0f else width - tw, 0f,
-                if (left) tw else width.toFloat(), height.toFloat()
-            )
-            val r = 10f * d
+            val r = 6f * d
             path.reset()
-            // 贴边两侧直角、朝屏幕内两侧圆角
+            // 贴边侧直角、朝内侧圆角
             path.addRoundRect(
                 tab,
-                if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r),
+                if (DuoState.gdockLeft) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r),
                 android.graphics.Path.Direction.CW
             )
             c.drawPath(path, fill)
-            chev.strokeWidth = 2.4f * d
-            val cx = if (left) tw * 0.55f else width - tw * 0.55f
-            val cy = height / 2f
-            val sz = 4.6f * d
+            chev.strokeWidth = 2.2f * d
+            val cx = if (DuoState.gdockLeft) tab.left + tab.width() * 0.55f else tab.right - tab.width() * 0.55f
+            val cy = tab.centerY()
+            val sz = 3.8f * d
             path.reset()
-            if (left) {
+            if (DuoState.gdockLeft) {
                 path.moveTo(cx - sz * 0.4f, cy - sz)
                 path.lineTo(cx + sz * 0.5f, cy)
                 path.lineTo(cx - sz * 0.4f, cy + sz)
@@ -427,24 +466,38 @@ object GlobalDockOverlay {
             val d = resources.displayMetrics.density
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = e.rawX; downY = e.rawY
+                    downX = e.x; downY = e.y
                     downT = System.currentTimeMillis()
-                    dragging = false
+                    inTab = tabRect().contains(e.x, e.y)
+                    dragging = false; swiped = false
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    // iter5：拖动标签沿边移动 / 换边；轻点仍是展开（与系统返回手势不冲突）
-                    if (!dragging && Math.hypot((e.rawX - downX).toDouble(), (e.rawY - downY).toDouble()) > 10 * d) dragging = true
-                    if (dragging) onDrag(e.rawX, e.rawY)
+                    if (inTab && !swiped) {
+                        val dx = e.x - downX; val dy = e.y - downY
+                        // 朝屏幕里侧滑 = 展开（标签上/触控带上都成立）
+                        val inward = if (DuoState.gdockLeft) dx > 24 * d else dx < -24 * d
+                        if (inward && Math.abs(dx) > 2 * Math.abs(dy)) { swiped = true; onOpen() }
+                        else if (!dragging && Math.hypot(dx.toDouble(), dy.toDouble()) > 10 * d) dragging = true
+                        if (dragging) onDrag(e.rawY)
+                    } else if (inTab) {
+                        if (dragging) onDrag(e.rawY)
+                    } else if (!swiped) {
+                        // 触控带其余区域：朝屏幕里侧滑 = 展开（其余屏幕区域不受影响，仍是系统返回）
+                        val dx = e.x - downX
+                        val dy = e.y - downY
+                        val inward = if (DuoState.gdockLeft) dx > 24 * d else dx < -24 * d
+                        if (inward && Math.abs(dx) > 2 * Math.abs(dy)) { swiped = true; onOpen() }
+                    }
                     return true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    val dt = System.currentTimeMillis() - downT
-                    val dist = Math.hypot((e.rawX - downX).toDouble(), (e.rawY - downY).toDouble())
-                    if (dragging) {
-                        if (e.actionMasked == MotionEvent.ACTION_UP) onDragEnd()
-                    } else if (e.actionMasked == MotionEvent.ACTION_UP && dt < 450 && dist < 14 * d) {
-                        onOpen()
+                    val up = e.actionMasked == MotionEvent.ACTION_UP
+                    if (inTab) {
+                        val dt = System.currentTimeMillis() - downT
+                        val dist = Math.hypot((e.x - downX).toDouble(), (e.y - downY).toDouble())
+                        if (dragging) { if (up) onDragEnd() }
+                        else if (up && dt < 450 && dist < 14 * d) onOpen()
                     }
                     return true
                 }

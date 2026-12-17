@@ -90,7 +90,6 @@
     <string name="gdock_content">Panel content</string>
     <string name="gdock_content_recent">Recents</string>
     <string name="gdock_content_dock">Dock presets</string>
-    <string name="gdock_height">Panel height</string>
     <string name="gdock_recent_src">Recent source</string>
     <string name="gdock_recent_sys">System recents</string>
     <string name="gdock_recent_local">In-launcher recents</string>
