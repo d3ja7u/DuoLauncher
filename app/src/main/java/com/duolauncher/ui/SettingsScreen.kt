@@ -208,16 +208,16 @@ private val SETTINGS_GROUPS = listOf(
         Icons.Filled.ViewSidebar, Color(0xFF5E5CE6)
     ),
     SettingsGroup(
-        "g_status", R.string.grp_status, R.string.grp_status_desc,
-        Icons.Filled.SignalCellularAlt, Color(0xFF30D158)
+        "g_sb_mod", R.string.grp_sb_mod, R.string.grp_sb_mod_desc,
+        Icons.Filled.Build, Color(0xFF30D158)
+    ),
+    SettingsGroup(
+        "g_sb_desk", R.string.grp_sb_desk, R.string.grp_sb_desk_desc,
+        Icons.Filled.SignalCellularAlt, Color(0xFF5AC8FA)
     ),
     SettingsGroup(
         "g_island", R.string.grp_island, R.string.grp_island_desc,
         Icons.Filled.MusicNote, Color(0xFF5AC8FA)
-    ),
-    SettingsGroup(
-        "g_gdock", R.string.grp_gdock, R.string.grp_gdock_desc,
-        Icons.Filled.Apps, Color(0xFF32ADE6)
     ),
     SettingsGroup(
         "g_gesture", R.string.grp_gesture, R.string.grp_gesture_desc,
@@ -263,8 +263,8 @@ private class SettingsTab(val titleRes: Int, val icon: ImageVector, val groups: 
 
 private val SETTINGS_TABS = listOf(
     SettingsTab(R.string.settings_tab_look, Icons.Filled.Palette, listOf("g_home", "g_sidebar", "g_look")),
-    SettingsTab(R.string.settings_tab_status, Icons.Filled.SignalCellularAlt, listOf("g_status")),
-    SettingsTab(R.string.settings_tab_interact, Icons.Filled.TouchApp, listOf("g_island", "g_gdock", "g_gesture", "g_keys", "g_search")),
+    SettingsTab(R.string.settings_tab_status, Icons.Filled.SignalCellularAlt, listOf("g_sb_mod", "g_sb_desk")),
+    SettingsTab(R.string.settings_tab_interact, Icons.Filled.TouchApp, listOf("g_island", "g_gesture", "g_keys", "g_search")),
     SettingsTab(R.string.settings_tab_system, Icons.Filled.SystemUpdate, listOf("g_system")),
 )
 
@@ -1009,94 +1009,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
-        if (effGroup == "g_gdock") {
-            item {
-                SectionTitle(Lang.s(R.string.sec_gdock), dark)
-                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
-                    Column(Modifier.padding(vertical = 6.dp)) {
-                        SettingToggle(
-                            Lang.s(R.string.gdock_master),
-                            Lang.s(R.string.gdock_master_desc),
-                            DuoState.gdockEnabled, dark
-                        ) {
-                            DuoState.gdockEnabled = it
-                            DuoState.save()
-                            com.duolauncher.overlay.GlobalDockOverlay.refresh()
-                        }
-                        // 窗口没挂上 = 无障碍服务没连上（或还没开），给一个直达服务设置的入口
-                        if (DuoState.gdockEnabled && !com.duolauncher.overlay.GlobalDockOverlay.isAttached()) {
-                            val fixCtx = LocalContext.current
-                            Row(
-                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    Lang.s(R.string.gdock_need_service),
-                                    fontSize = 11.sp, color = Color(0xFFFFB454), modifier = Modifier.weight(1f)
-                                )
-                                TextButton(onClick = { ScreenOff.openServiceSettings(fixCtx) }) {
-                                    Text(Lang.s(R.string.letter_keys_open_service), fontSize = 12.sp)
-                                }
-                            }
-                        }
-                        SettingRow(Lang.s(R.string.gdock_edge),
-                            if (DuoState.gdockLeft) Lang.s(R.string.left_short) else Lang.s(R.string.right_short), dark,
-                            trailing = {
-                                SegmentedChips(
-                                    options = listOf(
-                                        "left" to Lang.s(R.string.left_short),
-                                        "right" to Lang.s(R.string.right_short)
-                                    ),
-                                    selected = if (DuoState.gdockLeft) "left" else "right",
-                                    dark = dark
-                                ) { v ->
-                                    DuoState.gdockLeft = v == "left"
-                                    DuoState.save()
-                                    com.duolauncher.overlay.GlobalDockOverlay.refresh()
-                                }
-                            })
-                        SettingRow(Lang.s(R.string.gdock_layout),
-                            if (DuoState.gdockDual) Lang.s(R.string.gdock_dual) else Lang.s(R.string.gdock_single), dark,
-                            trailing = {
-                                SegmentedChips(
-                                    options = listOf(
-                                        "single" to Lang.s(R.string.gdock_single),
-                                        "dual" to Lang.s(R.string.gdock_dual)
-                                    ),
-                                    selected = if (DuoState.gdockDual) "dual" else "single",
-                                    dark = dark
-                                ) { v ->
-                                    DuoState.gdockDual = v == "dual"
-                                    DuoState.save()
-                                    com.duolauncher.overlay.GlobalDockOverlay.refresh()
-                                }
-                            })
-                        SettingSliderRow(Lang.s(R.string.gdock_height), "${DuoState.gdockHeightDp.toInt()} dp", DuoState.gdockHeightDp,
-                            240f..560f, dark) {
-                            DuoState.gdockHeightDp = it; DuoState.save(); com.duolauncher.overlay.GlobalDockOverlay.refresh()
-                        }
-                        SettingRow(Lang.s(R.string.gdock_recent_src),
-                            if (com.duolauncher.overlay.GlobalDockOverlay.hasUsageAccess(ctx)) Lang.s(R.string.gdock_recent_sys) else Lang.s(R.string.gdock_recent_local),
-                            dark,
-                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
-                            onClick = {
-                                runCatching {
-                                    ctx.startActivity(
-                                        Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }
-                            })
-                        Text(
-                            Lang.s(R.string.gdock_recent_perm_desc),
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
-                            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 8.dp)
-                        )
-                    }
-                }
-            }
-        }
         if (effGroup == "g_sidebar") {
             item {
                 SectionTitle(Lang.s(R.string.sec_sidebar), dark)
@@ -1169,6 +1081,94 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             ) { DuoState.sidebarAlign = it; DuoState.save() }
                         }
                         }
+                    }
+                }
+            }
+        }
+        if (effGroup == "g_sidebar") {
+            item {
+                SectionTitle(Lang.s(R.string.sec_gdock), dark)
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        SettingToggle(
+                            Lang.s(R.string.gdock_master),
+                            Lang.s(R.string.gdock_master_desc),
+                            DuoState.gdockEnabled, dark
+                        ) {
+                            DuoState.gdockEnabled = it
+                            DuoState.save()
+                            com.duolauncher.overlay.GlobalDockOverlay.refresh()
+                        }
+                        // 窗口没挂上 = 无障碍服务没连上（或还没开），给一个直达服务设置的入口
+                        if (DuoState.gdockEnabled && !com.duolauncher.overlay.GlobalDockOverlay.isAttached()) {
+                            val fixCtx = LocalContext.current
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    Lang.s(R.string.gdock_need_service),
+                                    fontSize = 11.sp, color = Color(0xFFFFB454), modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { ScreenOff.openServiceSettings(fixCtx) }) {
+                                    Text(Lang.s(R.string.letter_keys_open_service), fontSize = 12.sp)
+                                }
+                            }
+                        }
+                        SettingRow(Lang.s(R.string.gdock_edge),
+                            if (DuoState.gdockLeft) Lang.s(R.string.left_short) else Lang.s(R.string.right_short), dark,
+                            trailing = {
+                                SegmentedChips(
+                                    options = listOf(
+                                        "left" to Lang.s(R.string.left_short),
+                                        "right" to Lang.s(R.string.right_short)
+                                    ),
+                                    selected = if (DuoState.gdockLeft) "left" else "right",
+                                    dark = dark
+                                ) { v ->
+                                    DuoState.gdockLeft = v == "left"
+                                    DuoState.save()
+                                    com.duolauncher.overlay.GlobalDockOverlay.refresh()
+                                }
+                            })
+                        SettingRow(Lang.s(R.string.gdock_content),
+                            if (DuoState.gdockShowDock) Lang.s(R.string.gdock_content_dock) else Lang.s(R.string.gdock_content_recent), dark,
+                            trailing = {
+                                SegmentedChips(
+                                    options = listOf(
+                                        "recent" to Lang.s(R.string.gdock_content_recent),
+                                        "dock" to Lang.s(R.string.gdock_content_dock)
+                                    ),
+                                    selected = if (DuoState.gdockShowDock) "dock" else "recent",
+                                    dark = dark
+                                ) { v ->
+                                    DuoState.gdockShowDock = v == "dock"
+                                    DuoState.save()
+                                    com.duolauncher.overlay.GlobalDockOverlay.refresh()
+                                }
+                            })
+                        SettingSliderRow(Lang.s(R.string.gdock_height), "${DuoState.gdockHeightDp.toInt()} dp", DuoState.gdockHeightDp,
+                            240f..560f, dark) {
+                            DuoState.gdockHeightDp = it; DuoState.save(); com.duolauncher.overlay.GlobalDockOverlay.refresh()
+                        }
+                        SettingRow(Lang.s(R.string.gdock_recent_src),
+                            if (com.duolauncher.overlay.GlobalDockOverlay.hasUsageAccess(ctx)) Lang.s(R.string.gdock_recent_sys) else Lang.s(R.string.gdock_recent_local),
+                            dark,
+                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                            onClick = {
+                                runCatching {
+                                    ctx.startActivity(
+                                        Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            })
+                        Text(
+                            Lang.s(R.string.gdock_recent_perm_desc),
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 8.dp)
+                        )
                     }
                 }
             }
@@ -1296,7 +1296,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 }
             }
         }
-        if (effGroup == "g_status") {
+        if (effGroup == "g_sb_mod") {
             item {
                 // 379：状态栏设置拆「应用内 / 桌面」两组；427：应用内组重组——
                 // 模块环境独立分区；锁屏/快捷通知/控制中心三个界面各自独立分区，文案「接管」改「状态栏」
@@ -1491,6 +1491,10 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     }
                 }
                 // 379：桌面状态栏组，与应用内（模块）设置分开；405：拆为实时预览 + 四个子卡
+            }
+        }
+        if (effGroup == "g_sb_desk") {
+            item {
                 SectionTitle(Lang.s(R.string.sec_desk_bar), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {

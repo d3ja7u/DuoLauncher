@@ -86,7 +86,6 @@ object GlobalDockOverlay {
     private var expanded = false
 
     /** 单栏模式下当前显示哪一栏：true = 最近 */
-    private var singleRecent by mutableStateOf(true)
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
@@ -404,178 +403,103 @@ object GlobalDockOverlay {
 
     @Composable
     private fun PanelContent(collapse: () -> Unit) {
-        val dark = true
-        val dual = DuoState.gdockDual
-        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val c = ctx ?: return
         GlassCard(
             radius = 26.dp,
             level = DuoState.glassLevel,
             fill = DuoState.sidebarGlass,
-            dark = dark
+            dark = true
         ) {
             Column(
                 Modifier
-                    .padding(vertical = 9.dp, horizontal = 10.dp)
-                    .widthIn(max = if (dual) 320.dp else 168.dp)
-                    .heightIn(max = DuoState.gdockHeightDp.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .heightIn(max = DuoState.gdockHeightDp.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 9.dp, horizontal = 8.dp),
+                verticalArrangement = Arrangement.spacedBy((DuoState.sidebarGapDp + 15f).dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (dual) {
-                    Row(
-                        Modifier.weight(1f, fill = false),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Column(
-                            Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Header(Lang.s(R.string.widget_recents))
-                            RecentColumn(ctx, collapse)
-                        }
-                        Column(
-                            Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Header(Lang.s(R.string.gdock_frequent))
-                            FrequentColumn(ctx, collapse)
-                        }
-                    }
-                } else if (singleRecent) {
-                    Header(Lang.s(R.string.widget_recents))
-                    RecentColumn(ctx, collapse)
-                } else {
-                    Header(Lang.s(R.string.gdock_frequent))
-                    FrequentColumn(ctx, collapse)
-                }
-                Spacer(Modifier.size(2.dp))
-                Row(
-                    Modifier.padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    if (!dual) {
-                        IconButton(onClick = { singleRecent = !singleRecent }) {
-                            Icon(
-                                Icons.Filled.SwapHoriz, null,
-                                tint = glassTextColor(dark), modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                    IconButton(onClick = collapse) {
-                        Icon(
-                            Icons.Filled.Close, null,
-                            tint = glassTextColor(dark), modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
+                if (DuoState.gdockShowDock) FrequentColumn(c, collapse) else RecentColumn(c, collapse)
             }
         }
     }
 
     @Composable
-    private fun Header(text: String) {
-        Text(
-            text,
-            fontSize = 11.sp,
-            color = glassSubTextColor(true),
-            modifier = Modifier.padding(bottom = 2.dp)
-        )
-    }
-
-    @Composable
-    private fun ColumnScope.RecentColumn(ctx: Context, collapse: () -> Unit) {
+    private fun RecentColumn(c: Context, collapse: () -> Unit) {
         val iconSize = (54f * DuoState.sidebarIconScale).dp
-        val itemGap = (DuoState.sidebarGapDp + 15f).dp
-        val recents = recentList(ctx)
+        val recents = recentList(c)
         if (recents.isEmpty()) {
             Text(
                 Lang.s(R.string.gdock_recent_empty),
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = glassSubTextColor(true),
-                modifier = Modifier.padding(vertical = 12.dp)
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
             )
             return
         }
-        Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(itemGap),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            recents.forEach { app ->
-                AppIconCell(
-                    app = app,
-                    size = iconSize,
-                    dark = true,
-                    showLabel = false,
-                    onWallpaper = true,
-                    onClick = {
-                        AppRepository.launch(ctx, app.id)
-                        collapse()
-                    }
-                )
-            }
+        recents.forEach { app ->
+            AppIconCell(
+                app = app,
+                size = iconSize,
+                dark = true,
+                showLabel = false,
+                onWallpaper = true,
+                onClick = {
+                    AppRepository.launch(c, app.id)
+                    collapse()
+                }
+            )
         }
     }
 
     @Composable
-    private fun ColumnScope.FrequentColumn(ctx: Context, collapse: () -> Unit) {
+    private fun FrequentColumn(c: Context, collapse: () -> Unit) {
         val iconSize = (54f * DuoState.sidebarIconScale).dp
-        val itemGap = (DuoState.sidebarGapDp + 15f).dp
         val items = DuoState.sidebar.toList()
         if (items.isEmpty()) {
             Text(
                 Lang.s(R.string.gdock_recent_empty),
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 color = glassSubTextColor(true),
-                modifier = Modifier.padding(vertical = 12.dp)
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
             )
             return
         }
-        Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(itemGap),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            items.take(12).forEach { item: SidebarItem ->
-                if (item.type == "app") {
-                    val app = DuoState.appOf(item.value)
-                    if (app != null) {
-                        AppIconCell(
-                            app = app,
-                            size = iconSize,
-                            dark = true,
-                            showLabel = false,
-                            onWallpaper = true,
-                            onClick = {
-                                AppRepository.launch(ctx, item.value)
-                                collapse()
-                            }
-                        )
-                    }
-                } else {
-                    ActionIconCell(
-                        action = DuoActions.of(item.value),
+        items.forEach { item: SidebarItem ->
+            if (item.type == "app") {
+                val app = DuoState.appOf(item.value)
+                if (app != null) {
+                    AppIconCell(
+                        app = app,
                         size = iconSize,
                         dark = true,
                         showLabel = false,
                         onWallpaper = true,
                         onClick = {
-                            DuoActions.perform(ctx, item.value) { key ->
-                                runCatching {
-                                    if (key == "settings") Lang.markReopenSettings(ctx)
-                                    ctx.startActivity(
-                                        Intent(ctx, MainActivity::class.java)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }
-                            }
+                            AppRepository.launch(c, item.value)
                             collapse()
                         }
                     )
                 }
+            } else {
+                ActionIconCell(
+                    action = DuoActions.of(item.value),
+                    size = iconSize,
+                    dark = true,
+                    showLabel = false,
+                    onWallpaper = true,
+                    onClick = {
+                        DuoActions.perform(c, item.value) { key ->
+                            runCatching {
+                                if (key == "settings") Lang.markReopenSettings(c)
+                                c.startActivity(
+                                    Intent(c, MainActivity::class.java)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        }
+                        collapse()
+                    }
+                )
             }
         }
     }
