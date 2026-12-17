@@ -688,6 +688,27 @@ fun DuoDialog(
     }
 }
 
+/** 480：「应用受限（无障碍）」解除引导——Android 13+ 侧载应用开无障碍会弹「受限制的设置」，
+ *  在新手引导与缺权限弹窗里共用这份说明 */
+@Composable
+fun RestrictedSettingsHelpDialog(dark: Boolean, onDismiss: () -> Unit) {
+    DuoDialog(Lang.s(R.string.restricted_title), dark, opaque = true, onDismiss = onDismiss) {
+        Column(Modifier.fillMaxWidth()) {
+            Text(Lang.s(R.string.restricted_intro), fontSize = 13.sp, color = glassSubTextColor(dark))
+            Spacer(Modifier.height(10.dp))
+            listOf(
+                R.string.restricted_s1, R.string.restricted_s2, R.string.restricted_s3,
+                R.string.restricted_s4, R.string.restricted_s5
+            ).forEach { res ->
+                Text(
+                    Lang.s(res), fontSize = 13.sp, color = glassTextColor(dark),
+                    modifier = Modifier.padding(vertical = 3.dp)
+                )
+            }
+        }
+    }
+}
+
 /** 一排紧凑的分段选项（最近常用数量 / 搜索引擎等共用） */
 @Composable
 fun SegmentedChips(

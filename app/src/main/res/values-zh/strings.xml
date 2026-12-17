@@ -652,6 +652,14 @@
     <string name="sec_help">帮助与支持</string>
     <string name="sec_update_about">更新与关于</string>
     <string name="sec_general">通用</string>
+    <string name="restricted_title">应用受限（无障碍）</string>
+    <string name="restricted_intro">Android 13 及以上系统出于安全考虑，会限制非应用商店渠道安装的应用（如直接安装 APK）使用无障碍等敏感权限。若开启 DuoLauncher 无障碍服务时弹出「受限制的设置」，请按以下步骤解除：</string>
+    <string name="restricted_s1">1. 长按桌面上的 DuoLauncher 图标，点「应用信息」（也可在系统设置的应用管理里搜索 DuoLauncher）</string>
+    <string name="restricted_s2">2. 点右上角「⋮」三点菜单</string>
+    <string name="restricted_s3">3. 点「允许受限制的设置」</string>
+    <string name="restricted_s4">4. 按提示完成本人验证（锁屏密码或指纹）</string>
+    <string name="restricted_s5">5. 返回 DuoLauncher 重新开启无障碍服务，开关即可正常使用</string>
+    <string name="restricted_help">遇到「受限制的设置」？</string>
     <string name="sys_more">更多设置</string>
     <string name="sys_more_desc">更新设置、隐私统计、版本信息与重置</string>
 </resources>

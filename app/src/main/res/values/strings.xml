@@ -652,6 +652,14 @@
     <string name="sec_help">Help &amp; support</string>
     <string name="sec_update_about">Update &amp; about</string>
     <string name="sec_general">General</string>
+    <string name="restricted_title">Restricted settings (accessibility)</string>
+    <string name="restricted_intro">For security, Android 13+ restricts sensitive permissions such as accessibility for apps installed outside the Play Store (e.g. sideloaded APKs). If enabling the DuoLauncher accessibility service shows Restricted settings, allow it first:</string>
+    <string name="restricted_s1">1. Long-press the DuoLauncher home-screen icon and tap App info (or find DuoLauncher under system Settings &gt; Apps)</string>
+    <string name="restricted_s2">2. Tap the three-dot menu at the top right</string>
+    <string name="restricted_s3">3. Tap Allow restricted settings</string>
+    <string name="restricted_s4">4. Verify it\'s you (lock-screen password or fingerprint)</string>
+    <string name="restricted_s5">5. Return to DuoLauncher and enable the accessibility service again</string>
+    <string name="restricted_help">Stuck on Restricted settings?</string>
     <string name="sys_more">More settings</string>
     <string name="sys_more_desc">Update options, privacy stats, version info &amp; reset</string>
 </resources>

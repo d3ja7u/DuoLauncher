@@ -355,6 +355,8 @@ private fun OnbDefaultHome(dark: Boolean, resumed: Boolean) {
 @Composable
 private fun OnbPermissions(dark: Boolean, resumed: Boolean) {
     val ctx = LocalContext.current
+    // 480：无障碍受限说明弹窗开关
+    var showRestricted by remember { mutableStateOf(false) }
     var phoneGranted by remember(resumed) {
         mutableStateOf(
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_PHONE_STATE) ==
@@ -404,6 +406,16 @@ private fun OnbPermissions(dark: Boolean, resumed: Boolean) {
                 phoneGranted, dark
             ) { phoneLauncher.launch(Manifest.permission.READ_PHONE_STATE) }
         }
+    }
+    // 480：Android 13+ 侧载包开无障碍会弹「受限制的设置」，新手引导里给一条解除说明入口
+    Text(
+        Lang.s(R.string.restricted_help),
+        fontSize = 12.sp,
+        color = glassBlue,
+        modifier = Modifier.padding(start = 8.dp, top = 10.dp).clickable { showRestricted = true }
+    )
+    if (showRestricted) {
+        RestrictedSettingsHelpDialog(dark) { showRestricted = false }
     }
 }
 

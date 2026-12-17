@@ -581,6 +581,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     var pickUpdateSource by remember { mutableStateOf(false) }
     var pickUpdateInterval by remember { mutableStateOf(false) }
     var showLangPicker by remember { mutableStateOf(false) }
+    // 480：无障碍「受限制的设置」解除说明弹窗
+    var showRestrictedHelp by remember { mutableStateOf(false) }
     var langChoice by remember { mutableStateOf(Lang.get(ctx)) }
     var statsIdPreview by remember { mutableStateOf(InstallStats.anonymousId(ctx)?.take(8) ?: "") }
     var checking by remember { mutableStateOf(false) }
@@ -2203,6 +2205,11 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 MenuRow(Icons.Filled.Settings, Lang.s(R.string.island_perm_acc), dark = dark) {
                     ScreenOff.openServiceSettings(ctx)
                 }
+                // 480：无障碍开关灰着 / 弹「受限制的设置」时，给解除步骤入口
+                MenuRow(Icons.Filled.Info, Lang.s(R.string.restricted_help), dark = dark) {
+                    islandPermMissing = emptyList()
+                    showRestrictedHelp = true
+                }
             }
             if (notifStillMissing) {
                 MenuRow(Icons.Filled.Notifications, Lang.s(R.string.island_perm_notif), dark = dark) {
@@ -2221,6 +2228,11 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 islandPermMissing = emptyList()
             }
         }
+    }
+
+    // 480：无障碍受限解除说明（新手引导与缺权限弹窗共用）
+    if (showRestrictedHelp) {
+        RestrictedSettingsHelpDialog(dark) { showRestrictedHelp = false }
     }
 
         // 469：底部液态玻璃 tab 条常保显示（进二级子页样式不变）；子页里点任意 tab 回对应分类首页
