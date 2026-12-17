@@ -14,7 +14,11 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.accessibilityservice.AccessibilityService
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -26,7 +30,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterNone
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
@@ -37,6 +44,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,6 +60,7 @@ import com.duolauncher.data.AppRepository
 import com.duolauncher.data.DuoActions
 import com.duolauncher.data.DuoState
 import com.duolauncher.data.SidebarItem
+import com.duolauncher.service.DuoLockService
 import com.duolauncher.ui.ActionIconCell
 import com.duolauncher.ui.AppIconCell
 import com.duolauncher.ui.GlassCard
@@ -82,6 +93,8 @@ object GlobalDockOverlay {
     private var panel: ComposeView? = null
     private var scrim: View? = null
     private var owner: OverlayOwner? = null
+    private var nav: ComposeView? = null
+    private var navOwner: OverlayOwner? = null
     private var attached = false
     private var expanded = false
 
@@ -126,6 +139,7 @@ object GlobalDockOverlay {
         if (!attached) return
         runCatching { strip?.let { wm?.removeView(it) } }
         strip = null
+        detachNav()
         attached = false
     }
 
@@ -136,6 +150,24 @@ object GlobalDockOverlay {
             return
         }
         warmApps(context)
+        if (!receiverOn) {
+            runCatching {
+                context.registerReceiver(
+                    screenOffReceiver,
+                    IntentFilter().apply {
+                        addAction(Intent.ACTION_SCREEN_OFF)
+                        addAction(Intent.ACTION_SCREEN_ON)
+                        addAction(Intent.ACTION_USER_PRESENT)
+                    }
+                )
+                receiverOn = true
+            }
+        }
+        // 489 iter4：服务重连等时机也可能调 ensure；锁屏界面一律不露 dock / 浮游导航
+        if (isLocked(context)) {
+            hideStrip()
+            return
+        }
         if (attached) {
             refresh()
             return
@@ -151,19 +183,7 @@ object GlobalDockOverlay {
         strip = s
         wm = manager
         attached = true
-        if (!receiverOn) {
-            runCatching {
-                context.registerReceiver(
-                    screenOffReceiver,
-                    IntentFilter().apply {
-                        addAction(Intent.ACTION_SCREEN_OFF)
-                        addAction(Intent.ACTION_SCREEN_ON)
-                        addAction(Intent.ACTION_USER_PRESENT)
-                    }
-                )
-                receiverOn = true
-            }
-        }
+        attachNav(context, manager)
     }
 
     /** 设置项变化后调用 */
@@ -183,6 +203,12 @@ object GlobalDockOverlay {
         // 面板开着时改了位置 / 布局 / 高度：窗口参数同步一次
         val p = panel
         if (p != null) runCatching { wm?.updateViewLayout(p, panelParams(context)) }
+        // 489 iter4：底部浮游导航——开关与挂边同步
+        if (DuoState.gdockNav) {
+            val n = nav
+            val manager = wm ?: return
+            if (n == null) attachNav(context, manager) else runCatching { manager.updateViewLayout(n, navParams(context)) }
+        } else detachNav()
     }
 
     fun remove() {
@@ -190,6 +216,7 @@ object GlobalDockOverlay {
         if (attached) {
             runCatching { strip?.let { wm?.removeView(it) } }
         }
+        detachNav()
         attached = false
         strip = null
         wm = null
@@ -236,6 +263,7 @@ object GlobalDockOverlay {
         owner = o
         expanded = true
         strip?.visibility = View.GONE
+        nav?.visibility = View.GONE
     }
 
     private fun collapse() {
@@ -248,11 +276,101 @@ object GlobalDockOverlay {
         panel = null
         owner = null
         strip?.visibility = View.VISIBLE
+        nav?.visibility = View.VISIBLE
     }
 
     // ── 窗口参数 ──
 
     private fun dp(c: Context, v: Float) = (v * c.resources.displayMetrics.density).toInt()
+
+    // ── 489 iter4：底部浮游导航（常驻、近透明：返回 / 主屏 / dock） ──
+
+    private fun navParams(c: Context): WindowManager.LayoutParams =
+        WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            android.graphics.PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = (if (DuoState.gdockLeft) Gravity.START else Gravity.END) or Gravity.BOTTOM
+            y = dp(c, 30f)
+        }
+
+    private fun attachNav(c: Context, manager: WindowManager) {
+        if (nav != null || !DuoState.gdockNav) return
+        val o = OverlayOwner().also { it.create() }
+        val cv = ComposeView(c)
+        tagComposeView(cv, o, c)
+        if (android.os.Build.VERSION.SDK_INT >= 29) cv.isForceDarkAllowed = false
+        cv.setContent { NavCluster() }
+        val ok = runCatching { manager.addView(cv, navParams(c)) }
+        if (ok.isFailure) {
+            android.util.Log.w("GlobalDock", "addView(nav) failed", ok.exceptionOrNull())
+            o.destroy()
+            return
+        }
+        nav = cv
+        navOwner = o
+    }
+
+    private fun detachNav() {
+        runCatching { nav?.let { wm?.removeView(it) } }
+        navOwner?.destroy()
+        nav = null
+        navOwner = null
+    }
+
+    /** ComposeView 挂进 overlay 前必须打生命周期/存储 tag（与面板同款做法） */
+    private fun tagComposeView(cv: ComposeView, o: OverlayOwner, context: Context) {
+        val res = context.resources
+        val pkg = context.packageName
+        val lifeId = res.getIdentifier("view_tree_lifecycle_owner", "id", pkg)
+        val ssId = res.getIdentifier("view_tree_saved_state_registry_owner", "id", pkg)
+        if (lifeId != 0) cv.setTag(lifeId, o)
+        if (ssId != 0) cv.setTag(ssId, o)
+    }
+
+    private fun duoAction(action: Int) {
+        val s = DuoLockService.current() ?: return
+        runCatching { s.performGlobalAction(action) }
+    }
+
+    @Composable
+    private fun NavCluster() {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(4.dp)
+        ) {
+            NavGlyph(Icons.Filled.ArrowBack) {
+                if (expanded) collapse() else duoAction(AccessibilityService.GLOBAL_ACTION_BACK)
+            }
+            NavGlyph(Icons.Filled.Home) {
+                collapse()
+                duoAction(AccessibilityService.GLOBAL_ACTION_HOME)
+            }
+            NavGlyph(Icons.Filled.FilterNone) { expand() }
+        }
+    }
+
+    @Composable
+    private fun NavGlyph(icon: ImageVector, on: () -> Unit) {
+        // 近透明但要在浅色/深色应用上都看得见：淡黑圆底 + 半透白图标
+        Box(
+            Modifier.size(34.dp).clickable(onClick = on),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier.size(28.dp).background(Color.Black.copy(alpha = 0.16f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, null, Modifier.size(17.dp), Color.White.copy(alpha = 0.62f))
+            }
+        }
+    }
 
     private fun stripParams(c: Context): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
