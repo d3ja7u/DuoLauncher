@@ -634,17 +634,35 @@ fun DuoDialog(
         // 424：与桌面长按菜单同款磨砂卡；opaque→加重色调层保证长文字可读
         // 内容超高时限制到屏幕 72% 并允许内部滚动，避免底部按钮被截断
         val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.72f
-        IosFrostCard(dark = dark, strong = opaque,
-            modifier = Modifier.fillMaxWidth(widthFraction).heightIn(max = maxH)) {
-            Column(
-                Modifier.padding(horizontal = 22.dp, vertical = 16.dp)
-                    .verticalScroll(rememberScrollState())
+        Box {
+            IosFrostCard(dark = dark, strong = opaque,
+                modifier = Modifier.fillMaxWidth(widthFraction).heightIn(max = maxH)) {
+                Column(
+                    Modifier.padding(horizontal = 22.dp, vertical = 16.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium,
+                        color = if (dark) Color.White else Color.Black,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp))
+                    Spacer(Modifier.height(12.dp))
+                    content()
+                }
+            }
+            // 471：弹窗右上角苹果风关闭钮（灰底圆形 + 白色 ×，对齐 iOS 面板关闭钮）
+            Box(
+                Modifier.align(Alignment.TopEnd)
+                    .padding(top = 10.dp, end = 10.dp)
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(if (dark) Color(0xFF48484A) else Color(0x66787880))
+                    .clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center
             ) {
-                Text(title, fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                    color = if (dark) Color.White else Color.Black,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(12.dp))
-                content()
+                Icon(
+                    Icons.Filled.Close, Lang.s(R.string.close),
+                    tint = Color.White, modifier = Modifier.size(16.dp)
+                )
             }
         }
     }

@@ -360,25 +360,38 @@ fun SettingsCard(
 @Composable
 private fun SettingsTopBar(title: String, dark: Boolean, onBack: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
+            .clickable(onClick = onBack),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(17.dp))
-                .background(if (dark) Color(0xFF2C2C2E) else Color(0xFFE3E3E8))
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Filled.ChevronLeft, Lang.s(R.string.back),
-                tint = if (dark) Color.White else Color.Black,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        Spacer(Modifier.width(10.dp))
         Text(
             title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
             color = if (dark) Color.White else Color.Black
+        )
+        Spacer(Modifier.width(10.dp))
+        SettingsGlassBackButton(dark, onBack)
+    }
+}
+
+/** 471：磨砂玻璃圆形返回钮（统一放在标题右侧）：与液态玻璃底栏同族，半透明底+细描边+三角箭头 */
+@Composable
+private fun SettingsGlassBackButton(dark: Boolean, onBack: () -> Unit) {
+    val shape = RoundedCornerShape(17.dp)
+    Box(
+        Modifier.size(34.dp).clip(shape)
+            .background(if (dark) Color(0x993A3A3C) else Color(0xB3F2F2F7))
+            .border(
+                width = 1.dp,
+                color = if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.9f),
+                shape = shape
+            )
+            .clickable(onClick = onBack),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Filled.ArrowBack, Lang.s(R.string.back),
+            tint = if (dark) Color.White else Color.Black,
+            modifier = Modifier.size(18.dp)
         )
     }
 }
@@ -2530,6 +2543,7 @@ internal fun UpdateResultDialog(
         dark = dark,
         level = 0.95f,
         opaque = true,
+        widthFraction = 0.8f,
         onDismiss = onDismiss
     ) {
         if (error != null) {
