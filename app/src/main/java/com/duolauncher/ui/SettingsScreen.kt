@@ -98,6 +98,8 @@ fun SettingsScreen(
     var sub by remember(initialSub) { mutableStateOf(initialSub) }
     // 主页滚动位置放在外层：切到「快捷键 / 侧边栏编辑」等独立子页再返回时仍能恢复
     val mainListState = rememberLazyListState()
+    // 481：主页 tab 也放外层：从用户指南等子页返回时停留在进入前的 tab；重新打开设置仍固定外观
+    val tabState = remember { mutableStateOf(0) }
 
     BackHandler(enabled = sub != null) { sub = null }
     Box(Modifier.fillMaxSize()) {
@@ -122,7 +124,7 @@ fun SettingsScreen(
                 "guide" -> GuideScreen(dark, onBack = { sub = null })
                 "donate" -> DonateScreen(nav, dark, onBack = { sub = null })
             "onboarding" -> OnboardingScreen(dark) { sub = null }
-                else -> MainSettings(nav, dark, onClose, mainListState) { sub = it }
+                else -> MainSettings(nav, dark, onClose, mainListState, tabState) { sub = it }
             }
         }
     }
@@ -525,7 +527,7 @@ private fun SettingsGlassTabBar(dark: Boolean, selected: Int, onSelect: (Int) ->
 }
 
 @Composable
-private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListState: LazyListState, open: (String) -> Unit) {
+private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListState: LazyListState, tabState: MutableState<Int>, open: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val ver = remember { UpdateChecker.currentVersion(ctx) }
@@ -542,8 +544,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
     val subListState = remember(group) { LazyListState() }
     /** 主页搜索词：只过滤分组标题与说明，进入子页后原样保留，返回还能接着点 */
     var searchText by remember { mutableStateOf("") }
-    /** 477：每次打开设置固定从第一个 tab（外观）开始，不再恢复上次停留的 tab */
-    var tab by remember { mutableStateOf(0) }
+    /** 477/481：打开设置固定首 tab（状态建在外层，重开设置即归零）；从子页返回时回到进入前的 tab */
+    var tab by tabState
     val switchTab: (Int) -> Unit = { t ->
         tab = t
         DuoState.settingsTab = t
