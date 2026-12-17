@@ -20,12 +20,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Settings
@@ -330,7 +327,13 @@ object GlobalDockOverlay {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = (if (DuoState.gdockLeft) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
+            // iter8：面板位置——底部横排居中，或跟随触控条所在侧边垂直居中
+            if (DuoState.gdockPanelBottom) {
+                gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                y = dp(c, 20f)
+            } else {
+                gravity = (if (DuoState.gdockLeft) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
+            }
         }
 
     private fun scrimParams(): WindowManager.LayoutParams =
@@ -487,12 +490,8 @@ object GlobalDockOverlay {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val up = e.actionMasked == MotionEvent.ACTION_UP
-                    if (inTab) {
-                        val dt = System.currentTimeMillis() - downT
-                        val dist = Math.hypot((e.x - downX).toDouble(), (e.y - downY).toDouble())
-                        if (dragging) { if (up) onDragEnd() }
-                        else if (up && dt < 450 && dist < 14 * d) onOpen()
-                    }
+                    // iter8：展开只认「向内滑动」；点按不再触发任何动作
+                    if (inTab && dragging && up) onDragEnd()
                     return true
                 }
             }
@@ -529,8 +528,7 @@ object GlobalDockOverlay {
         ) {
             Column(
                 Modifier
-                    .heightIn(max = DuoState.gdockHeightDp.dp)
-                    .verticalScroll(rememberScrollState())
+                    // iter8：面板不再上下滚动——最多 8 个图标定长展开
                     .padding(vertical = 9.dp, horizontal = 8.dp),
                 verticalArrangement = Arrangement.spacedBy((DuoState.sidebarGapDp + 15f).dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -571,7 +569,7 @@ object GlobalDockOverlay {
     @Composable
     private fun FrequentColumn(c: Context, collapse: () -> Unit) {
         val iconSize = (54f * DuoState.sidebarIconScale).dp
-        val items = DuoState.sidebar.toList()
+        val items = DuoState.sidebar.toList().take(8)  // iter8：最多 8 个，面板不可滚动
         if (items.isEmpty()) {
             Text(
                 Lang.s(R.string.gdock_recent_empty),

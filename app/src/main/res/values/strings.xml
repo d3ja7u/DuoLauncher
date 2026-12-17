@@ -85,11 +85,15 @@
     <string name="widget_recents">Recent</string>
     <string name="sec_gdock">Global Dock</string>
     <string name="gdock_master">Enable Global Dock</string>
-    <string name="gdock_master_desc">Touch bar at the screen edge on any app screen; tap or swipe inward to expand the dock. Needs the accessibility service</string>
+    <string name="gdock_master_desc">Touch bar at the screen edge on any app screen; swipe inward to expand the dock. Needs the accessibility service</string>
     <string name="gdock_edge">Mount side</string>
+    <string name="gdock_panel_pos">Panel position</string>
+    <string name="gdock_panel_pos_side">Side</string>
+    <string name="gdock_panel_pos_bottom">Bottom</string>
+    <string name="gdock_drag_hint">Press and drag the edge tab vertically to reposition it; switch sides in Mount side</string>
     <string name="gdock_content">Panel content</string>
     <string name="gdock_content_recent">Recents</string>
-    <string name="gdock_content_dock">Dock presets</string>
+    <string name="gdock_content_dock">Home Dock</string>
     <string name="gdock_recent_src">Recent source</string>
     <string name="gdock_recent_sys">System recents</string>
     <string name="gdock_recent_local">In-launcher recents</string>
