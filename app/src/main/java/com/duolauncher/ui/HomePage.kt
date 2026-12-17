@@ -1253,7 +1253,7 @@ fun HomePage(
             )
         }
 
-        // 484：控制中心（点 duo 状态栏呼出，点框外或 × 关闭）
+        // 484：控制中心（点 duo 状态栏呼出，点框外或返回键关闭）
         if (showCC) ControlCenterOverlay(dark) { showCC = false }
 
         // ── 正在播放：已收进灵动岛（任意界面顶部），桌面不再单独放胶囊 ──

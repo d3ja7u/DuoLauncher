@@ -4,12 +4,14 @@ import android.Manifest
 import android.app.NotificationManager
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
+import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
 import android.net.wifi.WifiManager
+import android.nfc.NfcAdapter
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -222,4 +224,83 @@ object CcToggles {
         (ctx.applicationContext.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager)
             .networkOperatorName
     }.getOrDefault("")
+
+    // ── 484 补齐：对齐系统自带控制中心的常用开关 ──────────────
+    /** 个人热点：隐藏 API 查询 */
+    fun hotspotOn(ctx: Context): Boolean = runCatching {
+        val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        wm.javaClass.getMethod("isWifiApEnabled").invoke(wm) as? Boolean ?: false
+    }.getOrDefault(false)
+
+    fun setHotspot(ctx: Context, on: Boolean): Boolean {
+        if (hasRoot() && rootExec(
+                if (on) "cmd connectivity tethering start wifi" else "cmd connectivity tethering stop wifi"
+            )
+        ) return true
+        runCatching {
+            ctx.startActivity(
+                Intent("android.settings.TETHER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+        return on
+    }
+
+    fun nfcOn(ctx: Context): Boolean = runCatching {
+        NfcAdapter.getDefaultAdapter(ctx.applicationContext)?.isEnabled == true
+    }.getOrDefault(false)
+
+    fun setNfc(ctx: Context, on: Boolean): Boolean {
+        if (hasRoot() && rootExec(if (on) "svc nfc enable" else "svc nfc disable")) return true
+        runCatching {
+            ctx.startActivity(Intent(Settings.ACTION_NFC_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        return on
+    }
+
+    fun locOn(ctx: Context): Boolean = runCatching {
+        Settings.Secure.getInt(
+            ctx.contentResolver, Settings.Secure.LOCATION_MODE
+        ) != Settings.Secure.LOCATION_MODE_OFF
+    }.getOrDefault(false)
+
+    fun setLoc(ctx: Context, on: Boolean): Boolean {
+        // 有 WRITE_SECURE_SETTINGS 权限直接写；这台 ROM 的 svc 没有 location 子命令
+        if (runCatching {
+                Settings.Secure.putInt(
+                    ctx.contentResolver, Settings.Secure.LOCATION_MODE,
+                    if (on) Settings.Secure.LOCATION_MODE_HIGH_ACCURACY
+                    else Settings.Secure.LOCATION_MODE_OFF
+                )
+            }.getOrDefault(false)
+        ) return true
+        if (hasRoot() && rootExec(if (on) "svc location enable" else "svc location disable")) return true
+        runCatching {
+            ctx.startActivity(
+                Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+        return on
+    }
+
+    /** 静音：铃声模式非正常即为开 */
+    fun muteOn(ctx: Context): Boolean = runCatching {
+        (ctx.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+            .ringerMode != AudioManager.RINGER_MODE_NORMAL
+    }.getOrDefault(false)
+
+    fun setMute(ctx: Context, on: Boolean): Boolean = runCatching {
+        val am = ctx.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.ringerMode =
+            if (on) AudioManager.RINGER_MODE_SILENT else AudioManager.RINGER_MODE_NORMAL
+        true
+    }.getOrDefault(false)
+
+    fun syncOn(ctx: Context): Boolean = runCatching {
+        ContentResolver.getMasterSyncAutomatically()
+    }.getOrDefault(false)
+
+    fun setSync(ctx: Context, on: Boolean): Boolean = runCatching {
+        ContentResolver.setMasterSyncAutomatically(on)
+        true
+    }.getOrDefault(false)
 }

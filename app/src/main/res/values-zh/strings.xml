@@ -244,6 +244,11 @@
     <string name="cc_data">移动数据</string>
     <string name="cc_wifi">Wi-Fi</string>
     <string name="cc_battery">电池</string>
+    <string name="cc_hotspot">热点</string>
+    <string name="cc_nfc">NFC</string>
+    <string name="cc_loc">位置</string>
+    <string name="cc_mute">静音</string>
+    <string name="cc_sync">同步</string>
     <string name="cc_bt">蓝牙</string>
     <string name="cc_torch">手电筒</string>
     <string name="cc_rotate">自动旋转</string>
