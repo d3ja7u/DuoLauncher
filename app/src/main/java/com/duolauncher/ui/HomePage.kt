@@ -107,6 +107,8 @@ fun HomePage(
     /** 长按主屏空白弹出的菜单（编辑主屏幕 / 设置） */
     var sidebarMenu by remember { mutableStateOf<SidebarItem?>(null) }
     var showHomeMenu by remember { mutableStateOf(false) }
+    // 484：点桌面 duo 状态栏呼出控制中心
+    var showCC by remember { mutableStateOf(false) }
     /** 左下角菜单「添加应用到主屏幕」打开的应用选择器 */
     var appPickerOpen by remember { mutableStateOf(false) }
     var openFolder by remember { mutableStateOf<FolderItem?>(null) }
@@ -1211,11 +1213,17 @@ fun HomePage(
         // ── iOS 风格状态指示：与侧边栏共用同一条纵向通道，水平完全居中对齐 ──
         // 365：桌面始终自绘 iOS 栏。模块只在 SystemUI 内替换锁屏/第三方应用的状态栏，
         // DuoLauncher 桌面窗口本身是沉浸式（原生状态栏不显示），必须自绘才不断档。
-        if (DuoState.showDuoStatus) {
+        // 484：控制中心打开时把桌面 duo 状态栏整个藏掉，面板独占右上角
+        if (DuoState.showDuoStatus && !showCC) {
+            // 484：状态栏整条可点，呼出控制中心（无涟漪，避免闪一下的观感）
+            val ccTap = Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { showCC = true }
             DuoStatusBar(
                 dark = dark,
                 // iOS 风格是整行横排（左时间、右图标），铺满宽度；三合一保持原来的左/右窄列
-                modifier = if (DuoState.statusBarStyle == 1) {
+                modifier = ccTap.then(if (DuoState.statusBarStyle == 1) {
                     if (DuoState.hasCutout) {
                         // 有挖孔：整行下移到系统状态栏高度内垂直居中，时间横向让开挖孔，
                         // 和普通应用里系统状态栏同位置（Titan 2 Elite 左上角挖孔）
@@ -1241,9 +1249,12 @@ fun HomePage(
                             end = sidebarGap
                         )
                         .width(sidebarWidth)
-                }
+                })
             )
         }
+
+        // 484：控制中心（点 duo 状态栏呼出，点框外或 × 关闭）
+        if (showCC) ControlCenterOverlay(dark) { showCC = false }
 
         // ── 正在播放：已收进灵动岛（任意界面顶部），桌面不再单独放胶囊 ──
 
