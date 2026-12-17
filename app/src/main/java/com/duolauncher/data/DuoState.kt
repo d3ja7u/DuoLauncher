@@ -202,7 +202,7 @@ object DuoState {
     var gdockLeft by mutableStateOf(false)
     /** 双栏模式：最近 + 常用并排；单栏则底部一键切换 */
     var gdockShowDock by mutableStateOf(false)
-    var gdockNav by mutableStateOf(true)
+    var gdockStripY by mutableStateOf(0.5f)
     /** 面板最大高度（dp） */
     var gdockHeightDp by mutableStateOf(420f)
     // 「顶部额外留白」：0 = 只按系统状态栏 / 挖孔自动避让（推荐）。
@@ -633,7 +633,7 @@ object DuoState {
             gdockEnabled = o.optBoolean("gdock", false)
             gdockLeft = o.optBoolean("gdockLeft", false)
             gdockShowDock = o.optBoolean("gdockDock", false)
-            gdockNav = o.optBoolean("gdockNav", true)
+            gdockStripY = o.optDouble("gdockY", 0.5).toFloat()
             gdockHeightDp = o.optDouble("gdockH", 420.0).toFloat()
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
             // 这个值只剩「额外再加多少」。旧存档里的 88（老默认，没人真调过）迁移成 0，
@@ -907,7 +907,7 @@ object DuoState {
             o.put("gdock", gdockEnabled)
             o.put("gdockLeft", gdockLeft)
             o.put("gdockDock", gdockShowDock)
-            o.put("gdockNav", gdockNav)
+            o.put("gdockY", gdockStripY.toDouble())
             o.put("gdockH", gdockHeightDp.toDouble())
             o.put("hidden", JSONArray(hidden))
             o.put("folders", JSONArray(folders.map { it.encode() }))

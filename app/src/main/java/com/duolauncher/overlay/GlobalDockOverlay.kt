@@ -14,11 +14,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.accessibilityservice.AccessibilityService
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -30,10 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FilterNone
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Icon
@@ -44,9 +37,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -93,8 +83,6 @@ object GlobalDockOverlay {
     private var panel: ComposeView? = null
     private var scrim: View? = null
     private var owner: OverlayOwner? = null
-    private var nav: ComposeView? = null
-    private var navOwner: OverlayOwner? = null
     private var attached = false
     private var expanded = false
 
@@ -139,8 +127,8 @@ object GlobalDockOverlay {
         if (!attached) return
         runCatching { strip?.let { wm?.removeView(it) } }
         strip = null
-        detachNav()
         attached = false
+        updateGestureExclusion()
     }
 
     fun ensure(context: Context) {
@@ -173,7 +161,7 @@ object GlobalDockOverlay {
             return
         }
         val manager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager ?: return
-        val s = StripView(context) { expand() }
+        val s = StripView(context, { expand() }, ::dragStrip, ::endStripDrag)
         if (android.os.Build.VERSION.SDK_INT >= 29) s.isForceDarkAllowed = false
         val added = runCatching { manager.addView(s, stripParams(context)) }
         if (added.isFailure) {
@@ -183,7 +171,7 @@ object GlobalDockOverlay {
         strip = s
         wm = manager
         attached = true
-        attachNav(context, manager)
+        updateGestureExclusion()
     }
 
     /** 设置项变化后调用 */
@@ -203,12 +191,7 @@ object GlobalDockOverlay {
         // 面板开着时改了位置 / 布局 / 高度：窗口参数同步一次
         val p = panel
         if (p != null) runCatching { wm?.updateViewLayout(p, panelParams(context)) }
-        // 489 iter4：底部浮游导航——开关与挂边同步
-        if (DuoState.gdockNav) {
-            val n = nav
-            val manager = wm ?: return
-            if (n == null) attachNav(context, manager) else runCatching { manager.updateViewLayout(n, navParams(context)) }
-        } else detachNav()
+        updateGestureExclusion()
     }
 
     fun remove() {
@@ -216,7 +199,6 @@ object GlobalDockOverlay {
         if (attached) {
             runCatching { strip?.let { wm?.removeView(it) } }
         }
-        detachNav()
         attached = false
         strip = null
         wm = null
@@ -263,7 +245,6 @@ object GlobalDockOverlay {
         owner = o
         expanded = true
         strip?.visibility = View.GONE
-        nav?.visibility = View.GONE
     }
 
     private fun collapse() {
@@ -276,112 +257,54 @@ object GlobalDockOverlay {
         panel = null
         owner = null
         strip?.visibility = View.VISIBLE
-        nav?.visibility = View.VISIBLE
     }
 
     // ── 窗口参数 ──
 
     private fun dp(c: Context, v: Float) = (v * c.resources.displayMetrics.density).toInt()
 
-    // ── 489 iter4：底部浮游导航（常驻、近透明：返回 / 主屏 / dock） ──
+    // ── 489 iter5：iOS 式边缘标签——竖拖改位置、横拖过中线换边 ──
 
-    private fun navParams(c: Context): WindowManager.LayoutParams =
-        WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            android.graphics.PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = (if (DuoState.gdockLeft) Gravity.START else Gravity.END) or Gravity.BOTTOM
-            y = dp(c, 30f)
-        }
-
-    private fun attachNav(c: Context, manager: WindowManager) {
-        if (nav != null || !DuoState.gdockNav) return
-        val o = OverlayOwner().also { it.create() }
-        val cv = ComposeView(c)
-        tagComposeView(cv, o, c)
-        if (android.os.Build.VERSION.SDK_INT >= 29) cv.isForceDarkAllowed = false
-        cv.setContent { NavCluster() }
-        val ok = runCatching { manager.addView(cv, navParams(c)) }
-        if (ok.isFailure) {
-            android.util.Log.w("GlobalDock", "addView(nav) failed", ok.exceptionOrNull())
-            o.destroy()
-            return
-        }
-        nav = cv
-        navOwner = o
+    private fun dragStrip(rawX: Float, rawY: Float) {
+        val c = ctx ?: return
+        val s = strip ?: return
+        val dm = c.resources.displayMetrics
+        val h = dp(c, 88f)
+        DuoState.gdockLeft = rawX < dm.widthPixels / 2f
+        DuoState.gdockStripY = ((rawY - h / 2f) / (dm.heightPixels - h)).coerceIn(0.02f, 0.98f)
+        runCatching { wm?.updateViewLayout(s, stripParams(c)) }
+        // updateViewLayout 不触发重绘：换边后圆角/箭头方向会留着旧边的画法
+        s.invalidate()
     }
 
-    private fun detachNav() {
-        runCatching { nav?.let { wm?.removeView(it) } }
-        navOwner?.destroy()
-        nav = null
-        navOwner = null
+    private fun endStripDrag() {
+        if (ctx == null) return
+        DuoState.save()
+        updateGestureExclusion()
     }
 
-    /** ComposeView 挂进 overlay 前必须打生命周期/存储 tag（与面板同款做法） */
-    private fun tagComposeView(cv: ComposeView, o: OverlayOwner, context: Context) {
-        val res = context.resources
-        val pkg = context.packageName
-        val lifeId = res.getIdentifier("view_tree_lifecycle_owner", "id", pkg)
-        val ssId = res.getIdentifier("view_tree_saved_state_registry_owner", "id", pkg)
-        if (lifeId != 0) cv.setTag(lifeId, o)
-        if (ssId != 0) cv.setTag(ssId, o)
-    }
-
-    private fun duoAction(action: Int) {
-        val s = DuoLockService.current() ?: return
-        runCatching { s.performGlobalAction(action) }
-    }
-
-    @Composable
-    private fun NavCluster() {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(4.dp)
-        ) {
-            NavGlyph(Icons.Filled.ArrowBack) {
-                if (expanded) collapse() else duoAction(AccessibilityService.GLOBAL_ACTION_BACK)
-            }
-            NavGlyph(Icons.Filled.Home) {
-                collapse()
-                duoAction(AccessibilityService.GLOBAL_ACTION_HOME)
-            }
-            NavGlyph(Icons.Filled.FilterNone) { expand() }
-        }
-    }
-
-    @Composable
-    private fun NavGlyph(icon: ImageVector, on: () -> Unit) {
-        // 近透明但要在浅色/深色应用上都看得见：淡黑圆底 + 半透白图标
-        Box(
-            Modifier.size(34.dp).clickable(onClick = on),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                Modifier.size(28.dp).background(Color.Black.copy(alpha = 0.16f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, null, Modifier.size(17.dp), Color.White.copy(alpha = 0.62f))
+    /** iter5：标签窗口内排除系统手势，否则横拖换边会被系统返回手势截胡 */
+    private fun updateGestureExclusion() {
+        val s = strip ?: return
+        if (android.os.Build.VERSION.SDK_INT < 29 || !attached) return
+        s.post {
+            runCatching {
+                s.setSystemGestureExclusionRects(listOf(android.graphics.Rect(0, 0, s.width, s.height)))
             }
         }
     }
 
     private fun stripParams(c: Context): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
-            dp(c, 30f), dp(c, 104f),
+            dp(c, 30f), dp(c, 88f),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = (if (DuoState.gdockLeft) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
+            gravity = (if (DuoState.gdockLeft) Gravity.START else Gravity.END) or Gravity.TOP
+            y = (DuoState.gdockStripY * (c.resources.displayMetrics.heightPixels - dp(c, 88f))).toInt()
         }
 
     private fun panelParams(c: Context): WindowManager.LayoutParams =
@@ -445,26 +368,59 @@ object GlobalDockOverlay {
 
     // ── 边缘触控条 ──
 
-    private class StripView(c: Context, private val onOpen: () -> Unit) : View(c) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x990A84FF.toInt() }
-        private val pill = RectF()
+    private class StripView(
+        c: Context,
+        private val onOpen: () -> Unit,
+        private val onDrag: (Float, Float) -> Unit,
+        private val onDragEnd: () -> Unit,
+    ) : View(c) {
+        // iOS 边缘标签：systemGray 半透明贴边圆角块 + 内向箭头
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x738E8E93.toInt() }
+        private val chev = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xE6FFFFFF.toInt()
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val tab = RectF()
+        private val path = android.graphics.Path()
         private var downX = 0f
         private var downY = 0f
         private var downT = 0L
-        private var fired = false
+        private var dragging = false
 
         override fun onDraw(c: Canvas) {
             val d = resources.displayMetrics.density
-            val pw = 5f * d
-            val ph = 56f * d
-            val top = (height - ph) / 2f
-            pill.set(
-                if (DuoState.gdockLeft) 0f else width - pw,
-                top,
-                if (DuoState.gdockLeft) pw else width.toFloat(),
-                top + ph
+            val tw = 20f * d
+            val left = DuoState.gdockLeft
+            tab.set(
+                if (left) 0f else width - tw, 0f,
+                if (left) tw else width.toFloat(), height.toFloat()
             )
-            c.drawRoundRect(pill, pw / 2f, pw / 2f, paint)
+            val r = 10f * d
+            path.reset()
+            // 贴边两侧直角、朝屏幕内两侧圆角
+            path.addRoundRect(
+                tab,
+                if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r),
+                android.graphics.Path.Direction.CW
+            )
+            c.drawPath(path, fill)
+            chev.strokeWidth = 2.4f * d
+            val cx = if (left) tw * 0.55f else width - tw * 0.55f
+            val cy = height / 2f
+            val sz = 4.6f * d
+            path.reset()
+            if (left) {
+                path.moveTo(cx - sz * 0.4f, cy - sz)
+                path.lineTo(cx + sz * 0.5f, cy)
+                path.lineTo(cx - sz * 0.4f, cy + sz)
+            } else {
+                path.moveTo(cx + sz * 0.4f, cy - sz)
+                path.lineTo(cx - sz * 0.5f, cy)
+                path.lineTo(cx + sz * 0.4f, cy + sz)
+            }
+            c.drawPath(path, chev)
         }
 
         override fun onTouchEvent(e: MotionEvent): Boolean {
@@ -473,18 +429,21 @@ object GlobalDockOverlay {
                 MotionEvent.ACTION_DOWN -> {
                     downX = e.rawX; downY = e.rawY
                     downT = System.currentTimeMillis()
-                    fired = false
+                    dragging = false
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    // 489 iter3：去掉「向内滑展开」——与系统返回手势同向（边缘横滑），
-                    // 每次返回都会误开面板；现在只响应轻点（UP 时位移<14dp），滑动完整交还系统/应用
+                    // iter5：拖动标签沿边移动 / 换边；轻点仍是展开（与系统返回手势不冲突）
+                    if (!dragging && Math.hypot((e.rawX - downX).toDouble(), (e.rawY - downY).toDouble()) > 10 * d) dragging = true
+                    if (dragging) onDrag(e.rawX, e.rawY)
                     return true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     val dt = System.currentTimeMillis() - downT
                     val dist = Math.hypot((e.rawX - downX).toDouble(), (e.rawY - downY).toDouble())
-                    if (!fired && e.actionMasked == MotionEvent.ACTION_UP && dt < 450 && dist < 14 * d) {
+                    if (dragging) {
+                        if (e.actionMasked == MotionEvent.ACTION_UP) onDragEnd()
+                    } else if (e.actionMasked == MotionEvent.ACTION_UP && dt < 450 && dist < 14 * d) {
                         onOpen()
                     }
                     return true
