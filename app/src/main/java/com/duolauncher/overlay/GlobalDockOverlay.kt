@@ -129,7 +129,6 @@ object GlobalDockOverlay {
         runCatching { strip?.let { wm?.removeView(it) } }
         strip = null
         attached = false
-        updateGestureExclusion()
     }
 
     fun ensure(context: Context) {
@@ -172,7 +171,6 @@ object GlobalDockOverlay {
         strip = s
         wm = manager
         attached = true
-        updateGestureExclusion()
     }
 
     /** 设置项变化后调用 */
@@ -192,7 +190,6 @@ object GlobalDockOverlay {
         // 面板开着时改了位置 / 布局 / 高度：窗口参数同步一次
         val p = panel
         if (p != null) runCatching { wm?.updateViewLayout(p, panelParams(context)) }
-        updateGestureExclusion()
     }
 
     fun remove() {
@@ -306,18 +303,6 @@ object GlobalDockOverlay {
     private fun endStripDrag() {
         if (ctx == null) return
         DuoState.save()
-        updateGestureExclusion()
-    }
-
-    /** iter5：标签窗口内排除系统手势，否则横拖换边会被系统返回手势截胡 */
-    private fun updateGestureExclusion() {
-        val s = strip ?: return
-        if (android.os.Build.VERSION.SDK_INT < 29 || !attached) return
-        s.post {
-            runCatching {
-                s.setSystemGestureExclusionRects(listOf(android.graphics.Rect(0, 0, s.width, s.height)))
-            }
-        }
     }
 
     private fun stripParams(c: Context): WindowManager.LayoutParams =
@@ -417,6 +402,15 @@ object GlobalDockOverlay {
         private var inTab = false
         private var dragging = false
         private var swiped = false
+
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+            super.onSizeChanged(w, h, oldw, oldh)
+            // iter7：手势排除必须等真实布局尺寸；ensure 刚 addView 时 w/h 还是 0，
+            // 旧写法会提交空矩形，导致从触控带左滑仍触发系统返回
+            if (android.os.Build.VERSION.SDK_INT >= 29 && w > 0 && h > 0) {
+                runCatching { setSystemGestureExclusionRects(listOf(android.graphics.Rect(0, 0, w, h))) }
+            }
+        }
 
         /** 标签矩形（窗口局部坐标）：全局位置与 overlay 共用同一套公式 */
         private fun tabRect(): RectF {
@@ -549,7 +543,7 @@ object GlobalDockOverlay {
     @Composable
     private fun RecentColumn(c: Context, collapse: () -> Unit) {
         val iconSize = (54f * DuoState.sidebarIconScale).dp
-        val recents = recentList(c)
+        val recents = recentList(c).reversed()  // iter7：最新的应用排最下面（靠近底部）
         if (recents.isEmpty()) {
             Text(
                 Lang.s(R.string.gdock_recent_empty),
