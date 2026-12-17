@@ -650,6 +650,8 @@
     <string name="settings_tab_interact">Interaction</string>
     <string name="settings_tab_system">System</string>
     <string name="sec_help">Help &amp; support</string>
+    <string name="sec_update_about">Update &amp; about</string>
+    <string name="sec_general">General</string>
     <string name="sys_more">More settings</string>
     <string name="sys_more_desc">Update options, privacy stats, version info &amp; reset</string>
 </resources>

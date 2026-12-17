@@ -854,7 +854,9 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     SettingsGlassBackButton(dark) { group = null }
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        if (def != null) Lang.s(def.titleRes) else Lang.s(R.string.settings_title),
+                        // 478：g_system 子页的上级入口是「更多设置」，与组名不一致，按入口名显示
+                        if (cur == "g_system") Lang.s(R.string.sys_more)
+                        else if (def != null) Lang.s(def.titleRes) else Lang.s(R.string.settings_title),
                         fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
                         color = if (dark) Color.White else Color.Black,
                         maxLines = 1
@@ -1944,7 +1946,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         }
         if (effGroup == "g_system") {
             item {
-                SectionTitle(Lang.s(R.string.sec_update), dark)
+                // 478：tab 主页把「检查更新 + 关于」合为一卡；子页仍是纯「更新」配置
+                SectionTitle(Lang.s(if (group == null) R.string.sec_update_about else R.string.sec_update), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
                         val hasNew = DuoState.lastSeenVersion.isNotBlank() &&
@@ -1971,9 +1974,9 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                     )
                                 }
                             },
-                            divider = false,
                             onClick = { doCheck(silent = false) }
                         )
+                        SettingRow(Lang.s(R.string.about), Lang.s(R.string.about_subtitle, ver), dark = dark, divider = false)
                         }
                         if (group != null) {
                         SettingToggle(
@@ -2013,6 +2016,32 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 if (group != null) {
                     Text(
                         Lang.s(R.string.update_note),
+                        fontSize = 11.sp,
+                        color = glassSubTextColor(dark),
+                        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
+                    )
+                }
+            }
+            // 478：通用卡（语言 / 设为默认启动器）仅 tab 主页，语言说明小字跟卡
+            if (group == null) {
+                item {
+                    SectionTitle(Lang.s(R.string.sec_general), dark)
+                    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            SettingRow(
+                                Lang.s(R.string.language),
+                                Lang.displayName(langChoice),
+                                dark,
+                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                                onClick = { showLangPicker = true }
+                            )
+                            SettingRow(Lang.s(R.string.set_default_launcher), Lang.s(R.string.set_default_desc), dark, divider = false) {
+                                AppRepository.setDefaultLauncher(ctx)
+                            }
+                        }
+                    }
+                    Text(
+                        Lang.s(R.string.language_desc),
                         fontSize = 11.sp,
                         color = glassSubTextColor(dark),
                         modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
@@ -2093,40 +2122,17 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 )
             }
         }
-        if (effGroup == "g_system") {
+        // 478：系统卡仅子页展示（应用信息 + 重置所有设置）；语言/关于已上移到 tab 主页
+        if (effGroup == "g_system" && group != null) {
             item {
                 SectionTitle(Lang.s(R.string.sec_system), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
-                        if (group == null) {
-                        SettingRow(
-                            Lang.s(R.string.language),
-                            Lang.displayName(langChoice),
-                            dark,
-                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
-                            onClick = { showLangPicker = true }
-                        )
-                        SettingRow(Lang.s(R.string.set_default_launcher), Lang.s(R.string.set_default_desc), dark) {
-                            AppRepository.setDefaultLauncher(ctx)
-                        }
-                        // 版本号直接从包信息读，避免每次发版忘了改这里的硬编码
-                        SettingRow(Lang.s(R.string.about), Lang.s(R.string.about_subtitle, ver), dark = dark, divider = false)
-                        }
-                        if (group != null) {
                         SettingRow(Lang.s(R.string.app_info_self), dark = dark, divider = false) {
                             AppRepository.appDetails(ctx, ctx.packageName)
                         }
-                        }
                     }
                 }
-                // 468：语言说明与重置等低频项收进子页，系统 tab 主页只露高频项
-                if (group != null) {
-                Text(
-                    Lang.s(R.string.language_desc),
-                    fontSize = 11.sp,
-                    color = glassSubTextColor(dark),
-                    modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp)
-                )
                 // 「重置所有设置」单独一张卡：与日常项分开，避免手滑
                 Spacer(Modifier.height(14.dp))
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -2140,36 +2146,42 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         ) { askReset = true }
                     }
                 }
+            }
+        }
+        // 478：帮助与支持（指南/新手引导/赞助打赏）；更多设置独立无标题卡垫底进子页
+        if (effGroup == "g_system" && group == null) {
+            item {
+                SectionTitle(Lang.s(R.string.sec_help), dark)
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        SettingRow(
+                            Lang.s(R.string.guide), Lang.s(R.string.guide_desc), dark,
+                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                            onClick = { open("guide") }
+                        )
+                        SettingRow(
+                            Lang.s(R.string.onb_replay_title), Lang.s(R.string.onb_replay_desc), dark,
+                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                            onClick = { open("onboarding") }
+                        )
+                        SettingRow(
+                            Lang.s(R.string.donate_title), Lang.s(R.string.donate_desc), dark,
+                            trailing = { Icon(Icons.Filled.Favorite, null, tint = Color(0xFFFF3B30)) },
+                            divider = false,
+                            onClick = { open("donate") }
+                        )
+                    }
                 }
             }
-            // 468：系统 tab 主页的帮助与支持卡：指南 / 新手引导 / 赞助打赏 + 进子页的入口
-            if (group == null) {
-                item {
-                    SectionTitle(Lang.s(R.string.sec_help), dark)
-                    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
-                        Column(Modifier.padding(vertical = 6.dp)) {
-                            SettingRow(
-                                Lang.s(R.string.guide), Lang.s(R.string.guide_desc), dark,
-                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
-                                onClick = { open("guide") }
-                            )
-                            SettingRow(
-                                Lang.s(R.string.onb_replay_title), Lang.s(R.string.onb_replay_desc), dark,
-                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
-                                onClick = { open("onboarding") }
-                            )
-                            SettingRow(
-                                Lang.s(R.string.donate_title), Lang.s(R.string.donate_desc), dark,
-                                trailing = { Icon(Icons.Filled.Favorite, null, tint = Color(0xFFFF3B30)) },
-                                onClick = { open("donate") }
-                            )
-                            SettingRow(
-                                Lang.s(R.string.sys_more), Lang.s(R.string.sys_more_desc), dark,
-                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
-                                divider = false,
-                                onClick = { group = "g_system" }
-                            )
-                        }
+            item {
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        SettingRow(
+                            Lang.s(R.string.sys_more), Lang.s(R.string.sys_more_desc), dark,
+                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                            divider = false,
+                            onClick = { group = "g_system" }
+                        )
                     }
                 }
             }
