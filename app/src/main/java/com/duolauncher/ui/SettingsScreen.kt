@@ -1124,33 +1124,22 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             }
                         }
                         SettingRow(Lang.s(R.string.gdock_edge),
-                            if (DuoState.gdockLeft) Lang.s(R.string.left_short) else Lang.s(R.string.right_short), dark,
+                            when (DuoState.gdockEdge) {
+                                "left" -> Lang.s(R.string.left_short)
+                                "bottom" -> Lang.s(R.string.bottom_short)
+                                else -> Lang.s(R.string.right_short)
+                            }, dark,
                             trailing = {
                                 SegmentedChips(
                                     options = listOf(
                                         "left" to Lang.s(R.string.left_short),
-                                        "right" to Lang.s(R.string.right_short)
+                                        "right" to Lang.s(R.string.right_short),
+                                        "bottom" to Lang.s(R.string.bottom_short)
                                     ),
-                                    selected = if (DuoState.gdockLeft) "left" else "right",
+                                    selected = DuoState.gdockEdge,
                                     dark = dark
                                 ) { v ->
-                                    DuoState.gdockLeft = v == "left"
-                                    DuoState.save()
-                                    com.duolauncher.overlay.GlobalDockOverlay.refresh()
-                                }
-                            })
-                        SettingRow(Lang.s(R.string.gdock_panel_pos),
-                            if (DuoState.gdockPanelBottom) Lang.s(R.string.gdock_panel_pos_bottom) else Lang.s(R.string.gdock_panel_pos_side), dark,
-                            trailing = {
-                                SegmentedChips(
-                                    options = listOf(
-                                        "side" to Lang.s(R.string.gdock_panel_pos_side),
-                                        "bottom" to Lang.s(R.string.gdock_panel_pos_bottom)
-                                    ),
-                                    selected = if (DuoState.gdockPanelBottom) "bottom" else "side",
-                                    dark = dark
-                                ) { v ->
-                                    DuoState.gdockPanelBottom = v == "bottom"
+                                    DuoState.gdockEdge = v
                                     DuoState.save()
                                     com.duolauncher.overlay.GlobalDockOverlay.refresh()
                                 }

@@ -199,10 +199,9 @@ object DuoState {
     /** 总开关：任意界面屏幕边缘挂触控条，点按 / 向内滑展开程序坞面板 */
     var gdockEnabled by mutableStateOf(false)
     /** 触控条挂左侧还是右侧（默认右） */
-    var gdockLeft by mutableStateOf(false)
+    var gdockEdge by mutableStateOf("right")  // iter9：挂载位置 left/right/bottom，面板跟随边
     /** 双栏模式：最近 + 常用并排；单栏则底部一键切换 */
     var gdockShowDock by mutableStateOf(false)
-    var gdockPanelBottom by mutableStateOf(false)   // iter8：面板显示在底部（否则跟随触控条侧边居中）
     var gdockStripY by mutableStateOf(0.5f)
     /** 面板最大高度（dp） */
     var gdockHeightDp by mutableStateOf(420f)
@@ -632,9 +631,8 @@ object DuoState {
             sidebarLeft = o.optBoolean("left", false)
             sidebarBottom = o.optBoolean("sbBottom", false)
             gdockEnabled = o.optBoolean("gdock", false)
-            gdockLeft = o.optBoolean("gdockLeft", false)
+            gdockEdge = o.optString("gdockEdge", if (o.optBoolean("gdockLeft", false)) "left" else "right")
             gdockShowDock = o.optBoolean("gdockDock", false)
-            gdockPanelBottom = o.optBoolean("gdockPB", false)
             gdockStripY = o.optDouble("gdockY", 0.5).toFloat()
             gdockHeightDp = o.optDouble("gdockH", 420.0).toFloat()
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
@@ -907,9 +905,8 @@ object DuoState {
             o.put("homeSlots", slots)
             o.put("sidebar", JSONArray(sidebar.map { it.encode() }))
             o.put("gdock", gdockEnabled)
-            o.put("gdockLeft", gdockLeft)
+            o.put("gdockEdge", gdockEdge)
             o.put("gdockDock", gdockShowDock)
-            o.put("gdockPB", gdockPanelBottom)
             o.put("gdockY", gdockStripY.toDouble())
             o.put("gdockH", gdockHeightDp.toDouble())
             o.put("hidden", JSONArray(hidden))

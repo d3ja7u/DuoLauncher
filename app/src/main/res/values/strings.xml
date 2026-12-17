@@ -87,10 +87,7 @@
     <string name="gdock_master">Enable Global Dock</string>
     <string name="gdock_master_desc">Touch bar at the screen edge on any app screen; swipe inward to expand the dock. Needs the accessibility service</string>
     <string name="gdock_edge">Mount side</string>
-    <string name="gdock_panel_pos">Panel position</string>
-    <string name="gdock_panel_pos_side">Side</string>
-    <string name="gdock_panel_pos_bottom">Bottom</string>
-    <string name="gdock_drag_hint">Press and drag the edge tab vertically to reposition it; switch sides in Mount side</string>
+    <string name="gdock_drag_hint">Press and drag the tab to reposition it (vertically on sides, horizontally at the bottom); switch edges in Mount side</string>
     <string name="gdock_content">Panel content</string>
     <string name="gdock_content_recent">Recents</string>
     <string name="gdock_content_dock">Home Dock</string>
@@ -161,7 +158,7 @@
     <string name="reset_all_body">All settings return to their defaults. Home icons and positions, folders, categories, hidden apps, clone and letter-key bindings are kept.</string>
     <string name="reset_all_ok">Reset</string>
     <string name="reset_done">Settings restored to default</string>
-    <string name="sec_sidebar">Dock</string>
+    <string name="sec_sidebar">Home Dock</string>
     <string name="sidebar_position">Position</string>
     <string name="sidebar_pos_left_long">Left (avoids the camera cutout)</string>
     <string name="sidebar_pos_right">Right</string>
