@@ -271,9 +271,6 @@ private fun SettingsHeader(dark: Boolean, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val appIcon = remember { runCatching { ctx.packageManager.getApplicationIcon(ctx.packageName) }.getOrNull() }
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onClose) {
-            Icon(Icons.Filled.ArrowBack, null, tint = glassTextColor(dark))
-        }
         if (appIcon != null) {
             Image(
                 rememberDrawablePainter(appIcon), null,
@@ -359,17 +356,18 @@ fun SettingsCard(
 /** iOS 设置风顶栏：圆形返回钮 + 大标题，底板透明（页面已是实心底色） */
 @Composable
 private fun SettingsTopBar(title: String, dark: Boolean, onBack: () -> Unit) {
+    // 474：返回钮统一回标题左侧（用户最终确认）：磨砂玻璃圆钮+三角箭头
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
             .clickable(onClick = onBack),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        SettingsGlassBackButton(dark, onBack)
+        Spacer(Modifier.width(10.dp))
         Text(
             title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
             color = if (dark) Color.White else Color.Black
         )
-        Spacer(Modifier.width(10.dp))
-        SettingsGlassBackButton(dark, onBack)
     }
 }
 
@@ -853,22 +851,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                         .clickable { group = null },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        Modifier.size(34.dp).clip(RoundedCornerShape(17.dp))
-                            .background(if (dark) Color(0x993A3A3C) else Color(0xB3F2F2F7))
-                            .border(
-                                width = 1.dp,
-                                color = if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.9f),
-                                shape = RoundedCornerShape(17.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Filled.ArrowBack, Lang.s(R.string.back),
-                            tint = if (dark) Color.White else Color.Black,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    SettingsGlassBackButton(dark) { group = null }
                     Spacer(Modifier.width(10.dp))
                     Text(
                         if (def != null) Lang.s(def.titleRes) else Lang.s(R.string.settings_title),
@@ -3480,6 +3463,8 @@ private fun ShortcutSettingsScreen(nav: Nav, dark: Boolean, onBack: () -> Unit) 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp).padding(bottom = 28.dp)
     ) {
+        // 473：顶部补挖孔让位，与 SubPageFrame 系子页一致
+        Spacer(Modifier.height((DuoState.cutoutPadding.coerceAtLeast(56)).dp))
         SettingsTopBar(Lang.s(R.string.shortcut_settings), dark, onBack)
 
         // ① 系统原生设置（只有带 Agui 系统快捷键的机型才有这一页）

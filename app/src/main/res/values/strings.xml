@@ -645,7 +645,7 @@
     <string name="donate_scan_hint">QR saved to album — in WeChat: Scan → Albums (top right) → pick duo_donate_qr</string>
     <string name="donate_wechat_missing">WeChat is not installed</string>
     <!-- 467: settings home bottom tabs -->
-    <string name="settings_tab_look">Icons &amp; Wallpaper</string>
+    <string name="settings_tab_look">Appearance</string>
     <string name="settings_tab_status">Status bar</string>
     <string name="settings_tab_interact">Interaction</string>
     <string name="settings_tab_system">System</string>
