@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -636,7 +637,22 @@ fun DuoDialog(
         val maxH = LocalConfiguration.current.screenHeightDp.dp * 0.72f
         // 477：外层全屏容器锁垂直居中，避免小弹窗贴顶
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box {
+        // 479：卡片以外的空白区铺一层无涟漪点击层，点框外空白即可关闭
+        Box(
+            Modifier.fillMaxSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss
+            )
+        )
+        Box(
+            // 479：卡片区域整体吃掉点击（无涟漪空操作），避免点卡内空白误触外层关闭
+            Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = { }
+            )
+        ) {
             IosFrostCard(dark = dark, strong = opaque,
                 modifier = Modifier.fillMaxWidth(widthFraction).heightIn(max = maxH)) {
                 Column(
@@ -653,17 +669,18 @@ fun DuoDialog(
             }
             // 471：弹窗左上角苹果风关闭钮（灰底圆形 + 白色 ×，对齐 iOS 面板关闭钮）；475 按用户截图移到左上并与边框保持距离
             Box(
+                // 479：关闭钮整体调大一点（30→34dp，× 16→18dp）
                 Modifier.align(Alignment.TopStart)
-                    .padding(top = 10.dp, start = 10.dp)
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(15.dp))
+                    .padding(top = 12.dp, start = 12.dp)
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(17.dp))
                     .background(if (dark) Color(0xFF48484A) else Color(0x66787880))
                     .clickable(onClick = onDismiss),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Filled.Close, Lang.s(R.string.close),
-                    tint = Color.White, modifier = Modifier.size(16.dp)
+                    tint = Color.White, modifier = Modifier.size(18.dp)
                 )
             }
         }
