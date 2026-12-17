@@ -91,6 +91,10 @@
     <string name="gdock_content">Panel content</string>
     <string name="gdock_content_recent">Recents</string>
     <string name="gdock_content_dock">Home Dock</string>
+    <string name="gdock_content_custom">Custom Apps</string>
+    <string name="gdock_content_mix">Custom + Recent</string>
+    <string name="gdock_custom_edit_desc">Add, remove and reorder the apps shown at the top of the dock</string>
+    <string name="gdock_custom_empty">No custom apps yet</string>
     <string name="gdock_recent_src">Recent source</string>
     <string name="gdock_recent_sys">System recents</string>
     <string name="gdock_recent_local">In-launcher recents</string>

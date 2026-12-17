@@ -15,12 +15,17 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
@@ -522,6 +527,69 @@ object GlobalDockOverlay {
     // ── 面板 UI ──
 
     @Composable
+    private fun CustomColumn(c: Context, collapse: () -> Unit) {
+        val iconSize = (54f * DuoState.sidebarIconScale).dp
+        val apps = DuoState.gdockCustom.toList().mapNotNull { DuoState.appOf(it) }.take(8)
+        if (apps.isEmpty()) {
+            Text(
+                Lang.s(R.string.gdock_custom_empty),
+                fontSize = 12.sp,
+                color = glassSubTextColor(true),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+            )
+            return
+        }
+        apps.forEach { app ->
+            AppIconCell(
+                app = app,
+                size = iconSize,
+                dark = true,
+                showLabel = false,
+                onWallpaper = true,
+                onClick = {
+                    AppRepository.launch(c, app.id)
+                    collapse()
+                }
+            )
+        }
+    }
+
+    /** iter11：自定义+最近——上段自定义应用、横线分隔、下段最近使用（去重，参考 iPad Dock） */
+    @Composable
+    private fun MixContent(c: Context, collapse: () -> Unit) {
+        val iconSize = (54f * DuoState.sidebarIconScale).dp
+        val customIds = DuoState.gdockCustom.toList()
+        val customApps = customIds.mapNotNull { DuoState.appOf(it) }.take(4)
+        val recents = recentList(c).reversed().filter { it.id !in customIds }.take(8 - customApps.size)
+        if (customApps.isEmpty() && recents.isEmpty()) {
+            Text(
+                Lang.s(R.string.gdock_recent_empty),
+                fontSize = 12.sp,
+                color = glassSubTextColor(true),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+            )
+            return
+        }
+        customApps.forEach { app ->
+            AppIconCell(app = app, size = iconSize, dark = true, showLabel = false, onWallpaper = true,
+                onClick = { AppRepository.launch(c, app.id); collapse() })
+        }
+        if (customApps.isNotEmpty() && recents.isNotEmpty()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp)
+                    .height(1.dp)
+                    .background(Color.White.copy(alpha = 0.18f))
+            )
+        }
+        recents.forEach { app ->
+            AppIconCell(app = app, size = iconSize, dark = true, showLabel = false, onWallpaper = true,
+                onClick = { AppRepository.launch(c, app.id); collapse() })
+        }
+    }
+
+    @Composable
     private fun PanelContent(collapse: () -> Unit) {
         val c = ctx ?: return
         GlassCard(
@@ -537,7 +605,12 @@ object GlobalDockOverlay {
                 verticalArrangement = Arrangement.spacedBy((DuoState.sidebarGapDp + 15f).dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (DuoState.gdockShowDock) FrequentColumn(c, collapse) else RecentColumn(c, collapse)
+                when (DuoState.gdockContent) {   // iter11
+                    "dock" -> FrequentColumn(c, collapse)
+                    "custom" -> CustomColumn(c, collapse)
+                    "mix" -> MixContent(c, collapse)
+                    else -> RecentColumn(c, collapse)
+                }
             }
         }
     }

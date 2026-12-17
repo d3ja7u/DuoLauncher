@@ -201,7 +201,9 @@ object DuoState {
     /** 触控条挂左侧还是右侧（默认右） */
     var gdockEdge by mutableStateOf("right")  // iter10：挂载位置 left/right，面板跟随边
     /** 双栏模式：最近 + 常用并排；单栏则底部一键切换 */
-    var gdockShowDock by mutableStateOf(false)
+    // iter11：全局程序坞面板显示内容——recent / dock(桌面程序坞) / custom(自定义应用) / mix(自定义+最近)
+    var gdockContent by mutableStateOf("recent")
+    var gdockCustom by mutableStateOf(mutableListOf<String>())
     var gdockStripY by mutableStateOf(0.5f)
     /** 面板最大高度（dp） */
     var gdockHeightDp by mutableStateOf(420f)
@@ -633,7 +635,11 @@ object DuoState {
             gdockEnabled = o.optBoolean("gdock", false)
             gdockEdge = o.optString("gdockEdge", if (o.optBoolean("gdockLeft", false)) "left" else "right")
             if (gdockEdge == "bottom") gdockEdge = "right"  // iter10：底边挂边已移除，旧值迁右
-            gdockShowDock = o.optBoolean("gdockDock", false)
+            gdockContent = o.optString("gdockContent", if (o.optBoolean("gdockDock", false)) "dock" else "recent")  // iter11：旧布尔键迁移
+            gdockCustom.clear()
+            o.optJSONArray("gdockCustom")?.let { arr ->
+                for (i in 0 until arr.length()) arr.optString(i).takeIf { !it.isNullOrEmpty() }?.let { gdockCustom.add(it) }
+            }
             gdockStripY = o.optDouble("gdockY", 0.5).toFloat()
             gdockHeightDp = o.optDouble("gdockH", 420.0).toFloat()
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
@@ -907,7 +913,10 @@ object DuoState {
             o.put("sidebar", JSONArray(sidebar.map { it.encode() }))
             o.put("gdock", gdockEnabled)
             o.put("gdockEdge", gdockEdge)
-            o.put("gdockDock", gdockShowDock)
+            o.put("gdockContent", gdockContent)
+            val ca = org.json.JSONArray()
+            gdockCustom.forEach { ca.put(it) }
+            o.put("gdockCustom", ca)
             o.put("gdockY", gdockStripY.toDouble())
             o.put("gdockH", gdockHeightDp.toDouble())
             o.put("hidden", JSONArray(hidden))
@@ -1920,6 +1929,8 @@ object DuoState {
         if (category == null) categoryOverride.remove(pkg) else categoryOverride[pkg] = category
         save()
     }
+
+    fun applyGdockCustom(l: List<String>) { gdockCustom.clear(); gdockCustom.addAll(l); save() }
 
     fun setSidebar(items: List<SidebarItem>) {
         sidebar.clear(); sidebar.addAll(items); save()

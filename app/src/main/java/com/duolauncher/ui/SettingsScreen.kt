@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
@@ -116,6 +117,7 @@ fun SettingsScreen(
         ) {
             when (sub) {
                 "sidebar" -> SidebarEditorScreen(dark, onBack = { sub = null })
+                "gdockcustom" -> GdockCustomEditorScreen(dark, onBack = { sub = null })
                 "cats" -> CategoryEditorScreen(dark, onBack = { sub = null })
                 "hidden" -> HiddenEditorScreen(dark, onBack = { sub = null })
                 "batch_add" -> BatchEditScreen(BatchMode.ADD, nav, dark, onBack = { sub = null })
@@ -1147,22 +1149,46 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             fontSize = 11.sp, color = glassSubTextColor(dark),
                             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp)
                         )
+                        var pickGdockContent by remember { mutableStateOf(false) }
                         SettingRow(Lang.s(R.string.gdock_content),
-                            if (DuoState.gdockShowDock) Lang.s(R.string.gdock_content_dock) else Lang.s(R.string.gdock_content_recent), dark,
-                            trailing = {
-                                SegmentedChips(
-                                    options = listOf(
-                                        "recent" to Lang.s(R.string.gdock_content_recent),
-                                        "dock" to Lang.s(R.string.gdock_content_dock)
-                                    ),
-                                    selected = if (DuoState.gdockShowDock) "dock" else "recent",
-                                    dark = dark
-                                ) { v ->
-                                    DuoState.gdockShowDock = v == "dock"
-                                    DuoState.save()
-                                    com.duolauncher.overlay.GlobalDockOverlay.refresh()
+                            when (DuoState.gdockContent) {
+                                "dock" -> Lang.s(R.string.gdock_content_dock)
+                                "custom" -> Lang.s(R.string.gdock_content_custom)
+                                "mix" -> Lang.s(R.string.gdock_content_mix)
+                                else -> Lang.s(R.string.gdock_content_recent)
+                            }, dark,
+                            trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                            onClick = { pickGdockContent = true })
+                        if (pickGdockContent) {
+                            DuoDialog(Lang.s(R.string.gdock_content), dark, opaque = true, onDismiss = { pickGdockContent = false }) {
+                                listOf(
+                                    "recent" to Lang.s(R.string.gdock_content_recent),
+                                    "dock" to Lang.s(R.string.gdock_content_dock),
+                                    "custom" to Lang.s(R.string.gdock_content_custom),
+                                    "mix" to Lang.s(R.string.gdock_content_mix)
+                                ).forEach { (v, label) ->
+                                    Row(
+                                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                            .clickable {
+                                                DuoState.gdockContent = v
+                                                DuoState.save()
+                                                com.duolauncher.overlay.GlobalDockOverlay.refresh()
+                                                pickGdockContent = false
+                                            }
+                                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(label, fontSize = 15.sp, color = glassTextColor(dark), modifier = Modifier.weight(1f))
+                                        if (DuoState.gdockContent == v) Icon(Icons.Filled.Check, null, tint = glassBlue, modifier = Modifier.size(20.dp))
+                                    }
                                 }
-                            })
+                            }
+                        }
+                        if (DuoState.gdockContent == "custom" || DuoState.gdockContent == "mix") {
+                            SettingRow(Lang.s(R.string.gdock_content_custom), Lang.s(R.string.gdock_custom_edit_desc), dark,
+                                trailing = { Icon(Icons.Filled.ChevronRight, null, tint = glassSubTextColor(dark)) },
+                                onClick = { open("gdockcustom") })
+                        }
                         SettingRow(Lang.s(R.string.gdock_recent_src),
                             if (com.duolauncher.overlay.GlobalDockOverlay.hasUsageAccess(ctx)) Lang.s(R.string.gdock_recent_sys) else Lang.s(R.string.gdock_recent_local),
                             dark,
@@ -3036,6 +3062,60 @@ private fun SidebarEditorScreen(dark: Boolean, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GdockCustomEditorScreen(dark: Boolean, onBack: () -> Unit) {
+    var pickApp by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    val items = DuoState.gdockCustom.toList()
+    val darkFlag = dark
+
+    SubPageFrame(Lang.s(R.string.gdock_content_custom), dark, onBack) {
+        GlassPrimaryButton(Lang.s(R.string.add_app), dark, { pickApp = true }, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            itemsIndexed(items, key = { _, pkg -> pkg }) { i, pkg ->
+                val label = DuoState.appOf(pkg)?.label ?: pkg
+                SettingsCard(Modifier.fillMaxWidth().height(62.dp), radius = 18.dp, level = 0.85f, dark = darkFlag) {
+                    Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${i + 1}", fontSize = 13.sp, color = glassSubTextColor(darkFlag), modifier = Modifier.width(24.dp))
+                        Text(label, fontSize = 15.sp, color = glassTextColor(darkFlag), maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            if (i > 0) {
+                                val l = DuoState.gdockCustom.toMutableList()
+                                java.util.Collections.swap(l, i, i - 1); DuoState.applyGdockCustom(l)
+                            }
+                        }) { Icon(Icons.Filled.ArrowUpward, Lang.s(R.string.move_up), tint = glassSubTextColor(darkFlag), modifier = Modifier.size(18.dp)) }
+                        IconButton(onClick = {
+                            if (i < DuoState.gdockCustom.size - 1) {
+                                val l = DuoState.gdockCustom.toMutableList()
+                                java.util.Collections.swap(l, i, i + 1); DuoState.applyGdockCustom(l)
+                            }
+                        }) { Icon(Icons.Filled.ArrowDownward, Lang.s(R.string.move_down), tint = glassSubTextColor(darkFlag), modifier = Modifier.size(18.dp)) }
+                        IconButton(onClick = {
+                            DuoState.applyGdockCustom(DuoState.gdockCustom.filterNot { it == pkg })
+                        }) { Icon(Icons.Filled.Delete, Lang.s(R.string.remove), tint = Color(0xFFFF3B30), modifier = Modifier.size(18.dp)) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (pickApp) {
+        AppPickerDialog(
+            title = Lang.s(R.string.add_app), dark = dark, query = query, onQuery = { query = it },
+            onDismiss = { pickApp = false; query = "" },
+            onPick = { id ->
+                if (!DuoState.gdockCustom.contains(id)) DuoState.applyGdockCustom(DuoState.gdockCustom + id)
+                pickApp = false; query = ""
+            }
+        )
     }
 }
 
