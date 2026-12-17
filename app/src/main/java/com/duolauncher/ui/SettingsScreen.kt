@@ -2526,7 +2526,6 @@ internal fun UpdateResultDialog(
         dark = dark,
         level = 0.95f,
         opaque = true,
-        widthFraction = 0.8f,
         onDismiss = onDismiss
     ) {
         if (error != null) {
@@ -2539,9 +2538,9 @@ internal fun UpdateResultDialog(
                 GlassPrimaryButton(Lang.s(R.string.retry), dark, onRetry)
             }
         } else if (info != null && !hasNew) {
-            // 已是最新：只留标题和一个关闭按钮。
+            // 已是最新：只留标题和一个关闭按钮（475：居中）。
             // 版本对比「当前 vX → 最新 vX」与复制/打开链接在这里没有任何用处。
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 GlassPrimaryButton(Lang.s(R.string.close), dark, onDismiss)
             }
         } else if (info != null) {

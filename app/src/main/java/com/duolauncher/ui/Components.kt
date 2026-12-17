@@ -649,10 +649,10 @@ fun DuoDialog(
                     content()
                 }
             }
-            // 471：弹窗右上角苹果风关闭钮（灰底圆形 + 白色 ×，对齐 iOS 面板关闭钮）
+            // 471：弹窗左上角苹果风关闭钮（灰底圆形 + 白色 ×，对齐 iOS 面板关闭钮）；475 按用户截图移到左上并与边框保持距离
             Box(
-                Modifier.align(Alignment.TopEnd)
-                    .padding(top = 10.dp, end = 10.dp)
+                Modifier.align(Alignment.TopStart)
+                    .padding(top = 10.dp, start = 10.dp)
                     .size(30.dp)
                     .clip(RoundedCornerShape(15.dp))
                     .background(if (dark) Color(0xFF48484A) else Color(0x66787880))

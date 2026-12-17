@@ -109,7 +109,7 @@
     <string name="action_lock">锁屏</string>
     <string name="action_unknown">未知操作</string>
     <string name="settings_title">DuoLauncher 设置</string>
-    <string name="settings_header_sub">桌面与个性化</string>
+    <string name="settings_header_sub">设置</string>
     <string name="settings_search_hint">搜索设置</string>
     <string name="settings_search_empty">未找到相关设置</string>
     <string name="grp_personal">个性化</string>
