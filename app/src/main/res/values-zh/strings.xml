@@ -249,6 +249,8 @@
     <string name="cc_loc">位置</string>
     <string name="cc_mute">静音</string>
     <string name="cc_sync">同步</string>
+    <string name="cc_dark">深色</string>
+    <string name="cc_cast">投屏</string>
     <string name="cc_bt">蓝牙</string>
     <string name="cc_torch">手电筒</string>
     <string name="cc_rotate">自动旋转</string>

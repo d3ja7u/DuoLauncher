@@ -26,28 +26,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AirplanemodeActive
-import androidx.compose.material.icons.filled.Bluetooth
-import androidx.compose.material.icons.filled.BrightnessHigh
-import androidx.compose.material.icons.filled.DataUsage
-import androidx.compose.material.icons.filled.DoNotDisturbOn
-import androidx.compose.material.icons.filled.FlashlightOn
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NetworkCell
 import androidx.compose.material.icons.filled.NetworkWifi
 import androidx.compose.material.icons.filled.NetworkWifi1Bar
 import androidx.compose.material.icons.filled.NetworkWifi2Bar
 import androidx.compose.material.icons.filled.NetworkWifi3Bar
-import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SignalWifi0Bar
 import androidx.compose.material.icons.filled.SignalWifiOff
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.VolumeOff
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material.icons.filled.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -109,6 +94,7 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
     var loc by remember { mutableStateOf(CcToggles.locOn(ctx)) }
     var mute by remember { mutableStateOf(CcToggles.muteOn(ctx)) }
     var sync by remember { mutableStateOf(CcToggles.syncOn(ctx)) }
+    var dark by remember { mutableStateOf(CcToggles.darkOn(ctx)) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -128,6 +114,7 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
             loc = CcToggles.locOn(ctx)
             mute = CcToggles.muteOn(ctx)
             sync = CcToggles.syncOn(ctx)
+            dark = CcToggles.darkOn(ctx)
         }
     }
 
@@ -166,7 +153,7 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.72f))
+                .background(Color.Black.copy(alpha = 0.85f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -179,33 +166,36 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
         Column(
             Modifier
                 .align(Alignment.TopEnd)
-                .width(256.dp)
+                .width(340.dp)
                 .padding(top = topPad, end = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // 第一排：连接圆角方块组 + 右列信息（电量弧表 / Wi-Fi / 运营商）
-            Row(verticalAlignment = Alignment.Top) {
+            // 第一排：连接圆角方块组 + 右列信息（电量弧表 / Wi-Fi / 运营商），整体右对齐
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.Top
+            ) {
                 Column(
                     Modifier
-                        .width(150.dp)
-                        .clip(RoundedCornerShape(26.dp))
+                        .clip(RoundedCornerShape(30.dp))
                         .background(Color(0x59A8BCDA))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CcTile(Icons.Filled.AirplanemodeActive, air, Lang.s(R.string.cc_airplane)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CcTile(CcIcons.airplane, air, Lang.s(R.string.cc_airplane)) {
                             val t = !air; air = t; CcToggles.setAir(ctx, t)
                         }
-                        CcTile(Icons.Filled.DataUsage, data, Lang.s(R.string.cc_data)) {
+                        CcTile(CcIcons.cellular, data, Lang.s(R.string.cc_data)) {
                             val t = !data; data = t; CcToggles.setData(ctx, t)
                         }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CcTile(Icons.Filled.Wifi, wifi, Lang.s(R.string.cc_wifi)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CcTile(CcIcons.wifi, wifi, Lang.s(R.string.cc_wifi)) {
                             val t = !wifi; wifi = t; CcToggles.setWifi(ctx, t)
                         }
-                        CcTile(Icons.Filled.Bluetooth, bt, Lang.s(R.string.cc_bt)) {
+                        CcTile(CcIcons.bluetooth, bt, Lang.s(R.string.cc_bt)) {
                             val t = !bt; bt = t; CcToggles.setBt(ctx, t)
                         }
                     }
@@ -213,7 +203,7 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
                 Spacer(Modifier.width(14.dp))
                 // 右列：电量弧表、Wi-Fi 信号+名称、运营商+制式（竖排居中）
                 Column(
-                    Modifier.width(88.dp),
+                    Modifier.width(92.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -255,23 +245,27 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
                 }
             }
 
-            // 第二排：旋转/勿扰两圆钮 + 亮度/音量竖胶囊滑条
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                CcTile(Icons.Filled.ScreenRotation, rot, Lang.s(R.string.cc_rotate)) {
+            // 第二排：旋转/勿扰两圆钮 + 亮度/音量竖胶囊滑条（右对齐）
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CcTile(CcIcons.rotate, rot, Lang.s(R.string.cc_rotate)) {
                     val t = !rot; rot = t; CcToggles.setRot(ctx, t)
                 }
                 Spacer(Modifier.width(10.dp))
-                CcTile(Icons.Filled.DoNotDisturbOn, dnd, Lang.s(R.string.cc_dnd)) {
+                CcTile(CcIcons.dnd, dnd, Lang.s(R.string.cc_dnd)) {
                     dnd = CcToggles.setDnd(ctx, !dnd)
                 }
                 Spacer(Modifier.width(14.dp))
-                CcVSlider(Icons.Filled.BrightnessHigh, bright / 255f, Lang.s(R.string.cc_brightness), Color(0xFFF5C542)) {
+                CcVSlider(CcIcons.sun, bright / 255f, Lang.s(R.string.cc_brightness), Color(0xFFF5C542)) {
                     bright = (it * 255f).toInt()
                     CcToggles.setBrightness(ctx, bright)
                 }
                 Spacer(Modifier.width(10.dp))
                 CcVSlider(
-                    Icons.Filled.VolumeUp,
+                    CcIcons.speaker,
                     vol.toFloat() / CcToggles.volumeMax(ctx).coerceAtLeast(1),
                     Lang.s(R.string.cc_volume), glassBlue
                 ) {
@@ -285,29 +279,29 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                CcTile(Icons.Filled.WifiTethering, hotspot, Lang.s(R.string.cc_hotspot)) {
+                CcTile(CcIcons.hotspot, hotspot, Lang.s(R.string.cc_hotspot)) {
                     hotspot = CcToggles.setHotspot(ctx, !hotspot)
                 }
                 Spacer(Modifier.width(10.dp))
-                CcTile(Icons.Filled.Nfc, nfc, Lang.s(R.string.cc_nfc)) {
+                CcTile(CcIcons.nfc, nfc, Lang.s(R.string.cc_nfc)) {
                     nfc = CcToggles.setNfc(ctx, !nfc)
                 }
                 Spacer(Modifier.width(10.dp))
-                CcTile(Icons.Filled.LocationOn, loc, Lang.s(R.string.cc_loc)) {
+                CcTile(CcIcons.location, loc, Lang.s(R.string.cc_loc)) {
                     loc = CcToggles.setLoc(ctx, !loc)
                 }
                 Spacer(Modifier.width(10.dp))
-                CcTile(Icons.Filled.VolumeOff, mute, Lang.s(R.string.cc_mute)) {
+                CcTile(CcIcons.speakerSlash, mute, Lang.s(R.string.cc_mute)) {
                     mute = CcToggles.setMute(ctx, !mute)
                 }
             }
 
-            // 第四排（靠右）：手电 / 同步 / 系统面板
+            // 第四排（靠右）：手电 / 同步 / 深色 / 投屏 / 系统面板
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                CcTile(Icons.Filled.FlashlightOn, torch, Lang.s(R.string.cc_torch)) { isOn ->
+                CcTile(CcIcons.torch, torch, Lang.s(R.string.cc_torch)) { isOn ->
                     if (isOn) {
                         torch = CcToggles.setTorch(ctx, false)
                     } else if (ctx.checkSelfPermission(Manifest.permission.CAMERA) ==
@@ -320,11 +314,20 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.width(10.dp))
-                CcTile(Icons.Filled.Sync, sync, Lang.s(R.string.cc_sync)) {
+                CcTile(CcIcons.sync, sync, Lang.s(R.string.cc_sync)) {
                     sync = CcToggles.setSync(ctx, !sync)
                 }
                 Spacer(Modifier.width(10.dp))
-                CcTile(Icons.Filled.Tune, false, Lang.s(R.string.cc_sys)) {
+                CcTile(CcIcons.darkHalf, dark, Lang.s(R.string.cc_dark)) {
+                    dark = CcToggles.setDark(ctx, !dark)
+                }
+                Spacer(Modifier.width(10.dp))
+                CcTile(CcIcons.airplay, false, Lang.s(R.string.cc_cast)) {
+                    onDismiss()
+                    CcToggles.openCast(ctx)
+                }
+                Spacer(Modifier.width(10.dp))
+                CcTile(CcIcons.sliders, false, Lang.s(R.string.cc_sys)) {
                     onDismiss()
                     SystemPanel.openQuickSettings(ctx)
                 }
@@ -338,7 +341,7 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
 private fun CcTile(icon: ImageVector, on: Boolean, desc: String, onClick: (Boolean) -> Unit) {
     Box(
         Modifier
-            .size(54.dp)
+            .size(60.dp)
             .clip(CircleShape)
             .background(if (on) glassBlue else Color(0x99AFC3DE))
             .clickable(
@@ -348,7 +351,7 @@ private fun CcTile(icon: ImageVector, on: Boolean, desc: String, onClick: (Boole
             ),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, desc, tint = Color.White, modifier = Modifier.size(22.dp))
+        Icon(icon, desc, tint = Color.White, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -416,11 +419,11 @@ private fun CcVSlider(
     iconTint: Color,
     onValue: (Float) -> Unit
 ) {
-    val shape = RoundedCornerShape(23.dp)
+    val shape = RoundedCornerShape(26.dp)
     Box(
         Modifier
-            .width(46.dp)
-            .height(150.dp)
+            .width(52.dp)
+            .height(170.dp)
             .clip(shape)
             .background(Color.White.copy(alpha = 0.18f))
             .pointerInput(Unit) {

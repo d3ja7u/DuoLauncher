@@ -2,6 +2,7 @@ package com.duolauncher.util
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.UiModeManager
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.ContentResolver
@@ -303,4 +304,29 @@ object CcToggles {
         ContentResolver.setMasterSyncAutomatically(on)
         true
     }.getOrDefault(false)
+
+    /** 系统深色模式 */
+    fun darkOn(ctx: Context): Boolean = runCatching {
+        (ctx.applicationContext.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager)
+            .nightMode == UiModeManager.MODE_NIGHT_YES
+    }.getOrDefault(false)
+
+    fun setDark(ctx: Context, on: Boolean): Boolean {
+        if (hasRoot() && rootExec(if (on) "cmd uimode night yes" else "cmd uimode night no")) return true
+        runCatching {
+            ctx.startActivity(
+                Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+        return on
+    }
+
+    /** 投屏：只有设置页入口，做常灰的动作钮 */
+    fun openCast(ctx: Context) {
+        runCatching {
+            ctx.startActivity(
+                Intent(Settings.ACTION_CAST_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
 }

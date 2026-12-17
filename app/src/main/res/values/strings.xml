@@ -249,6 +249,8 @@
     <string name="cc_loc">Location</string>
     <string name="cc_mute">Mute</string>
     <string name="cc_sync">Sync</string>
+    <string name="cc_dark">Dark</string>
+    <string name="cc_cast">Cast</string>
     <string name="cc_bt">Bluetooth</string>
     <string name="cc_torch">Flashlight</string>
     <string name="cc_rotate">Auto-Rotate</string>
