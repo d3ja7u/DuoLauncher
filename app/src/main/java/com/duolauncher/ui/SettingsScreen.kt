@@ -212,8 +212,16 @@ private val SETTINGS_GROUPS = listOf(
         Icons.Filled.Build, Color(0xFF30D158)
     ),
     SettingsGroup(
+        "g_sb_sys", R.string.grp_sb_sys, R.string.grp_sb_sys_desc,
+        Icons.Filled.Lock, Color(0xFFFF9F0A)
+    ),
+    SettingsGroup(
         "g_sb_desk", R.string.grp_sb_desk, R.string.grp_sb_desk_desc,
         Icons.Filled.SignalCellularAlt, Color(0xFF5AC8FA)
+    ),
+    SettingsGroup(
+        "g_sb_env", R.string.grp_sb_env, R.string.grp_sb_env_desc,
+        Icons.Filled.Memory, Color(0xFFBF5AF2)
     ),
     SettingsGroup(
         "g_island", R.string.grp_island, R.string.grp_island_desc,
@@ -263,7 +271,7 @@ private class SettingsTab(val titleRes: Int, val icon: ImageVector, val groups: 
 
 private val SETTINGS_TABS = listOf(
     SettingsTab(R.string.settings_tab_look, Icons.Filled.Palette, listOf("g_home", "g_sidebar", "g_look")),
-    SettingsTab(R.string.settings_tab_status, Icons.Filled.SignalCellularAlt, listOf("g_sb_mod", "g_sb_desk")),
+    SettingsTab(R.string.settings_tab_status, Icons.Filled.SignalCellularAlt, listOf("g_sb_mod", "g_sb_sys", "g_sb_desk", "g_sb_env")),
     SettingsTab(R.string.settings_tab_interact, Icons.Filled.TouchApp, listOf("g_island", "g_gesture", "g_keys", "g_search")),
     SettingsTab(R.string.settings_tab_system, Icons.Filled.SystemUpdate, listOf("g_system")),
 )
@@ -1298,106 +1306,9 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         }
         if (effGroup == "g_sb_mod") {
             item {
-                // 379：状态栏设置拆「应用内 / 桌面」两组；427：应用内组重组——
-                // 模块环境独立分区；锁屏/快捷通知/控制中心三个界面各自独立分区，文案「接管」改「状态栏」
-                // 369：duostatus 模块引导——隐藏系统次要图标并接管 iOS/三合一显示（LSPosed scope=SystemUI）
-                val moduleInstalled = remember { mutableStateOf(false) }
-                // 373：探测已装模块是否旧版（Provider 无 hide_icons 列即早于 373，需更新才能用新开关）
-                val moduleOutdated = remember { mutableStateOf(false) }
-                val modCtx = LocalContext.current
-                // 370：每次 resume 重新探测，修复安装流程完成返回后本行不刷新
-                val modLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
-                DisposableEffect(modLifecycle) {
-                    val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
-                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-                            moduleInstalled.value = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
-                            moduleOutdated.value = com.duolauncher.util.DuoStatusModule.isOutdated(modCtx)
-                        }
-                    }
-                    modLifecycle.addObserver(obs)
-                    onDispose { modLifecycle.removeObserver(obs) }
-                }
-                // 405：模块环境状态头（Root/LSPosed 依赖明示）+ 组合时一次性探测
-                val moduleRootOk = remember { mutableStateOf<Boolean?>(null) }
-                val envHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
-                DisposableEffect(Unit) {
-                    Thread {
-                        val r = com.duolauncher.util.DuoStatusModule.rootAvailable()
-                        val inst = com.duolauncher.util.DuoStatusModule.isInstalled(modCtx)
-                        val out = com.duolauncher.util.DuoStatusModule.isOutdated(modCtx)
-                        envHandler.post {
-                            moduleRootOk.value = r
-                            moduleInstalled.value = inst
-                            moduleOutdated.value = out
-                        }
-                    }.start()
-                    onDispose { }
-                }
-                // 427：模块环境独立分区——环境状态 / 安装·更新 / 重启 SystemUI
-                SectionTitle(Lang.s(R.string.sec_mod_env), dark)
-                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
-                    Column(Modifier.padding(vertical = 6.dp)) {
-                        SettingRow(Lang.s(R.string.duo_module_env),
-                            when {
-                                !moduleInstalled.value -> Lang.s(R.string.mod_env_not_installed)
-                                moduleRootOk.value == false -> Lang.s(R.string.mod_env_no_root)
-                                else -> Lang.s(R.string.mod_env_ready) + " · v" +
-                                    com.duolauncher.util.DuoStatusModule.installedVersionCode(modCtx)
-                            }, dark)
-                        SettingRow(Lang.s(R.string.duo_module),
-                            Lang.s(if (moduleInstalled.value) R.string.duo_module_on else R.string.duo_module_off), dark,
-                            divider = moduleInstalled.value,
-                            trailing = {
-                                Text(
-                                    Lang.s(when {
-                                        !moduleInstalled.value -> R.string.duo_module_install
-                                        moduleOutdated.value -> R.string.duo_module_update
-                                        else -> R.string.duo_module_installed
-                                    }),
-                                    fontSize = 13.sp,
-                                    color = Color.White,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (moduleInstalled.value && !moduleOutdated.value) glassTextColor(dark).copy(alpha = 0.10f) else glassBlue)
-                                        .clickable {
-                                            if (!moduleInstalled.value || moduleOutdated.value) {
-                                                val ok = com.duolauncher.util.DuoStatusModule.installBundled(modCtx)
-                                                nav.toast(Lang.s(if (ok) R.string.duo_module_installing else R.string.duo_module_fail))
-                                            } else {
-                                                nav.toast(Lang.s(R.string.duo_module_scope_hint))
-                                            }
-                                        }
-                                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                                )
-                            })
-                        // 372：模块已安装时给出手动重启 SystemUI 的入口（root 路径，失败给兜底提示）
-                        if (moduleInstalled.value) {
-                            SettingRow(Lang.s(R.string.sysui_restart), Lang.s(R.string.sysui_restart_desc), dark,
-                                divider = false,
-                                trailing = {
-                                    Text(
-                                        Lang.s(R.string.sysui_restart_action),
-                                        fontSize = 13.sp,
-                                        color = Color.White,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(glassBlue)
-                                            .clickable {
-                                                val h = android.os.Handler(android.os.Looper.getMainLooper())
-                                                h.post { nav.toast(Lang.s(R.string.sysui_restarting)) }
-                                                Thread {
-                                                    val ok = com.duolauncher.util.DuoStatusModule.restartSystemUi()
-                                                    if (!ok) h.post { nav.toast(Lang.s(R.string.sysui_restart_fail)) }
-                                                }.start()
-                                            }
-                                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                                    )
-                                })
-                        }
-                    }
-                }
-                // 427：模块已安装——应用内状态栏 + 三个界面各自独立分区
-                if (moduleInstalled.value) {
+                val me = rememberModEnv()
+                val modCtx = me.ctx
+                if (me.installed.value) {
                     SectionTitle(Lang.s(R.string.sec_mod_bar), dark)
                     Text(
                         Lang.s(R.string.mod_bar_device_note),
@@ -1456,6 +1367,16 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             }
                         }
                     }
+                } else {
+                    ModuleMissingCard(dark)
+                }
+            }
+        }
+        if (effGroup == "g_sb_sys") {
+            item {
+                val me = rememberModEnv()
+                val modCtx = me.ctx
+                if (me.installed.value) {
                     // 427：锁屏界面独立分区
                     SectionTitle(Lang.s(R.string.sec_lock_bar), dark)
                     SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
@@ -1489,10 +1410,80 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             }
                         }
                     }
+                } else {
+                    ModuleMissingCard(dark)
                 }
-                // 379：桌面状态栏组，与应用内（模块）设置分开；405：拆为实时预览 + 四个子卡
             }
         }
+        if (effGroup == "g_sb_env") {
+            item {
+                val me = rememberModEnv()
+                val modCtx = me.ctx
+                SectionTitle(Lang.s(R.string.sec_mod_env), dark)
+                SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+                    Column(Modifier.padding(vertical = 6.dp)) {
+                        SettingRow(Lang.s(R.string.duo_module_env),
+                            when {
+                                !me.installed.value -> Lang.s(R.string.mod_env_not_installed)
+                                me.rootOk.value == false -> Lang.s(R.string.mod_env_no_root)
+                                else -> Lang.s(R.string.mod_env_ready) + " · v" +
+                                    com.duolauncher.util.DuoStatusModule.installedVersionCode(modCtx)
+                            }, dark)
+                        SettingRow(Lang.s(R.string.duo_module),
+                            Lang.s(if (me.installed.value) R.string.duo_module_on else R.string.duo_module_off), dark,
+                            divider = me.installed.value,
+                            trailing = {
+                                Text(
+                                    Lang.s(when {
+                                        !me.installed.value -> R.string.duo_module_install
+                                        me.outdated.value -> R.string.duo_module_update
+                                        else -> R.string.duo_module_installed
+                                    }),
+                                    fontSize = 13.sp,
+                                    color = Color.White,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (me.installed.value && !me.outdated.value) glassTextColor(dark).copy(alpha = 0.10f) else glassBlue)
+                                        .clickable {
+                                            if (!me.installed.value || me.outdated.value) {
+                                                val ok = com.duolauncher.util.DuoStatusModule.installBundled(modCtx)
+                                                nav.toast(Lang.s(if (ok) R.string.duo_module_installing else R.string.duo_module_fail))
+                                            } else {
+                                                nav.toast(Lang.s(R.string.duo_module_scope_hint))
+                                            }
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                                )
+                            })
+                        // 372：模块已安装时给出手动重启 SystemUI 的入口（root 路径，失败给兜底提示）
+                        if (me.installed.value) {
+                            SettingRow(Lang.s(R.string.sysui_restart), Lang.s(R.string.sysui_restart_desc), dark,
+                                divider = false,
+                                trailing = {
+                                    Text(
+                                        Lang.s(R.string.sysui_restart_action),
+                                        fontSize = 13.sp,
+                                        color = Color.White,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(glassBlue)
+                                            .clickable {
+                                                val h = android.os.Handler(android.os.Looper.getMainLooper())
+                                                h.post { nav.toast(Lang.s(R.string.sysui_restarting)) }
+                                                Thread {
+                                                    val ok = com.duolauncher.util.DuoStatusModule.restartSystemUi()
+                                                    if (!ok) h.post { nav.toast(Lang.s(R.string.sysui_restart_fail)) }
+                                                }.start()
+                                            }
+                                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                                    )
+                                })
+                        }
+                    }
+                }
+            }
+        }
+        // 379：桌面状态栏组，与应用内（模块）设置分开；405：拆为实时预览 + 四个子卡
         if (effGroup == "g_sb_desk") {
             item {
                 SectionTitle(Lang.s(R.string.sec_desk_bar), dark)
@@ -4074,5 +4065,57 @@ private fun MarkTile(label: String, icon: Painter?, selected: Boolean, dark: Boo
             label, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = if (selected) Color.White else glassTextColor(dark)
         )
+    }
+}
+
+// ── 489 iter3：状态栏 tab 拆四子项——模块环境/应用内/系统/桌面，各自独立探测模块状态 ──
+
+private class ModEnvHolder(
+    val installed: MutableState<Boolean>,
+    val outdated: MutableState<Boolean>,
+    val rootOk: MutableState<Boolean?>,
+    val ctx: Context,
+)
+
+@Composable
+private fun rememberModEnv(): ModEnvHolder {
+    val ctx = LocalContext.current
+    val installed = remember { mutableStateOf(false) }
+    val outdated = remember { mutableStateOf(false) }
+    val rootOk = remember { mutableStateOf<Boolean?>(null) }
+    val modLifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(modLifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                installed.value = com.duolauncher.util.DuoStatusModule.isInstalled(ctx)
+                outdated.value = com.duolauncher.util.DuoStatusModule.isOutdated(ctx)
+            }
+        }
+        modLifecycle.addObserver(obs)
+        onDispose { modLifecycle.removeObserver(obs) }
+    }
+    val envHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    DisposableEffect(Unit) {
+        Thread {
+            val r = com.duolauncher.util.DuoStatusModule.rootAvailable()
+            val inst = com.duolauncher.util.DuoStatusModule.isInstalled(ctx)
+            val out = com.duolauncher.util.DuoStatusModule.isOutdated(ctx)
+            envHandler.post {
+                rootOk.value = r
+                installed.value = inst
+                outdated.value = out
+            }
+        }.start()
+        onDispose { }
+    }
+    return ModEnvHolder(installed, outdated, rootOk, ctx)
+}
+
+@Composable
+private fun ModuleMissingCard(dark: Boolean) {
+    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            SettingRow(Lang.s(R.string.duo_module_env), Lang.s(R.string.mod_env_not_installed), dark, divider = false)
+        }
     }
 }

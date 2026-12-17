@@ -5,6 +5,10 @@
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
+    <!-- 全局Dock「最近」：系统使用情况访问权限；不声明则系统「使用情况访问权限」列表不显示本应用 -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- 在线更新：下载完 APK 后由用户确认安装，需系统「安装未知来源应用」开关 -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />

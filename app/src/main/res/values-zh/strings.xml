@@ -136,7 +136,11 @@
     <string name="grp_status">状态栏</string>
     <string name="grp_status_desc">时间、电量与信号徽标、位置、24 小时制与字号</string>
     <string name="grp_sb_mod">应用内状态栏</string>
-    <string name="grp_sb_mod_desc">应用内、锁屏、通知栏与控制中心接管；模块环境</string>
+    <string name="grp_sb_mod_desc">应用内状态栏样式与显示</string>
+    <string name="grp_sb_sys">系统状态栏</string>
+    <string name="grp_sb_sys_desc">锁屏、通知栏与控制中心状态栏接管</string>
+    <string name="grp_sb_env">模块环境</string>
+    <string name="grp_sb_env_desc">DuoStatus 模块安装与运行状态</string>
     <string name="grp_sb_desk">桌面状态栏</string>
     <string name="grp_sb_desk_desc">时钟、通知、镜像图标、布局与间距</string>
     <string name="grp_gesture">手势</string>

@@ -136,7 +136,11 @@
     <string name="grp_status">Status bar</string>
     <string name="grp_status_desc">Clock, battery and signal badge, position, 24-hour format and text size</string>
     <string name="grp_sb_mod">In-app status bar</string>
-    <string name="grp_sb_mod_desc">In-app, lock screen, shade and control-center takeover; module environment</string>
+    <string name="grp_sb_mod_desc">In-app status bar style and display</string>
+    <string name="grp_sb_sys">System status bar</string>
+    <string name="grp_sb_sys_desc">Lock screen, notification shade and control center bars</string>
+    <string name="grp_sb_env">Module environment</string>
+    <string name="grp_sb_env_desc">DuoStatus module install and running state</string>
     <string name="grp_sb_desk">Desktop status bar</string>
     <string name="grp_sb_desk_desc">Clock, notifications, mirrored icons, layout and gaps</string>
     <string name="grp_gesture">Gestures</string>

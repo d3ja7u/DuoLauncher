@@ -359,15 +359,8 @@ object GlobalDockOverlay {
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (!fired) {
-                        val dx = e.rawX - downX
-                        val dy = e.rawY - downY
-                        val inward = if (DuoState.gdockLeft) dx else -dx
-                        if (inward > 16f * d && inward > Math.abs(dy)) {
-                            fired = true
-                            onOpen()
-                        }
-                    }
+                    // 489 iter3：去掉「向内滑展开」——与系统返回手势同向（边缘横滑），
+                    // 每次返回都会误开面板；现在只响应轻点（UP 时位移<14dp），滑动完整交还系统/应用
                     return true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
