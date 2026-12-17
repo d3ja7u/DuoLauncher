@@ -619,6 +619,7 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 openSettings = { leaveSearchIfNeeded(); settingsSub = null; overlay = "settings" },
+                openDonate = { leaveSearchIfNeeded(); settingsSub = "donate"; overlay = "settings" },
                 openSidebarEditor = { leaveSearchIfNeeded(); settingsSub = "sidebar"; overlay = "settings" },
                 openCategoryEditor = { leaveSearchIfNeeded(); settingsSub = "cats"; overlay = "settings" },
                 openHiddenEditor = { leaveSearchIfNeeded(); settingsSub = "hidden"; overlay = "settings" },

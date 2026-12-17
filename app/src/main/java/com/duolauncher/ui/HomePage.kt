@@ -82,6 +82,8 @@ import com.duolauncher.data.AppInfo
 import com.duolauncher.data.AppRepository
 import com.duolauncher.data.DuoActions
 import com.duolauncher.data.DuoState
+import com.duolauncher.util.CcToggles
+import androidx.compose.runtime.LaunchedEffect
 import com.duolauncher.data.FolderItem
 import com.duolauncher.data.IconPacks
 import com.duolauncher.data.NowPlaying
@@ -109,6 +111,8 @@ fun HomePage(
     var showHomeMenu by remember { mutableStateOf(false) }
     // 484：点桌面 duo 状态栏呼出控制中心
     var showCC by remember { mutableStateOf(false) }
+    // 484: SSID 启动时读一次缓存，避免 CC 轮询触发系统位置指示器
+    LaunchedEffect(Unit) { DuoState.wifiSsid = CcToggles.wifiSsid(ctx) }
     /** 左下角菜单「添加应用到主屏幕」打开的应用选择器 */
     var appPickerOpen by remember { mutableStateOf(false) }
     var openFolder by remember { mutableStateOf<FolderItem?>(null) }
@@ -1129,7 +1133,7 @@ fun HomePage(
 
         // ── 玻璃侧边栏 / 底部程序坞 ──
         // 设置里可以整体隐藏；隐藏后状态指示器仍保留，但不再为侧栏留白
-        if (showSidebar) {
+        if (showSidebar && !showCC) {
         if (bottomDock) {
             // ── 底部程序坞：横向排在屏幕底边，条目多时横向滚动，网格不再为它留通道 ──
             Box(
@@ -1254,7 +1258,11 @@ fun HomePage(
         }
 
         // 484：控制中心（点 duo 状态栏呼出，点框外或返回键关闭）
-        if (showCC) ControlCenterOverlay(dark) { showCC = false }
+        if (showCC) ControlCenterOverlay(
+            dark,
+            onDismiss = { showCC = false },
+            onDonate = { showCC = false; nav.openDonate() }
+        )
 
         // ── 正在播放：已收进灵动岛（任意界面顶部），桌面不再单独放胶囊 ──
 

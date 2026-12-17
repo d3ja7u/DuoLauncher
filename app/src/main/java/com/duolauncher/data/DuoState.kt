@@ -407,6 +407,8 @@ object DuoState {
     var showLyricButton by mutableStateOf(true)
     /** 当前正在播放的媒体（非播放态为 null） */
     var nowPlaying by mutableStateOf<NowPlaying?>(null)
+    /** 484：Wi-Fi 名称只在启动时读一次缓存，避免 CC 轮询触发系统位置指示器 */
+    var wifiSsid by mutableStateOf("")
     /**
      * 本地收藏的曲目（key = 包名|歌名|歌手）。
      * 媒体会话没有统一的「收藏」标准，这里只记住按钮状态；实际动作转发给播放器的

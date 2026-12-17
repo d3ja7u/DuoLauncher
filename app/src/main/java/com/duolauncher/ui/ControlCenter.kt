@@ -5,19 +5,19 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,14 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NetworkCell
-import androidx.compose.material.icons.filled.NetworkWifi
-import androidx.compose.material.icons.filled.NetworkWifi1Bar
-import androidx.compose.material.icons.filled.NetworkWifi2Bar
-import androidx.compose.material.icons.filled.NetworkWifi3Bar
-import androidx.compose.material.icons.filled.SignalWifi0Bar
-import androidx.compose.material.icons.filled.SignalWifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,49 +36,51 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.duolauncher.R
 import com.duolauncher.data.DuoState
+import com.duolauncher.service.DuoNotificationListener
 import com.duolauncher.util.CcToggles
 import com.duolauncher.util.Lang
 import com.duolauncher.util.SystemPanel
 import kotlinx.coroutines.delay
 
+/** 磨砂组/媒体卡底色 */
+private val frosted = Color(0x59A8BCDA)
+
+/** 圆钮关闭态 / 滑条轨道 */
+private val tileOff = Color(0x99AFC3DE)
+
+
 /**
- * 484：ColorOS 风控制中心。点桌面 duo 状态栏呼出。
- * 对齐用户参考图：整屏压暗、内容直接浮在暗幕上并贴右上角（无独立卡片、无关闭钮，
- * 点框外或返回键关闭）；连接四圆钮装进蓝色磨砂圆角方块组；亮度/音量是白色填充的
- * 竖胶囊滑条；右列是电量弧表 + Wi-Fi 信号与名称 + 运营商/制式竖排。
- * 开关实际能力在 [CcToggles]。
+ * 484 控制中心：点桌面 duo 状态栏整条呼出。
+ * 紧凑面板贴右上角，ColorOS 参考图观感：顶栏(+ / 蓝牙 / 电源) →
+ * 磨砂连接卡(2x3 大圆钮) + 磨砂媒体卡 → 旋转锁/静音圆钮 + 勿扰 pill + 双竖滑条 →
+ * 大圆钮排(手电/同步/深色/NFC) → 快捷排(翻译/计时/计算器/相机) → 电量/SSID/运营商 + 赞助/关闭。
+ * 点暗幕或返回关闭；SSID 用启动缓存，不在打开期间读位置。
  */
 @Composable
-fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
+fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit, onDonate: () -> Unit = {}) {
     val ctx = LocalContext.current
-    // 484：必须跟全局设置走同一个制式——StatusBus 的 12/24h 是全局的，传常量会把桌面栏的制式带偏
-    val st by rememberDuoStatus(DuoState.status24h)
-
     var wifi by remember { mutableStateOf(CcToggles.wifiOn(ctx)) }
     var bt by remember { mutableStateOf(CcToggles.btOn(ctx)) }
     var air by remember { mutableStateOf(CcToggles.airOn(ctx)) }
     var data by remember { mutableStateOf(CcToggles.dataOn(ctx)) }
     var rot by remember { mutableStateOf(CcToggles.rotOn(ctx)) }
     var dnd by remember { mutableStateOf(CcToggles.dndOn(ctx)) }
-    var bright by remember { mutableStateOf(CcToggles.brightness(ctx)) }
-    var vol by remember { mutableStateOf(CcToggles.volume(ctx)) }
-    var ssid by remember { mutableStateOf(CcToggles.wifiSsid(ctx)) }
+    var bright by remember { mutableStateOf(CcToggles.brightness(ctx) / 255f) }
+    var vol by remember { mutableStateOf(CcToggles.volume(ctx) / maxOf(1, CcToggles.volumeMax(ctx)).toFloat()) }
     var carrier by remember { mutableStateOf(CcToggles.carrierName(ctx)) }
     var torch by remember { mutableStateOf(false) }
     var hotspot by remember { mutableStateOf(CcToggles.hotspotOn(ctx)) }
@@ -94,7 +88,8 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
     var loc by remember { mutableStateOf(CcToggles.locOn(ctx)) }
     var mute by remember { mutableStateOf(CcToggles.muteOn(ctx)) }
     var sync by remember { mutableStateOf(CcToggles.syncOn(ctx)) }
-    var dark by remember { mutableStateOf(CcToggles.darkOn(ctx)) }
+    var darkMode by remember { mutableStateOf(CcToggles.darkOn(ctx)) }
+    val st by rememberDuoStatus(DuoState.status24h)
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -105,26 +100,27 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
             data = CcToggles.dataOn(ctx)
             rot = CcToggles.rotOn(ctx)
             dnd = CcToggles.dndOn(ctx)
-            bright = CcToggles.brightness(ctx)
-            vol = CcToggles.volume(ctx)
-            ssid = CcToggles.wifiSsid(ctx)
+            bright = CcToggles.brightness(ctx) / 255f
+            vol = CcToggles.volume(ctx) / maxOf(1, CcToggles.volumeMax(ctx)).toFloat()
             carrier = CcToggles.carrierName(ctx)
             hotspot = CcToggles.hotspotOn(ctx)
             nfc = CcToggles.nfcOn(ctx)
             loc = CcToggles.locOn(ctx)
             mute = CcToggles.muteOn(ctx)
             sync = CcToggles.syncOn(ctx)
-            dark = CcToggles.darkOn(ctx)
+            darkMode = CcToggles.darkOn(ctx)
         }
     }
 
-    // Wi-Fi 名称（SSID）：系统要求位置权限才让读，首次打开读不到时申请一次
+    // Wi-Fi 名称需要位置权限：仅在缺权限时申请一次，授权后读一次缓存
     var askedLoc by remember { mutableStateOf(false) }
     val locLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { }
-    LaunchedEffect(wifi, ssid) {
-        if (wifi && ssid.isBlank() && !askedLoc &&
+    ) { granted ->
+        if (granted) DuoState.wifiSsid = CcToggles.wifiSsid(ctx)
+    }
+    LaunchedEffect(wifi) {
+        if (wifi && DuoState.wifiSsid.isBlank() && !askedLoc &&
             ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
             PackageManager.PERMISSION_GRANTED
         ) {
@@ -133,322 +129,305 @@ fun ControlCenterOverlay(dark: Boolean, onDismiss: () -> Unit) {
         }
     }
 
-    // 手电筒要相机权限：没给就先申请，批了再点亮
-    var pendingTorch by remember { mutableStateOf<Boolean?>(null) }
-    val torchLauncher = rememberLauncherForActivityResult(
+    // 手电需要相机权限：缺权限时首次点手电申请一次
+    var askedCam by remember { mutableStateOf(false) }
+    val camLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        val want = pendingTorch
-        pendingTorch = null
-        if (granted && want == true) {
-            torch = CcToggles.setTorch(ctx, true)
-        }
+        if (granted) torch = CcToggles.setTorch(ctx, true)
     }
 
-    // 贴右上角：顶部只留一点边（桌面栏已隐藏），不再用系统 inset 往下推
-    val topPad = 16.dp
-
     Box(Modifier.fillMaxSize().zIndex(50f)) {
-        // 暗幕：点空白处关闭（参考图没有关闭钮）
         Box(
-            Modifier
-                .fillMaxSize()
+            Modifier.fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.85f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                )
+                    indication = null
+                ) { onDismiss() }
         )
         BackHandler { onDismiss() }
 
-        // 内容贴右上角，直接浮在暗幕上（不再套卡片）
         Column(
-            Modifier
-                .align(Alignment.TopEnd)
-                .width(340.dp)
-                .padding(top = topPad, end = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            Modifier.align(Alignment.TopEnd).width(348.dp).padding(top = 12.dp, end = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // 第一排：连接圆角方块组 + 右列信息（电量弧表 / Wi-Fi / 运营商），整体右对齐
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.Top
-            ) {
+            // 顶栏：+ 打开系统快捷设置；蓝牙小图标；电源
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(30.dp).clip(CircleShape).background(tileOff).noRipple {
+                        onDismiss(); SystemPanel.openQuickSettings(ctx)
+                    },
+                    contentAlignment = Alignment.Center
+                ) { Icon(CcIcons.plus, Lang.s(R.string.cc_add), tint = Color.White, modifier = Modifier.size(16.dp)) }
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier.size(30.dp).noRipple { CcToggles.setBt(ctx, !bt); bt = !bt },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        CcIcons.bluetooth, Lang.s(R.string.cc_bt),
+                        tint = Color.White.copy(alpha = if (bt) 0.95f else 0.4f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier.size(30.dp).clip(CircleShape).background(tileOff).noRipple {
+                        CcToggles.screenOff(ctx)
+                    },
+                    contentAlignment = Alignment.Center
+                ) { Icon(CcIcons.power, Lang.s(R.string.cc_power), tint = Color.White, modifier = Modifier.size(16.dp)) }
+            }
+
+            // 连接磨砂卡(2x3) + 媒体磨砂卡
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(
-                    Modifier
-                        .clip(RoundedCornerShape(30.dp))
-                        .background(Color(0x59A8BCDA))
-                        .padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Modifier.clip(RoundedCornerShape(24.dp)).background(frosted).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CcTile(CcIcons.airplane, air, Lang.s(R.string.cc_airplane)) {
-                            val t = !air; air = t; CcToggles.setAir(ctx, t)
-                        }
-                        CcTile(CcIcons.cellular, data, Lang.s(R.string.cc_data)) {
-                            val t = !data; data = t; CcToggles.setData(ctx, t)
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CcTile(CcIcons.airplane, air, Lang.s(R.string.cc_airplane)) { on -> CcToggles.setAir(ctx, on) }
+                        CcTile(CcIcons.wifi, wifi, Lang.s(R.string.cc_wifi)) { on -> CcToggles.setWifi(ctx, on) }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        CcTile(CcIcons.wifi, wifi, Lang.s(R.string.cc_wifi)) {
-                            val t = !wifi; wifi = t; CcToggles.setWifi(ctx, t)
-                        }
-                        CcTile(CcIcons.bluetooth, bt, Lang.s(R.string.cc_bt)) {
-                            val t = !bt; bt = t; CcToggles.setBt(ctx, t)
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CcTile(CcIcons.hotspot, hotspot, Lang.s(R.string.cc_hotspot)) { on -> hotspot = CcToggles.setHotspot(ctx, on) }
+                        CcTile(CcIcons.bluetooth, bt, Lang.s(R.string.cc_bt)) { on -> CcToggles.setBt(ctx, on) }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CcTile(CcIcons.cellular, data, Lang.s(R.string.cc_data)) { on -> CcToggles.setData(ctx, on) }
+                        CcTile(CcIcons.location, loc, Lang.s(R.string.cc_loc)) { on -> loc = CcToggles.setLoc(ctx, on) }
                     }
                 }
-                Spacer(Modifier.width(14.dp))
-                // 右列：电量弧表、Wi-Fi 信号+名称、运营商+制式（竖排居中）
-                Column(
-                    Modifier.width(92.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CcBatteryGauge(st.battery)
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        val wifiLv = if (wifi) CcToggles.wifiLevel(ctx) else 0
-                        val wifiIcon = when {
-                            !wifi -> Icons.Filled.SignalWifiOff
-                            wifiLv <= 0 -> Icons.Filled.SignalWifi0Bar
-                            wifiLv == 1 -> Icons.Filled.NetworkWifi1Bar
-                            wifiLv == 2 -> Icons.Filled.NetworkWifi2Bar
-                            wifiLv == 3 -> Icons.Filled.NetworkWifi3Bar
-                            else -> Icons.Filled.NetworkWifi
-                        }
-                        Icon(wifiIcon, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            if (wifi && ssid.isNotBlank()) ssid else Lang.s(R.string.cc_wifi),
-                            fontSize = 10.sp, color = Color.White.copy(alpha = 0.9f),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Filled.NetworkCell, null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            carrier.ifEmpty { Lang.s(R.string.cc_data) },
-                            fontSize = 10.sp, color = Color.White.copy(alpha = 0.9f),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center
-                        )
-                        if (st.netLabel.isNotBlank()) {
-                            Text(st.netLabel, fontSize = 10.sp, color = Color.White.copy(alpha = 0.9f))
-                        }
-                    }
-                }
+                CcMediaCard(Modifier.weight(1f).height(192.dp))
             }
 
-            // 第二排：旋转/勿扰两圆钮 + 亮度/音量竖胶囊滑条（右对齐）
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                CcTile(CcIcons.rotate, rot, Lang.s(R.string.cc_rotate)) {
-                    val t = !rot; rot = t; CcToggles.setRot(ctx, t)
-                }
-                Spacer(Modifier.width(10.dp))
-                CcTile(CcIcons.dnd, dnd, Lang.s(R.string.cc_dnd)) {
-                    dnd = CcToggles.setDnd(ctx, !dnd)
-                }
-                Spacer(Modifier.width(14.dp))
-                CcVSlider(CcIcons.sun, bright / 255f, Lang.s(R.string.cc_brightness), Color(0xFFF5C542)) {
-                    bright = (it * 255f).toInt()
-                    CcToggles.setBrightness(ctx, bright)
-                }
-                Spacer(Modifier.width(10.dp))
-                CcVSlider(
-                    CcIcons.speaker,
-                    vol.toFloat() / CcToggles.volumeMax(ctx).coerceAtLeast(1),
-                    Lang.s(R.string.cc_volume), glassBlue
-                ) {
-                    vol = (it * CcToggles.volumeMax(ctx)).toInt()
-                    CcToggles.setVolume(ctx, vol)
-                }
-            }
-
-            // 第三排（对齐系统控制中心补齐，靠右不靠左）：热点/NFC/位置/静音
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                CcTile(CcIcons.hotspot, hotspot, Lang.s(R.string.cc_hotspot)) {
-                    hotspot = CcToggles.setHotspot(ctx, !hotspot)
-                }
-                Spacer(Modifier.width(10.dp))
-                CcTile(CcIcons.nfc, nfc, Lang.s(R.string.cc_nfc)) {
-                    nfc = CcToggles.setNfc(ctx, !nfc)
-                }
-                Spacer(Modifier.width(10.dp))
-                CcTile(CcIcons.location, loc, Lang.s(R.string.cc_loc)) {
-                    loc = CcToggles.setLoc(ctx, !loc)
-                }
-                Spacer(Modifier.width(10.dp))
-                CcTile(CcIcons.speakerSlash, mute, Lang.s(R.string.cc_mute)) {
-                    mute = CcToggles.setMute(ctx, !mute)
-                }
-            }
-
-            // 第四排（靠右）：手电 / 同步 / 深色 / 投屏 / 系统面板
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                CcTile(CcIcons.torch, torch, Lang.s(R.string.cc_torch)) { isOn ->
-                    if (isOn) {
-                        torch = CcToggles.setTorch(ctx, false)
-                    } else if (ctx.checkSelfPermission(Manifest.permission.CAMERA) ==
-                        PackageManager.PERMISSION_GRANTED
+            // 旋转锁/静音圆钮 + 勿扰 pill；右侧亮度/音量竖滑条
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CcTile(CcIcons.lockRotate, rot, Lang.s(R.string.cc_rotate)) { on -> CcToggles.setRot(ctx, on) }
+                        CcTile(if (mute) CcIcons.bellSlash else CcIcons.bell, mute, Lang.s(R.string.cc_mute)) { on ->
+                            mute = CcToggles.setMute(ctx, on)
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(22.dp))
+                            .background(frosted).noRipple { dnd = CcToggles.setDnd(ctx, !dnd) },
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        torch = CcToggles.setTorch(ctx, true)
-                    } else {
-                        pendingTorch = true
-                        torchLauncher.launch(Manifest.permission.CAMERA)
+                        Spacer(Modifier.width(6.dp))
+                        Box(
+                            Modifier.size(32.dp).clip(CircleShape)
+                                .background(if (dnd) glassBlue else tileOff),
+                            contentAlignment = Alignment.Center
+                        ) { Icon(CcIcons.dnd, Lang.s(R.string.cc_dnd), tint = Color.White, modifier = Modifier.size(16.dp)) }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            Lang.s(R.string.cc_dnd), fontSize = 12.sp, color = Color.White,
+                            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Icon(
+                            CcIcons.chevronsUpDown, null, tint = Color.White.copy(alpha = 0.6f),
+                            modifier = Modifier.size(12.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
                     }
                 }
-                Spacer(Modifier.width(10.dp))
-                CcTile(CcIcons.sync, sync, Lang.s(R.string.cc_sync)) {
-                    sync = CcToggles.setSync(ctx, !sync)
+                CcVSlider(CcIcons.sun, Color(0xFFF5C542), bright) { v ->
+                    CcToggles.setBrightness(ctx, (v * 255).toInt()); bright = v
                 }
-                Spacer(Modifier.width(10.dp))
-                CcTile(CcIcons.darkHalf, dark, Lang.s(R.string.cc_dark)) {
-                    dark = CcToggles.setDark(ctx, !dark)
+                CcVSlider(if (mute || vol <= 0f) CcIcons.speakerSlash else CcIcons.speaker, glassBlue, vol) { v ->
+                    CcToggles.setVolume(ctx, (v * CcToggles.volumeMax(ctx)).toInt()); vol = v
                 }
-                Spacer(Modifier.width(10.dp))
-                CcTile(CcIcons.airplay, false, Lang.s(R.string.cc_cast)) {
-                    onDismiss()
-                    CcToggles.openCast(ctx)
+            }
+
+            // 大圆钮排：手电 / 同步 / 深色 / NFC
+            Row(Modifier.fillMaxWidth()) {
+                WBox {
+                    CcTile(CcIcons.torch, torch, Lang.s(R.string.cc_torch)) { on ->
+                        if (on && !askedCam &&
+                            ctx.checkSelfPermission(Manifest.permission.CAMERA) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            askedCam = true
+                            camLauncher.launch(Manifest.permission.CAMERA)
+                        } else {
+                            torch = CcToggles.setTorch(ctx, on)
+                        }
+                    }
                 }
-                Spacer(Modifier.width(10.dp))
-                CcTile(CcIcons.sliders, false, Lang.s(R.string.cc_sys)) {
-                    onDismiss()
-                    SystemPanel.openQuickSettings(ctx)
+                WBox { CcTile(CcIcons.sync, sync, Lang.s(R.string.cc_sync)) { on -> sync = CcToggles.setSync(ctx, on) } }
+                WBox {
+                    CcTile(CcIcons.darkHalf, darkMode, Lang.s(R.string.cc_dark)) { on ->
+                        darkMode = CcToggles.setDark(ctx, on)
+                    }
                 }
+                WBox { CcTile(CcIcons.nfc, nfc, Lang.s(R.string.cc_nfc)) { on -> nfc = CcToggles.setNfc(ctx, on) } }
+            }
+
+            // 快捷排：翻译 / 计时 / 计算器 / 相机
+            Row(Modifier.fillMaxWidth()) {
+                WBox { CcTile(CcIcons.translate, false, Lang.s(R.string.cc_translate)) { _ -> CcToggles.openTranslate(ctx) } }
+                WBox { CcTile(CcIcons.timer, false, Lang.s(R.string.cc_timer)) { _ -> CcToggles.openTimer(ctx) } }
+                WBox { CcTile(CcIcons.calc, false, Lang.s(R.string.cc_calc)) { _ -> CcToggles.openCalc(ctx) } }
+                WBox { CcTile(CcIcons.camera, false, Lang.s(R.string.cc_camera)) { _ -> CcToggles.openCamera(ctx) } }
+            }
+
+            // 信息行：电量 / Wi-Fi 名 / 运营商·制式 + 赞助 / 关闭
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${st.battery}%", fontSize = 10.sp,
+                    color = Color.White.copy(alpha = 0.85f), fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (wifi && DuoState.wifiSsid.isNotBlank()) DuoState.wifiSsid else Lang.s(R.string.cc_wifi),
+                    fontSize = 10.sp, color = Color.White.copy(alpha = 0.7f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                )
+                Text(
+                    buildString {
+                        append(carrier.ifEmpty { Lang.s(R.string.cc_data) })
+                        if (st.netLabel.isNotBlank()) append(" · ").append(st.netLabel)
+                    },
+                    fontSize = 10.sp, color = Color.White.copy(alpha = 0.7f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    Modifier.size(30.dp).clip(CircleShape).background(glassBlue).noRipple { onDonate() },
+                    contentAlignment = Alignment.Center
+                ) { Icon(CcIcons.heartFill, Lang.s(R.string.cc_donate), tint = Color.White, modifier = Modifier.size(14.dp)) }
+                Spacer(Modifier.width(10.dp))
+                Icon(
+                    CcIcons.home, Lang.s(R.string.cc_home), tint = Color.White.copy(alpha = 0.7f),
+                    modifier = Modifier.size(18.dp).noRipple { onDismiss() }
+                )
             }
         }
     }
 }
 
-/** 圆钮：开=品牌蓝实心，关=浅蓝灰；图标恒白 */
+/** 无 ripple 的点击 */
 @Composable
-private fun CcTile(icon: ImageVector, on: Boolean, desc: String, onClick: (Boolean) -> Unit) {
+private fun Modifier.noRipple(onClick: () -> Unit): Modifier = clickable(
+    interactionSource = remember { MutableInteractionSource() },
+    indication = null,
+    onClick = onClick
+)
+
+/** Row 内等宽居中槽位 */
+@Composable
+private fun RowScope.WBox(content: @Composable () -> Unit) {
+    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { content() }
+}
+
+/** 大圆钮开关 */
+@Composable
+private fun CcTile(
+    icon: ImageVector,
+    on: Boolean,
+    desc: String,
+    onClick: (Boolean) -> Unit
+) {
     Box(
-        Modifier
-            .size(60.dp)
-            .clip(CircleShape)
-            .background(if (on) glassBlue else Color(0x99AFC3DE))
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { onClick(on) }
-            ),
+        Modifier.size(52.dp).clip(CircleShape)
+            .background(if (on) glassBlue else tileOff)
+            .noRipple { onClick(!on) },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, desc, tint = Color.White, modifier = Modifier.size(24.dp))
+        Icon(icon, desc, tint = Color.White, modifier = Modifier.size(22.dp))
     }
 }
 
-/** 电量弧表（参考图样式）：开口向下的圆弧进度 + 中间横电池 + 下方百分比 */
+/** 竖向滑条：底部白色填充表示当前值，图标嵌在填充里 */
 @Composable
-private fun CcBatteryGauge(pct: Int) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) {
-                val w = 4.dp.toPx()
-                val start = 120f
-                val full = 300f
-                drawArc(
-                    Color.White.copy(alpha = 0.25f),
-                    startAngle = start, sweepAngle = full,
-                    useCenter = false, style = Stroke(w, cap = StrokeCap.Round)
-                )
-                drawArc(
-                    Color.White,
-                    startAngle = start, sweepAngle = full * pct.coerceIn(0, 100) / 100f,
-                    useCenter = false, style = Stroke(w, cap = StrokeCap.Round)
+private fun CcVSlider(
+    icon: ImageVector,
+    tint: Color,
+    value: Float,
+    onSet: (Float) -> Unit
+) {
+    Box(
+        Modifier.width(42.dp).height(104.dp).clip(RoundedCornerShape(21.dp))
+            .background(tileOff)
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { off -> onSet((1f - off.y / size.height).coerceIn(0f, 1f)) },
+                    onDrag = { ch, _ -> onSet((1f - ch.position.y / size.height).coerceIn(0f, 1f)) }
                 )
             }
-            // 中间横电池小图标
-            Canvas(Modifier.size(18.dp, 10.dp)) {
-                val sw = 1.4.dp.toPx()
-                val capW = 2.dp.toPx()
-                val white = Color.White.copy(alpha = 0.9f)
-                drawRoundRect(
-                    white,
-                    topLeft = Offset.Zero,
-                    size = Size(size.width - capW - 1.dp.toPx(), size.height),
-                    cornerRadius = CornerRadius(2.dp.toPx()),
-                    style = Stroke(sw)
-                )
-                val inset = sw + 1.dp.toPx()
-                val innerW = size.width - capW - 1.dp.toPx() - inset * 2
-                drawRoundRect(
-                    Color.White,
-                    topLeft = Offset(inset, inset),
-                    size = Size(innerW * pct.coerceIn(0, 100) / 100f, size.height - inset * 2),
-                    cornerRadius = CornerRadius(1.dp.toPx())
-                )
-                drawRoundRect(
-                    white,
-                    topLeft = Offset(size.width - capW, (size.height - 4.dp.toPx()) / 2),
-                    size = Size(capW, 4.dp.toPx()),
-                    cornerRadius = CornerRadius(1.dp.toPx())
-                )
-            }
-        }
-        Text(
-            "$pct", fontSize = 12.sp, color = Color.White,
-            fontWeight = FontWeight.SemiBold
+    ) {
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .fillMaxHeight(fraction = value.coerceIn(0f, 1f))
+                .clip(RoundedCornerShape(21.dp)).background(Color.White)
+        )
+        Icon(
+            icon, null, tint = tint,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp).size(16.dp)
         )
     }
 }
 
-/** 竖胶囊滑条：白色自底填充（参考图样式），点按 / 拖动改值，图标在填充里 */
+/** 媒体磨砂卡：封面 + 标题歌手 + 上一首/播放暂停/下一首 */
 @Composable
-private fun CcVSlider(
-    icon: ImageVector,
-    value: Float,
-    desc: String,
-    iconTint: Color,
-    onValue: (Float) -> Unit
-) {
-    val shape = RoundedCornerShape(26.dp)
-    Box(
-        Modifier
-            .width(52.dp)
-            .height(170.dp)
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.18f))
-            .pointerInput(Unit) {
-                detectDragGestures { change, _ ->
-                    change.consume()
-                    val y = change.position.y.coerceIn(0f, size.height.toFloat())
-                    onValue(1f - y / size.height)
-                }
-            }
-            .pointerInput(Unit) {
-                detectTapGestures { pos ->
-                    val y = pos.y.coerceIn(0f, size.height.toFloat())
-                    onValue(1f - y / size.height)
-                }
-            },
-        contentAlignment = Alignment.BottomCenter
+private fun CcMediaCard(modifier: Modifier = Modifier) {
+    val np = DuoState.nowPlaying
+    Column(
+        modifier.clip(RoundedCornerShape(24.dp)).background(frosted).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(value.coerceIn(0.04f, 1f))
-                .background(Color.White.copy(alpha = 0.92f), shape),
-            contentAlignment = Alignment.Center
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val art = np?.art
+            if (art != null) {
+                Image(
+                    bitmap = art.asImageBitmap(), contentDescription = null,
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center
+                ) { Icon(CcIcons.musicNote, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(18.dp)) }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    np?.title ?: Lang.s(R.string.cc_not_playing),
+                    fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    np?.artist.orEmpty(), fontSize = 10.sp,
+                    color = Color.White.copy(alpha = 0.7f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        Row(
+            Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
         ) {
-            Icon(icon, desc, tint = iconTint, modifier = Modifier.size(20.dp))
+            Icon(
+                CcIcons.mediaPrev, Lang.s(R.string.cc_prev), tint = Color.White,
+                modifier = Modifier.size(16.dp).noRipple { DuoNotificationListener.skipPrevious() }
+            )
+            Spacer(Modifier.width(16.dp))
+            Icon(
+                if (np?.playing == true) CcIcons.mediaPause else CcIcons.mediaPlay,
+                Lang.s(R.string.cc_playpause), tint = Color.White,
+                modifier = Modifier.size(20.dp).noRipple { DuoNotificationListener.togglePlayPause() }
+            )
+            Spacer(Modifier.width(16.dp))
+            Icon(
+                CcIcons.mediaNext, Lang.s(R.string.cc_next), tint = Color.White,
+                modifier = Modifier.size(16.dp).noRipple { DuoNotificationListener.skipNext() }
+            )
         }
     }
 }

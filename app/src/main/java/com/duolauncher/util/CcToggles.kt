@@ -329,4 +329,74 @@ object CcToggles {
             )
         }
     }
+
+    /** 电源钮：root 模拟按一下电源键灭屏 */
+    fun screenOff(ctx: Context): Boolean =
+        hasRoot() && rootExec("input keyevent 26")
+
+    /** 按包名列表依次尝试拉起 App（快捷动作钮用） */
+    private fun launchPkg(ctx: Context, pkgs: List<String>): Boolean {
+        for (p in pkgs) {
+            val ok = runCatching {
+                val it = ctx.packageManager.getLaunchIntentForPackage(p)
+                    ?: return@runCatching false
+                ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }.getOrDefault(false)
+            if (ok) return true
+        }
+        return false
+    }
+
+    /** 计时器：标准 SET_TIMER intent，退回各家时钟包名 */
+    fun openTimer(ctx: Context): Boolean = runCatching {
+        ctx.startActivity(
+            Intent(android.provider.AlarmClock.ACTION_SET_TIMER)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    }.getOrDefault(false) || launchPkg(
+        ctx, listOf("com.coloros.clock", "com.android.deskclock", "com.miui.clock")
+    )
+
+    /** 翻译：常见翻译 App，都没有就开网页翻译 */
+    fun openTranslate(ctx: Context): Boolean = launchPkg(
+        ctx, listOf("com.google.android.apps.translate", "com.baidu.translate", "com.youdao.translator")
+    ) || runCatching {
+        ctx.startActivity(
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://fanyi.baidu.com"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    }.getOrDefault(false)
+
+    /** 录屏：各家录屏包名 */
+    fun openRecorder(ctx: Context): Boolean = launchPkg(
+        ctx, listOf("com.coloros.screenrecorder", "com.heytap.screenrecorder", "com.miui.screenrecorder")
+    )
+
+    /** 钱包：各家钱包包名 */
+    fun openWallet(ctx: Context): Boolean = launchPkg(
+        ctx, listOf("com.heytap.wallet", "com.coloros.wallet", "com.mipay.wallet", "com.huawei.wallet")
+    )
+
+    /** 计算器：标准 category intent + 包名兜底 */
+    fun openCalc(ctx: Context): Boolean = runCatching {
+        ctx.startActivity(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    }.getOrDefault(false) || launchPkg(
+        ctx, listOf("com.coloros.calculator", "com.android.calculator2", "com.miui.calculator")
+    )
+
+    /** 相机：标准拍照 intent */
+    fun openCamera(ctx: Context): Boolean = runCatching {
+        ctx.startActivity(
+            Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    }.getOrDefault(false)
 }
