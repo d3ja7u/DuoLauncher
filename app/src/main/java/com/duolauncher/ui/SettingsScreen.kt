@@ -832,12 +832,26 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     }
                 }
             } else {
-                val def = SETTINGS_GROUPS.firstOrNull { it.id == cur }
-                SettingsTopBar(
-                    if (def != null) Lang.s(def.titleRes) else Lang.s(R.string.settings_title),
-                    dark,
-                    onBack = { group = null }
-                )
+                // 469：返回上一级放到顶部大标题位置——返回箭头 + 上一级 tab 名（字色同大标题、不用蓝色强调）；
+                // 子页自身名称由页内 section 标题承担；底部四个 tab 常保显示
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
+                        .clickable { group = null },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.ArrowBack, Lang.s(R.string.back),
+                        tint = if (dark) Color.White else Color.Black,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        Lang.s(SETTINGS_TABS[tab].titleRes),
+                        fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                        color = if (dark) Color.White else Color.Black,
+                        maxLines = 1
+                    )
+                }
             }
         }
         if (effGroup == "g_island") {
@@ -2189,8 +2203,8 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
         }
     }
 
-        // 467：液态玻璃 tab 条只在设置主页出现；进入二级子页时整体隐藏
-        if (group == null) SettingsGlassTabBar(dark, tab, switchTab)
+        // 469：底部液态玻璃 tab 条常保显示（进二级子页样式不变）；子页里点任意 tab 回对应分类首页
+        SettingsGlassTabBar(dark, tab) { t -> group = null; switchTab(t) }
     }
 
     if (askReset) {
