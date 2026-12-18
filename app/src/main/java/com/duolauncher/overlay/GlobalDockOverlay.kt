@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Color
@@ -594,8 +595,8 @@ object GlobalDockOverlay {
         if (customApps.isNotEmpty() && recents.isNotEmpty()) {
             Box(
                 Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp)
+                    // iter13：横线定宽=图标宽。fillMaxWidth 会把 WRAP_CONTENT 面板窗撑到约束上限、玻璃卡变巨宽
+                    .width(iconSize)
                     .height(1.dp)
                     .background(Color.White.copy(alpha = 0.18f))
             )
