@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
+    <background android:drawable="@drawable/ic_launcher_background" />
     <!-- 495/496：iOS 简约环形标志矢量前景；不供 monochrome（ColorOS 主题图标会把 glyphs  tint 成灰） -->
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
 </adaptive-icon>

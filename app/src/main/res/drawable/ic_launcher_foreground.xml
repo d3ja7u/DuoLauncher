@@ -3,57 +3,59 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 500：桌面右栏缩影——R角正方形玻璃面板靠右；环状态加大加粗看得出圈、环心WiFi缩小留白；侧边栏改长条圈（竖胶囊描边）包坞点 -->
-    <!-- 玻璃面板（R角正方形，靠右） -->
+    <!-- 501：参考图视觉语言——左=倾斜桌面平面（灰绿）承载三合一环形状态（开口朝下信号点+极简WiFi）；右=白色侧边栏卡片（notch+坞点）；大色块扁平高对比 -->
+    <!-- 倾斜桌面平面（透视四边形） -->
     <path
-        android:fillColor="#1C242E"
-        android:pathData="M52,32 h20 a12,12 0 0,1 12,12 v20 a12,12 0 0,1 -12,12 h-20 a12,12 0 0,1 -12,-12 v-20 a12,12 0 0,1 12,-12 z" />
-    <!-- 三合一环形状态：大圈、开口朝下 -->
+        android:fillColor="#93AAA4"
+        android:pathData="M30,40 L50,34 L50,74 L30,68 Z" />
+    <!-- 三合一环形状态（深青描边，开口朝下） -->
     <group
-        android:pivotX="62"
-        android:pivotY="46"
+        android:pivotX="40"
+        android:pivotY="54"
         android:rotation="180">
         <path
-            android:pathData="M62,36 a10,10 0 1,1 -0.01,0"
-            android:strokeColor="#F2F6FF"
+            android:pathData="M40,45.5 a8.5,8.5 0 1,1 -0.01,0"
+            android:strokeColor="#14332E"
             android:strokeLineCap="round"
-            android:strokeWidth="4"
+            android:strokeWidth="3.5"
             android:trimPathEnd="0.9"
             android:trimPathStart="0.1" />
     </group>
-    <!-- 底部开口处的信号点 -->
+    <!-- 开口处信号点 -->
     <path
-        android:fillColor="#F2F6FF"
-        android:pathData="M62,56 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+        android:fillColor="#14332E"
+        android:pathData="M40,62.5 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
     <path
-        android:fillColor="#F2F6FF"
-        android:pathData="M58.2,55.2 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
+        android:fillColor="#14332E"
+        android:pathData="M36.4,61.7 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0" />
     <path
-        android:fillColor="#F2F6FF"
-        android:pathData="M65.8,55.2 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
-    <!-- 环心 WiFi 标志（缩小，与圈留白） -->
+        android:fillColor="#14332E"
+        android:pathData="M43.6,61.7 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0" />
+    <!-- 环心极简 WiFi（单弧+点） -->
     <path
-        android:pathData="M59.8,47.2 a3.1,3.1 0 0,1 4.4,0"
-        android:strokeColor="#F2F6FF"
+        android:pathData="M37.6,53.6 a3.4,3.4 0 0,1 4.8,0"
+        android:strokeColor="#14332E"
         android:strokeLineCap="round"
-        android:strokeWidth="1.4" />
+        android:strokeWidth="1.5" />
     <path
-        android:pathData="M58.3,45.6 a5.2,5.2 0 0,1 7.4,0"
-        android:strokeColor="#F2F6FF"
-        android:strokeLineCap="round"
-        android:strokeWidth="1.4" />
+        android:fillColor="#14332E"
+        android:pathData="M40,56 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
+    <!-- 白色侧边栏卡片 -->
     <path
-        android:fillColor="#F2F6FF"
-        android:pathData="M62,49.5 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
-    <!-- 侧边栏坞：长条圈（竖胶囊描边）包坞点 -->
+        android:fillColor="#F7FAF9"
+        android:pathData="M63,30 h4 a7,7 0 0,1 7,7 v34 a7,7 0 0,1 -7,7 h-4 a7,7 0 0,1 -7,-7 v-34 a7,7 0 0,1 7,-7 z" />
+    <!-- 卡片 notch -->
     <path
-        android:pathData="M57,65.5 a5,5 0 0,1 10,0 v3 a5,5 0 0,1 -10,0 z"
-        android:strokeColor="#F2F6FF"
-        android:strokeWidth="3" />
+        android:fillColor="#14332E"
+        android:pathData="M61.5,36 h7 a1.75,1.75 0 0,1 0,3.5 h-7 a1.75,1.75 0 0,1 0,-3.5 z" />
+    <!-- 卡片内坞点 -->
     <path
-        android:fillColor="#F2F6FF"
-        android:pathData="M62,64.5 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+        android:fillColor="#14332E"
+        android:pathData="M65,52 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
     <path
-        android:fillColor="#F2F6FF"
-        android:pathData="M62,69.5 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+        android:fillColor="#14332E"
+        android:pathData="M65,60 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+    <path
+        android:fillColor="#14332E"
+        android:pathData="M65,68 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
 </vector>
