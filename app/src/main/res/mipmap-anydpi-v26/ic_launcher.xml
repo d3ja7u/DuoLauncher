@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
-    <monochrome android:drawable="@drawable/ic_launcher_foreground" />
+    <!-- 493：锤子拟物风整幅图作前景（皮革底+木抽屉柜），系统 mask 裁轮廓 -->
+    <foreground android:drawable="@drawable/ic_launcher_art" />
 </adaptive-icon>
