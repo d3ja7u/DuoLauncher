@@ -85,6 +85,7 @@
     <string name="widget_recents">Gần đây</string>
     <string name="sec_gdock">Dock toàn cục</string>
     <string name="gdock_master">Bật Dock toàn cục</string>
+    <string name="gdock_tab_len">Chiều dài thanh cảm ứng</string>
     <string name="gdock_master_desc">Thanh cảm ứng ở cạnh màn hình trên mọi ứng dụng; vuốt vào trong để mở dock. Cần dịch vụ trợ năng</string>
     <string name="gdock_edge">Cạnh gắn</string>
     <string name="gdock_drag_hint">Nhấn và kéo thẻ dọc để đổi vị trí; đổi cạnh trong mục Cạnh gắn</string>

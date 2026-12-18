@@ -218,6 +218,7 @@ object GlobalDockOverlay {
         val s = strip ?: return
         runCatching { wm?.updateViewLayout(s, stripParams(context)) }
         s.invalidate()
+        s.updateGestureExclusion()  // iter22：长度变化后同步手势排除区
         // 面板开着时改了位置 / 布局 / 高度：窗口参数同步一次
         val p = panel
         if (p != null) runCatching { wm?.updateViewLayout(p, panelParams(context)) }
@@ -307,7 +308,7 @@ object GlobalDockOverlay {
     private fun dp(c: Context, v: Float) = (v * c.resources.displayMetrics.density).toInt()
 
     // iter6：边缘触控带（窗口）与细标签尺寸；底边留白避开桌面程序坞
-    private fun tabHPx(c: Context) = dp(c, 76f)
+    private fun tabHPx(c: Context) = dp(c, DuoState.gdockTabH)  // iter22：长度可调 48-160dp
     private fun railHPx(c: Context) = dp(c, 200f)
     private fun edgeTopPadPx(c: Context) = dp(c, 48f)
     private fun dockReservePx(c: Context) = dp(c, if (DuoState.sidebarBottom) 150f else 70f)
@@ -460,17 +461,20 @@ object GlobalDockOverlay {
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
             // iter7：手势排除必须等真实布局尺寸；ensure 刚 addView 时 w/h 还是 0
-            // iter21：只排除细标签段的手势（±8dp 防烧屏微移余量），带内其余区域还给系统，
-            // 边缘滑动不再误触发程序坞
-            if (android.os.Build.VERSION.SDK_INT >= 29 && w > 0 && h > 0) {
-                val d2 = resources.displayMetrics.density
-                val tabTop = (200f - 76f) / 2f * d2   // 标签窗口局部顶边（200dp 带垂直居中 76dp 标签）
-                val m = 8f * d2
-                runCatching {
-                    setSystemGestureExclusionRects(listOf(
-                        android.graphics.Rect(0, (tabTop - m).toInt(), w, (tabTop + 76f * d2 + m).toInt())
-                    ))
-                }
+            updateGestureExclusion()
+        }
+
+        /** iter21/22：只排除细标签段的手势（±8dp 防烧屏微移余量）；标签长度用户可调（48-160dp） */
+        fun updateGestureExclusion() {
+            if (android.os.Build.VERSION.SDK_INT < 29 || width <= 0 || height <= 0) return
+            val d2 = resources.displayMetrics.density
+            val tabH = DuoState.gdockTabH
+            val tabTop = (200f - tabH) / 2f * d2   // 标签窗口局部顶边（200dp 带垂直居中标签）
+            val m = 8f * d2
+            runCatching {
+                setSystemGestureExclusionRects(listOf(
+                    android.graphics.Rect(0, (tabTop - m).toInt(), width, (tabTop + tabH * d2 + m).toInt())
+                ))
             }
         }
 
@@ -480,7 +484,7 @@ object GlobalDockOverlay {
             val dm = resources.displayMetrics
             val winY = (layoutParams as? WindowManager.LayoutParams)?.y ?: 0
             val top = 48f * d
-            val th = 76f * d
+            val th = DuoState.gdockTabH * d  // iter22
             val usable = dm.heightPixels - top - (if (DuoState.sidebarBottom) 150f else 70f) * d - th
             // iter17：防烧屏微移只动可见标签（±8dp 在 200dp 触控带内富余），窗口与手势排除区不动
             val gTop = top + DuoState.gdockStripY * usable.coerceAtLeast(0f) + burnShiftDp() * d
@@ -534,18 +538,20 @@ object GlobalDockOverlay {
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (inTab && !swiped) {
+                    if (inTab && !swiped && !dragging) {
                         val dx = e.x - downX; val dy = e.y - downY
                         // 朝屏幕里侧滑 = 展开（仅从标签上起手）
                         val inward = when (DuoState.gdockEdge) {
                             "left" -> dx > 24 * d && Math.abs(dx) > 2 * Math.abs(dy)
                             else -> dx < -24 * d && Math.abs(dx) > 2 * Math.abs(dy)
                         }
+                        // iter22：竖拖改位置与横滑展开互斥——竖向主导才算拖拽；
+                        // 展开后不再回写位置，避免横滑把标签顺带拽走
                         if (inward) { swiped = true; onOpen() }
-                        else if (!dragging && Math.hypot(dx.toDouble(), dy.toDouble()) > 10 * d) dragging = true
+                        else if (Math.abs(dy) > Math.abs(dx) && Math.hypot(dx.toDouble(), dy.toDouble()) > 10 * d) dragging = true
                         if (dragging) onDrag(e.rawY)
-                    } else if (inTab) {
-                        if (dragging) onDrag(e.rawY)
+                    } else if (inTab && dragging && !swiped) {
+                        onDrag(e.rawY)
                     }
                     return true
                 }

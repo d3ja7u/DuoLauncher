@@ -1149,6 +1149,13 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                             fontSize = 11.sp, color = glassSubTextColor(dark),
                             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 6.dp)
                         )
+                        // iter22：触控条长度自定义（48-160dp）
+                        SettingSliderRow(Lang.s(R.string.gdock_tab_len), "${DuoState.gdockTabH.toInt()} dp",
+                            DuoState.gdockTabH, 48f..160f, dark) {
+                            DuoState.gdockTabH = it
+                            DuoState.save()
+                            com.duolauncher.overlay.GlobalDockOverlay.refresh()
+                        }
                         var pickGdockContent by remember { mutableStateOf(false) }
                         SettingRow(Lang.s(R.string.gdock_content),
                             when (DuoState.gdockContent) {

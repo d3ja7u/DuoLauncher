@@ -85,6 +85,7 @@
     <string name="widget_recents">Son Kullanılanlar</string>
     <string name="sec_gdock">Küresel Dock</string>
     <string name="gdock_master">Küresel Dock\'u Etkinleştir</string>
+    <string name="gdock_tab_len">Dokunma çubuğu uzunluğu</string>
     <string name="gdock_master_desc">Herhangi bir uygulama ekranında ekran kenarındaki dokunma çubuğu; dock\'u açmak için içeri kaydırın. Erişilebilirlik hizmeti gerektirir</string>
     <string name="gdock_edge">Bağlantı kenarı</string>
     <string name="gdock_drag_hint">Sekmeye basılı tutup dikey sürükleyerek konumunu değiştirin; kenarı Bağlantı kenarı bölümünden değiştirin</string>

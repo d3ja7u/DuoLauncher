@@ -207,6 +207,8 @@ object DuoState {
     var gdockStripY by mutableStateOf(0.5f)
     /** 面板最大高度（dp） */
     var gdockHeightDp by mutableStateOf(420f)
+    /** iter22：触控条标签长度（dp），范围 48-160 */
+    var gdockTabH by mutableStateOf(76f)
     // 「顶部额外留白」：0 = 只按系统状态栏 / 挖孔自动避让（推荐）。
     // 老存档里的 88 是旧版"整块让位"的默认值，load() 里已迁移成 0；
     // 新装也必须是 0，否则第一行会被顶到 120dp 以下。
@@ -646,6 +648,7 @@ object DuoState {
             }
             gdockStripY = o.optDouble("gdockY", 0.5).toFloat()
             gdockHeightDp = o.optDouble("gdockH", 420.0).toFloat()
+            gdockTabH = o.optDouble("gdockTabLen", 76.0).toFloat().coerceIn(48f, 160f)
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
             // 这个值只剩「额外再加多少」。旧存档里的 88（老默认，没人真调过）迁移成 0，
             // 否则第一行图标会比系统状态栏低出一大截。cutoutV2 保证迁移只做一次。
@@ -923,6 +926,7 @@ object DuoState {
             o.put("gdockCustom", ca)
             o.put("gdockY", gdockStripY.toDouble())
             o.put("gdockH", gdockHeightDp.toDouble())
+            o.put("gdockTabLen", gdockTabH.toDouble())
             o.put("hidden", JSONArray(hidden))
             o.put("folders", JSONArray(folders.map { it.encode() }))
             o.put("iconPack", iconPack)

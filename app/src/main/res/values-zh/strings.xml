@@ -85,6 +85,7 @@
     <string name="widget_recents">最近常用</string>
     <string name="sec_gdock">全局程序坞</string>
     <string name="gdock_master">开启全局程序坞</string>
+    <string name="gdock_tab_len">触控条长度</string>
     <string name="gdock_master_desc">任意应用界面屏幕边缘出现触控条，向内滑动展开程序坞；需要无障碍服务</string>
     <string name="gdock_edge">挂载位置</string>
     <string name="gdock_drag_hint">按住触控条上下拖动可调整位置；挂边在「挂载位置」中切换</string>
