@@ -348,11 +348,11 @@ object GlobalDockOverlay {
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = (if (edgeIsLeft()) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
-            // iter12：离屏边距离与桌面程序坞对齐(10dp)；桌面同侧显示程序坞时面板让到它内侧
+            // iter12/16：面板默认贴边(0)；仅桌面同侧显示程序坞时让到它内侧(坞离边10dp+坞宽+10dp)
             val inset = dp(c, 10f)
             val sameSide = DuoState.showSidebar && !DuoState.sidebarBottom &&
                 (edgeIsLeft() == DuoState.sidebarLeft)
-            x = inset + if (sameSide) inset + desktopDockWidthPx(c) else 0
+            x = if (sameSide) inset + inset + desktopDockWidthPx(c) else 0
         }
 
     private fun scrimParams(): WindowManager.LayoutParams =
