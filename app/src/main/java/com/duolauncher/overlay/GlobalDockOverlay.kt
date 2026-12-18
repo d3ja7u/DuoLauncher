@@ -323,6 +323,18 @@ object GlobalDockOverlay {
         }
     }
 
+    // iter12：桌面侧坞卡片宽度（与 HomePage sidebarWidth 同公式），供面板避让偏移
+    private fun desktopDockWidthPx(c: Context): Int {
+        val n = DuoState.sidebar.size.coerceAtMost(9)
+        val base = 54f * DuoState.sidebarIconScale
+        val gapV = DuoState.sidebarGapDp + 15f
+        val maxH = c.resources.configuration.screenHeightDp - 24
+        val avail = maxH - 18f - (n - 1).coerceAtLeast(0) * gapV
+        val byH = if (n > 0) avail / n else base
+        val icon = minOf(base, byH).coerceAtLeast(if (n > 1) 30f else 0f)
+        return dp(c, icon + 24f)
+    }
+
     private fun panelParams(c: Context): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -335,6 +347,11 @@ object GlobalDockOverlay {
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = (if (edgeIsLeft()) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
+            // iter12：离屏边距离与桌面程序坞对齐(10dp)；桌面同侧显示程序坞时面板让到它内侧
+            val inset = dp(c, 10f)
+            val sameSide = DuoState.showSidebar && !DuoState.sidebarBottom &&
+                (edgeIsLeft() == DuoState.sidebarLeft)
+            x = inset + if (sameSide) inset + desktopDockWidthPx(c) else 0
         }
 
     private fun scrimParams(): WindowManager.LayoutParams =
