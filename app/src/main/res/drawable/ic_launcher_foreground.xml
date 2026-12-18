@@ -3,56 +3,57 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 499：桌面右栏缩影——R角正方形玻璃面板靠右，内含三合一环形状态（开口朝下排信号点+环心WiFi）与侧边栏坞点；左侧留暗底如壁纸 -->
+    <!-- 500：桌面右栏缩影——R角正方形玻璃面板靠右；环状态加大加粗看得出圈、环心WiFi缩小留白；侧边栏改长条圈（竖胶囊描边）包坞点 -->
     <!-- 玻璃面板（R角正方形，靠右） -->
     <path
         android:fillColor="#1C242E"
         android:pathData="M52,32 h20 a12,12 0 0,1 12,12 v20 a12,12 0 0,1 -12,12 h-20 a12,12 0 0,1 -12,-12 v-20 a12,12 0 0,1 12,-12 z" />
-    <!-- 三合一环形状态：开口朝下（加宽开口容纳信号点） -->
+    <!-- 三合一环形状态：大圈、开口朝下 -->
     <group
         android:pivotX="62"
-        android:pivotY="45"
+        android:pivotY="46"
         android:rotation="180">
         <path
-            android:pathData="M62,36 a9,9 0 1,1 -0.01,0"
+            android:pathData="M62,36 a10,10 0 1,1 -0.01,0"
             android:strokeColor="#F2F6FF"
             android:strokeLineCap="round"
             android:strokeWidth="4"
             android:trimPathEnd="0.9"
             android:trimPathStart="0.1" />
     </group>
-    <!-- 底部开口处的信号点（沿环弧排布） -->
+    <!-- 底部开口处的信号点 -->
     <path
         android:fillColor="#F2F6FF"
-        android:pathData="M62,54 m-1.7,0 a1.7,1.7 0 1,0 3.4,0 a1.7,1.7 0 1,0 -3.4,0" />
+        android:pathData="M62,56 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
     <path
         android:fillColor="#F2F6FF"
-        android:pathData="M56.9,52.8 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
+        android:pathData="M58.2,55.2 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
     <path
         android:fillColor="#F2F6FF"
-        android:pathData="M67.1,52.8 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
-    <!-- 环心 WiFi 标志 -->
+        android:pathData="M65.8,55.2 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
+    <!-- 环心 WiFi 标志（缩小，与圈留白） -->
     <path
-        android:pathData="M59.5,45.7 a3.5,3.5 0 0,1 5,0"
+        android:pathData="M59.8,47.2 a3.1,3.1 0 0,1 4.4,0"
         android:strokeColor="#F2F6FF"
         android:strokeLineCap="round"
-        android:strokeWidth="1.6" />
+        android:strokeWidth="1.4" />
     <path
-        android:pathData="M57.8,43.9 a6,6 0 0,1 8.4,0"
+        android:pathData="M58.3,45.6 a5.2,5.2 0 0,1 7.4,0"
         android:strokeColor="#F2F6FF"
         android:strokeLineCap="round"
-        android:strokeWidth="1.6" />
+        android:strokeWidth="1.4" />
     <path
         android:fillColor="#F2F6FF"
-        android:pathData="M62,48 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
-    <!-- 侧边栏坞：三个应用点 -->
+        android:pathData="M62,49.5 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
+    <!-- 侧边栏坞：长条圈（竖胶囊描边）包坞点 -->
+    <path
+        android:pathData="M57,65.5 a5,5 0 0,1 10,0 v3 a5,5 0 0,1 -10,0 z"
+        android:strokeColor="#F2F6FF"
+        android:strokeWidth="3" />
     <path
         android:fillColor="#F2F6FF"
-        android:pathData="M62,62 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+        android:pathData="M62,64.5 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
     <path
         android:fillColor="#F2F6FF"
-        android:pathData="M62,67 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
-    <path
-        android:fillColor="#F2F6FF"
-        android:pathData="M62,72 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+        android:pathData="M62,69.5 m-1.8,0 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
 </vector>
