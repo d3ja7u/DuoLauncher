@@ -32,13 +32,15 @@ object Lang {
     const val RU = "ru"
     const val PT = "pt"
     const val IT = "it"
+    const val VI = "vi"
+    const val TR = "tr"
 
     /**
      * 与设置页语言列表的顺序一致。
      *
      * 与 values-xx 目录一一对应；未收录的语言由资源系统回退到 values/（英文）。
      */
-    val CHOICES = listOf(SYSTEM, ZH, TW, EN, JA, KO, ES, ID)
+    val CHOICES = listOf(SYSTEM, ZH, TW, EN, JA, KO, ES, ID, VI, TR)
 
     private const val PREF = "duo_prefs_v1"
     private const val KEY = "appLang"
@@ -124,6 +126,8 @@ object Lang {
         PT to "Português",
         IT to "Italiano",
         ID to "Bahasa Indonesia",
+        VI to "Tiếng Việt",
+        TR to "Türkçe",
     )
 
     /**
@@ -147,6 +151,8 @@ object Lang {
         DE -> Locale.GERMAN
         ES -> Locale("es", "ES")
         ID -> Locale("id", "ID")
+            VI -> Locale("vi", "VN")
+            TR -> Locale("tr", "TR")
         RU -> Locale("ru", "RU")
         PT -> Locale("pt", "BR")
         IT -> Locale.ITALIAN
