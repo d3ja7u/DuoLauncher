@@ -92,6 +92,29 @@ object GlobalDockOverlay {
 
     /** 单栏模式下当前显示哪一栏：true = 最近 */
 
+    // ── iter17 防烧屏：边缘把手周期性微移（±8dp 内换档），避免同一组长亮 ──
+    private const val BURN_MS = 10L * 60L * 1000L
+    private val BURN_STEPS_DP = floatArrayOf(0f, 4f, -4f, 8f, -8f)
+    private var burnIdx = 0
+    private val burnHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val burnTick = object : Runnable {
+        override fun run() {
+            nextBurn()
+            burnHandler.postDelayed(this, BURN_MS)
+        }
+    }
+    /** 当前防烧屏偏移（dp）；StripView 绘制/命中与 object 共用 */
+    private fun burnShiftDp() = BURN_STEPS_DP[burnIdx % BURN_STEPS_DP.size]
+    private fun nextBurn() {
+        burnIdx = (burnIdx + 1) % BURN_STEPS_DP.size
+        strip?.invalidate()
+    }
+    private fun startBurn() {
+        burnHandler.removeCallbacks(burnTick)
+        burnHandler.postDelayed(burnTick, BURN_MS)
+    }
+    private fun stopBurn() = burnHandler.removeCallbacks(burnTick)
+
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
             val context = c ?: ctx ?: return
@@ -102,7 +125,10 @@ object GlobalDockOverlay {
                     hideStrip()
                 }
                 // 亮屏：还在锁屏就不挂，已解锁才挂
-                Intent.ACTION_SCREEN_ON -> if (isLocked(context)) hideStrip() else ensure(context)
+                Intent.ACTION_SCREEN_ON -> {
+                    nextBurn() // 亮屏换一档防烧屏偏移
+                    if (isLocked(context)) hideStrip() else ensure(context)
+                }
                 Intent.ACTION_USER_PRESENT -> ensure(context)
             }
         }
@@ -128,6 +154,7 @@ object GlobalDockOverlay {
 
     /** 只撤触控条（开关状态不动）；解锁 / 亮屏后由 ensure 重新挂 */
     private fun hideStrip() {
+        stopBurn()
         if (!attached) return
         runCatching { strip?.let { wm?.removeView(it) } }
         strip = null
@@ -174,6 +201,7 @@ object GlobalDockOverlay {
         strip = s
         wm = manager
         attached = true
+        startBurn()
     }
 
     /** 设置项变化后调用 */
@@ -196,6 +224,7 @@ object GlobalDockOverlay {
     }
 
     fun remove() {
+        stopBurn()
         collapse()
         if (attached) {
             runCatching { strip?.let { wm?.removeView(it) } }
@@ -324,18 +353,6 @@ object GlobalDockOverlay {
         }
     }
 
-    // iter12：桌面侧坞卡片宽度（与 HomePage sidebarWidth 同公式），供面板避让偏移
-    private fun desktopDockWidthPx(c: Context): Int {
-        val n = DuoState.sidebar.size.coerceAtMost(9)
-        val base = 54f * DuoState.sidebarIconScale
-        val gapV = DuoState.sidebarGapDp + 15f
-        val maxH = c.resources.configuration.screenHeightDp - 24
-        val avail = maxH - 18f - (n - 1).coerceAtLeast(0) * gapV
-        val byH = if (n > 0) avail / n else base
-        val icon = minOf(base, byH).coerceAtLeast(if (n > 1) 30f else 0f)
-        return dp(c, icon + 24f)
-    }
-
     private fun panelParams(c: Context): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -348,11 +365,8 @@ object GlobalDockOverlay {
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = (if (edgeIsLeft()) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
-            // iter12/16：面板默认贴边(0)；仅桌面同侧显示程序坞时让到它内侧(坞离边10dp+坞宽+10dp)
-            val inset = dp(c, 10f)
-            val sameSide = DuoState.showSidebar && !DuoState.sidebarBottom &&
-                (edgeIsLeft() == DuoState.sidebarLeft)
-            x = if (sameSide) inset + inset + desktopDockWidthPx(c) else 0
+            // iter18：面板恒贴屏幕边——展开时 scrim 全覆盖，桌面同侧程序坞会被盖住，无需避让
+            x = 0
         }
 
     private fun scrimParams(): WindowManager.LayoutParams =
@@ -442,7 +456,8 @@ object GlobalDockOverlay {
             val top = 48f * d
             val th = 76f * d
             val usable = dm.heightPixels - top - (if (DuoState.sidebarBottom) 150f else 70f) * d - th
-            val gTop = top + DuoState.gdockStripY * usable.coerceAtLeast(0f)
+            // iter17：防烧屏微移只动可见标签（±8dp 在 200dp 触控带内富余），窗口与手势排除区不动
+            val gTop = top + DuoState.gdockStripY * usable.coerceAtLeast(0f) + burnShiftDp() * d
             val tw = 12f * d
             val x0 = if (DuoState.gdockEdge == "left") 0f else width - tw
             return RectF(x0, gTop - winY, x0 + tw, gTop - winY + th)
