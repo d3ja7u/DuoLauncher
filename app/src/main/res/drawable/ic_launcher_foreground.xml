@@ -1,81 +1,91 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 505：桌面本体隐喻——玻璃光感(左上冷光/右下暖光/斜面镜光)+右上三合一环状态+右侧玻璃坞条(五个磨砂彩块) -->
+    <!-- 507：实机对比度优化——元素加投影提层次；环加粗纯白；坞条/彩块加大加亮；边缘高光弧加粗 -->
     <!-- 玻璃边缘高光：左上/右下弧 -->
     <path
         android:pathData="M14,40 a26,26 0 0,1 26,-26"
-        android:strokeColor="#8CE8F4FF"
+        android:strokeColor="#C0E8F4FF"
         android:strokeLineCap="round"
-        android:strokeWidth="1.6" />
+        android:strokeWidth="2" />
     <path
         android:pathData="M94,68 a26,26 0 0,1 -26,26"
-        android:strokeColor="#99DFF6FC"
+        android:strokeColor="#CCDFF6FC"
         android:strokeLineCap="round"
-        android:strokeWidth="1.6" />
-    <!-- 三合一环形状态（右上，开口朝下） -->
+        android:strokeWidth="2" />
+    <!-- 环投影 -->
+    <group
+        android:pivotX="66"
+        android:pivotY="37.2"
+        android:rotation="180">
+        <path
+            android:pathData="M66,28.7 a8.5,8.5 0 1,1 -0.01,0"
+            android:strokeColor="#40000000"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.4"
+            android:trimPathEnd="0.9"
+            android:trimPathStart="0.1" />
+    </group>
+    <!-- 三合一环形状态（纯白加粗，开口朝下） -->
     <group
         android:pivotX="66"
         android:pivotY="36"
         android:rotation="180">
         <path
-            android:pathData="M66,28 a8,8 0 1,1 -0.01,0"
-            android:strokeColor="#F7FAFC"
+            android:pathData="M66,27.5 a8.5,8.5 0 1,1 -0.01,0"
+            android:strokeColor="#FFFFFF"
             android:strokeLineCap="round"
-            android:strokeWidth="3"
+            android:strokeWidth="3.4"
             android:trimPathEnd="0.9"
             android:trimPathStart="0.1" />
     </group>
     <!-- 开口处信号点 -->
     <path
-        android:fillColor="#F7FAFC"
-        android:pathData="M66,44 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,44.5 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
     <path
-        android:fillColor="#F7FAFC"
-        android:pathData="M62.8,43.3 m-1.1,0 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M62.6,43.7 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0" />
     <path
-        android:fillColor="#F7FAFC"
-        android:pathData="M69.2,43.3 m-1.1,0 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M69.4,43.7 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0" />
     <!-- 环心 WiFi -->
     <path
-        android:pathData="M63.8,35.2 a3.1,3.1 0 0,1 4.4,0"
-        android:strokeColor="#F7FAFC"
+        android:pathData="M63.6,35 a3.3,3.3 0 0,1 4.8,0"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
-        android:strokeWidth="1.3" />
+        android:strokeWidth="1.5" />
     <path
-        android:fillColor="#F7FAFC"
-        android:pathData="M66,37.5 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M66,37.6 m-1.3,0 a1.3,1.3 0 1,0 2.6,0 a1.3,1.3 0 1,0 -2.6,0" />
+    <!-- 坞条投影 -->
+    <path
+        android:fillColor="#38000000"
+        android:pathData="M63,54.2 a5,5 0 0,1 10,0 v26 a5,5 0 0,1 -10,0 z" />
     <!-- 玻璃坞条 -->
     <path
-        android:fillAlpha="0.18"
-        android:fillColor="#FFFFFF"
+        android:fillColor="#42FFFFFF"
         android:pathData="M63,53 a5,5 0 0,1 10,0 v26 a5,5 0 0,1 -10,0 z" />
     <path
         android:pathData="M63,53 a5,5 0 0,1 10,0 v26 a5,5 0 0,1 -10,0 z"
-        android:strokeColor="#66FFFFFF"
-        android:strokeWidth="1" />
-    <!-- 磨砂彩块应用 -->
+        android:strokeColor="#B3FFFFFF"
+        android:strokeWidth="1.2" />
+    <!-- 磨砂彩块应用（加大、不透明） -->
     <path
-        android:fillAlpha="0.95"
         android:fillColor="#A9DCE4"
-        android:pathData="M66.8,51.2 h2.4 a1.6,1.6 0 0,1 1.6,1.6 v2.4 a1.6,1.6 0 0,1 -1.6,1.6 h-2.4 a1.6,1.6 0 0,1 -1.6,-1.6 v-2.4 a1.6,1.6 0 0,1 1.6,-1.6 z" />
+        android:pathData="M66.9,49.6 h2.2 a1.8,1.8 0 0,1 1.8,1.8 v2.2 a1.8,1.8 0 0,1 -1.8,1.8 h-2.2 a1.8,1.8 0 0,1 -1.8,-1.8 v-2.2 a1.8,1.8 0 0,1 1.8,-1.8 z" />
     <path
-        android:fillAlpha="0.95"
         android:fillColor="#A9C6EE"
-        android:pathData="M66.8,57.5 h2.4 a1.6,1.6 0 0,1 1.6,1.6 v2.4 a1.6,1.6 0 0,1 -1.6,1.6 h-2.4 a1.6,1.6 0 0,1 -1.6,-1.6 v-2.4 a1.6,1.6 0 0,1 1.6,-1.6 z" />
+        android:pathData="M66.9,56.2 h2.2 a1.8,1.8 0 0,1 1.8,1.8 v2.2 a1.8,1.8 0 0,1 -1.8,1.8 h-2.2 a1.8,1.8 0 0,1 -1.8,-1.8 v-2.2 a1.8,1.8 0 0,1 1.8,-1.8 z" />
     <path
-        android:fillAlpha="0.95"
         android:fillColor="#D3BCE8"
-        android:pathData="M66.8,63.8 h2.4 a1.6,1.6 0 0,1 1.6,1.6 v2.4 a1.6,1.6 0 0,1 -1.6,1.6 h-2.4 a1.6,1.6 0 0,1 -1.6,-1.6 v-2.4 a1.6,1.6 0 0,1 1.6,-1.6 z" />
+        android:pathData="M66.9,62.8 h2.2 a1.8,1.8 0 0,1 1.8,1.8 v2.2 a1.8,1.8 0 0,1 -1.8,1.8 h-2.2 a1.8,1.8 0 0,1 -1.8,-1.8 v-2.2 a1.8,1.8 0 0,1 1.8,-1.8 z" />
     <path
-        android:fillAlpha="0.95"
         android:fillColor="#F0C3C8"
-        android:pathData="M66.8,70.1 h2.4 a1.6,1.6 0 0,1 1.6,1.6 v2.4 a1.6,1.6 0 0,1 -1.6,1.6 h-2.4 a1.6,1.6 0 0,1 -1.6,-1.6 v-2.4 a1.6,1.6 0 0,1 1.6,-1.6 z" />
+        android:pathData="M66.9,69.4 h2.2 a1.8,1.8 0 0,1 1.8,1.8 v2.2 a1.8,1.8 0 0,1 -1.8,1.8 h-2.2 a1.8,1.8 0 0,1 -1.8,-1.8 v-2.2 a1.8,1.8 0 0,1 1.8,-1.8 z" />
     <path
-        android:fillAlpha="0.95"
         android:fillColor="#B9E8CE"
-        android:pathData="M66.8,76.4 h2.4 a1.6,1.6 0 0,1 1.6,1.6 v2.4 a1.6,1.6 0 0,1 -1.6,1.6 h-2.4 a1.6,1.6 0 0,1 -1.6,-1.6 v-2.4 a1.6,1.6 0 0,1 1.6,-1.6 z" />
+        android:pathData="M66.9,76 h2.2 a1.8,1.8 0 0,1 1.8,1.8 v2.2 a1.8,1.8 0 0,1 -1.8,1.8 h-2.2 a1.8,1.8 0 0,1 -1.8,-1.8 v-2.2 a1.8,1.8 0 0,1 1.8,-1.8 z" />
 </vector>
