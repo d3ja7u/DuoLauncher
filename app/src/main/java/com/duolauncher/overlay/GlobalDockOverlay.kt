@@ -531,7 +531,11 @@ object GlobalDockOverlay {
                 MotionEvent.ACTION_DOWN -> {
                     downX = e.x; downY = e.y
                     downT = System.currentTimeMillis()
-                    inTab = tabRect().contains(e.x, e.y)
+                    // iter23：标签外扩 8dp 触摸容差（仍限于 24dp 触控带窗口内），
+                    // 擦着标签边起手的滑动也能接住；带内远离标签的区域依旧透给下层
+                    val tr = tabRect(); val slop = 8 * d
+                    inTab = e.y >= tr.top - slop && e.y <= tr.bottom + slop &&
+                            e.x >= tr.left - slop && e.x <= tr.right + slop
                     dragging = false; swiped = false
                     // iter21：只在标签上消费事件；触控带其余区域透给下层窗口（系统返回/应用手势不受影响）
                     if (!inTab) return false
@@ -541,9 +545,10 @@ object GlobalDockOverlay {
                     if (inTab && !swiped && !dragging) {
                         val dx = e.x - downX; val dy = e.y - downY
                         // 朝屏幕里侧滑 = 展开（仅从标签上起手）
+                        // iter23：横向主导即算内滑（去掉 2:1 比例死区），行程 24→18dp，斜向轻扫也能展开
                         val inward = when (DuoState.gdockEdge) {
-                            "left" -> dx > 24 * d && Math.abs(dx) > 2 * Math.abs(dy)
-                            else -> dx < -24 * d && Math.abs(dx) > 2 * Math.abs(dy)
+                            "left" -> dx > 18 * d && Math.abs(dx) > Math.abs(dy)
+                            else -> dx < -18 * d && Math.abs(dx) > Math.abs(dy)
                         }
                         // iter22：竖拖改位置与横滑展开互斥——竖向主导才算拖拽；
                         // 展开后不再回写位置，避免横滑把标签顺带拽走
