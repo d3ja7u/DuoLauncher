@@ -440,7 +440,7 @@ object GlobalDockOverlay {
         private val onDrag: (Float) -> Unit,
         private val onDragEnd: () -> Unit,
     ) : View(c) {
-        // iter6：24dp 宽触控带里的细标签；带内朝屏幕里侧滑 = 展开程序坞
+        // iter6/iter21：24dp 宽触控带里的细标签；仅标签上朝内滑展开程序坞，带内其余区域不拦截
         private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x738E8E93.toInt() }
         private val chev = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xE6FFFFFF.toInt()
@@ -459,10 +459,18 @@ object GlobalDockOverlay {
 
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
             super.onSizeChanged(w, h, oldw, oldh)
-            // iter7：手势排除必须等真实布局尺寸；ensure 刚 addView 时 w/h 还是 0，
-            // 旧写法会提交空矩形，导致从触控带左滑仍触发系统返回
+            // iter7：手势排除必须等真实布局尺寸；ensure 刚 addView 时 w/h 还是 0
+            // iter21：只排除细标签段的手势（±8dp 防烧屏微移余量），带内其余区域还给系统，
+            // 边缘滑动不再误触发程序坞
             if (android.os.Build.VERSION.SDK_INT >= 29 && w > 0 && h > 0) {
-                runCatching { setSystemGestureExclusionRects(listOf(android.graphics.Rect(0, 0, w, h))) }
+                val d2 = resources.displayMetrics.density
+                val tabTop = (200f - 76f) / 2f * d2   // 标签窗口局部顶边（200dp 带垂直居中 76dp 标签）
+                val m = 8f * d2
+                runCatching {
+                    setSystemGestureExclusionRects(listOf(
+                        android.graphics.Rect(0, (tabTop - m).toInt(), w, (tabTop + 76f * d2 + m).toInt())
+                    ))
+                }
             }
         }
 
@@ -521,12 +529,14 @@ object GlobalDockOverlay {
                     downT = System.currentTimeMillis()
                     inTab = tabRect().contains(e.x, e.y)
                     dragging = false; swiped = false
+                    // iter21：只在标签上消费事件；触控带其余区域透给下层窗口（系统返回/应用手势不受影响）
+                    if (!inTab) return false
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (inTab && !swiped) {
                         val dx = e.x - downX; val dy = e.y - downY
-                        // 朝屏幕里侧滑 = 展开（标签上/触控带上都成立）
+                        // 朝屏幕里侧滑 = 展开（仅从标签上起手）
                         val inward = when (DuoState.gdockEdge) {
                             "left" -> dx > 24 * d && Math.abs(dx) > 2 * Math.abs(dy)
                             else -> dx < -24 * d && Math.abs(dx) > 2 * Math.abs(dy)
@@ -536,15 +546,6 @@ object GlobalDockOverlay {
                         if (dragging) onDrag(e.rawY)
                     } else if (inTab) {
                         if (dragging) onDrag(e.rawY)
-                    } else if (!swiped) {
-                        // 触控带其余区域：朝屏幕里侧滑 = 展开（其余屏幕区域不受影响，仍是系统返回）
-                        val dx = e.x - downX
-                        val dy = e.y - downY
-                        val inward = when (DuoState.gdockEdge) {
-                            "left" -> dx > 24 * d && Math.abs(dx) > 2 * Math.abs(dy)
-                            else -> dx < -24 * d && Math.abs(dx) > 2 * Math.abs(dy)
-                        }
-                        if (inward) { swiped = true; onOpen() }
                     }
                     return true
                 }
