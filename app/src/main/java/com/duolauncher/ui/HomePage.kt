@@ -196,7 +196,8 @@ fun HomePage(
     val cornerDropDp = if (DuoState.statusRight) {
         (DuoState.cornerTopRightDp * 0.16f).coerceIn(2f, 12f)
     } else 2f
-    val statusDrawTop = cornerDropDp + DuoState.statusTopGapDp
+    // iter14：屏幕居中的侧坞顶到状态块，状态整体再上提 8dp（保底 1dp 不贴边）
+    val statusDrawTop = (cornerDropDp - 8f).coerceAtLeast(1f) + DuoState.statusTopGapDp
     // 状态块真实高度（时间 / 三合一徽标可分别关闭）走 DuoState 的唯一口径，
     // 关掉其中一项后，胶囊与侧栏会跟着上移，不会留下空档。
     val statusHeight = DuoState.statusBlockHeightDp()
