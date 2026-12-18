@@ -1,56 +1,87 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 502：单屏隐喻——青绿渐变底上一块白色屏幕；屏内右栏=三合一环形状态（开口朝下信号点+极简WiFi）在上、灰绿侧边栏条（坞点）在下，与真实桌面布局一致 -->
-    <!-- 单屏（白色圆角矩形） -->
+    <!-- 503：透明玻璃语言——径向光感青绿底；垫层玻璃片+主玻璃屏（透白+边缘高光+斜面镜光）；屏内右栏=亮色三合一环状态+玻璃侧边栏条 -->
+    <!-- 垫层玻璃片（景深） -->
     <path
-        android:fillColor="#F7FAF9"
-        android:pathData="M42,26 h24 a8,8 0 0,1 8,8 v40 a8,8 0 0,1 -8,8 h-24 a8,8 0 0,1 -8,-8 v-40 a8,8 0 0,1 8,-8 z" />
-    <!-- 三合一环形状态（屏内右上，开口朝下） -->
+        android:fillAlpha="0.07"
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,27 h20 a10,10 0 0,1 10,10 v34 a10,10 0 0,1 -10,10 h-20 a10,10 0 0,1 -10,-10 v-34 a10,10 0 0,1 10,-10 z" />
+    <!-- 主玻璃屏（透白填充） -->
+    <path
+        android:fillAlpha="0.16"
+        android:fillColor="#FFFFFF"
+        android:pathData="M46,23 h20 a10,10 0 0,1 10,10 v40 a10,10 0 0,1 -10,10 h-20 a10,10 0 0,1 -10,-10 v-40 a10,10 0 0,1 10,-10 z" />
+    <!-- 斜面镜光带 -->
+    <path android:pathData="M51,33 L73,33 L59,79 L51,79 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="55"
+                android:endY="79"
+                android:startX="51"
+                android:startY="33"
+                android:type="linear">
+                <item android:color="#33FFFFFF" android:offset="0" />
+                <item android:color="#00FFFFFF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- 屏边缘高光 -->
+    <path
+        android:pathData="M46,23 h20 a10,10 0 0,1 10,10 v40 a10,10 0 0,1 -10,10 h-20 a10,10 0 0,1 -10,-10 v-40 a10,10 0 0,1 10,-10 z"
+        android:strokeColor="#73FFFFFF"
+        android:strokeWidth="1.2" />
+    <!-- 三合一环形状态（亮色，开口朝下） -->
     <group
         android:pivotX="64"
-        android:pivotY="37"
+        android:pivotY="39"
         android:rotation="180">
         <path
-            android:pathData="M64,30.5 a6.5,6.5 0 1,1 -0.01,0"
-            android:strokeColor="#14332E"
+            android:pathData="M64,31.5 a7.5,7.5 0 1,1 -0.01,0"
+            android:strokeColor="#F2F6FF"
             android:strokeLineCap="round"
-            android:strokeWidth="2.8"
+            android:strokeWidth="3.2"
             android:trimPathEnd="0.9"
             android:trimPathStart="0.1" />
     </group>
     <!-- 开口处信号点 -->
     <path
-        android:fillColor="#14332E"
-        android:pathData="M64,43.5 m-1.1,0 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0" />
+        android:fillColor="#F2F6FF"
+        android:pathData="M64,46.5 m-1.4,0 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0" />
     <path
-        android:fillColor="#14332E"
-        android:pathData="M61.3,42.9 m-0.9,0 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0" />
+        android:fillColor="#F2F6FF"
+        android:pathData="M60.8,45.8 m-1.1,0 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0" />
     <path
-        android:fillColor="#14332E"
-        android:pathData="M66.7,42.9 m-0.9,0 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0" />
-    <!-- 环心极简 WiFi -->
+        android:fillColor="#F2F6FF"
+        android:pathData="M67.2,45.8 m-1.1,0 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0" />
+    <!-- 环心 WiFi -->
     <path
-        android:pathData="M62.2,36.2 a2.6,2.6 0 0,1 3.6,0"
-        android:strokeColor="#14332E"
+        android:pathData="M61.8,38.8 a3.1,3.1 0 0,1 4.4,0"
+        android:strokeColor="#F2F6FF"
         android:strokeLineCap="round"
-        android:strokeWidth="1.2" />
+        android:strokeWidth="1.3" />
     <path
-        android:fillColor="#14332E"
-        android:pathData="M64,38.6 m-1,0 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0" />
-    <!-- 侧边栏条（屏内右栏，灰绿胶囊+坞点） -->
+        android:fillColor="#F2F6FF"
+        android:pathData="M64,41 m-1.2,0 a1.2,1.2 0 1,0 2.4,0 a1.2,1.2 0 1,0 -2.4,0" />
+    <!-- 玻璃侧边栏条（透白+高光边） -->
     <path
-        android:fillColor="#93AAA4"
-        android:pathData="M64,48 m-4,0 a4,4 0 0,1 8,0 v20 a4,4 0 0,1 -8,0 z" />
+        android:fillAlpha="0.22"
+        android:fillColor="#FFFFFF"
+        android:pathData="M59,56 a5,5 0 0,1 10,0 v16 a5,5 0 0,1 -10,0 z" />
     <path
-        android:fillColor="#14332E"
-        android:pathData="M64,56 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
+        android:pathData="M59,56 a5,5 0 0,1 10,0 v16 a5,5 0 0,1 -10,0 z"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="1" />
     <path
-        android:fillColor="#14332E"
-        android:pathData="M64,62 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
+        android:fillColor="#F2F6FF"
+        android:pathData="M64,58.5 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
     <path
-        android:fillColor="#14332E"
-        android:pathData="M64,68 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0" />
+        android:fillColor="#F2F6FF"
+        android:pathData="M64,64 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
+    <path
+        android:fillColor="#F2F6FF"
+        android:pathData="M64,69.5 m-1.6,0 a1.6,1.6 0 1,0 3.2,0 a1.6,1.6 0 1,0 -3.2,0" />
 </vector>
