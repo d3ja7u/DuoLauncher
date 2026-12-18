@@ -2,7 +2,7 @@
 <resources>
     <string name="app_clone_suffix">" (Nhân bản)"</string>
     <string name="duo_lock_label">Dịch vụ ngủ &amp; phím tắt DuoLauncher</string>
-    <string name="duo_lock_desc">Chỉ dùng cho chạm hai lần để ngủ và phím tắt chữ trên màn hình chính (giữ phím chữ để mở ứng dụng). Dịch vụ này không đọc nội dung màn hình, chỉ xử lý phím trên màn hình chính — việc gõ phím trong ứng dụng khác không bị ảnh hưởng.</string>
+    <string name="duo_lock_desc">Chỉ dùng cho chạm hai lần để ngủ và phím tắt phím chữ (giữ phím chữ để mở ứng dụng). Dịch vụ này không đọc nội dung màn hình; xử lý các phím đã gán trong mọi ứng dụng và không giành phím khi bạn đang chỉnh sửa văn bản, nên việc gõ phím không bị ảnh hưởng.</string>
     <string name="search">Tìm kiếm</string>
     <string name="clear">Xóa</string>
     <string name="cancel">Hủy</string>
@@ -449,7 +449,7 @@
     <string name="lock_layout_desc">Biểu tượng cố định trên màn hình chính, không thể di chuyển hay gỡ, tránh thay đổi nhầm.</string>
     <string name="lock_layout_toast">Bố cục đang khóa. Hãy tắt "Khóa bố cục" trong cài đặt launcher trước.</string>
     <string name="shortcut_settings">Cài đặt phím</string>
-    <string name="shortcut_settings_desc">Phím tắt hệ thống và phím chữ trên màn hình chính, hành động riêng cho chạm nhanh và giữ</string>
+    <string name="shortcut_settings_desc">Phím tắt hệ thống và phím chữ, hành động riêng cho chạm nhanh và giữ</string>
     <string name="shortcut_key_func1">Phím FUNC1</string>
     <string name="shortcut_key_alt_l">Phím Alt trái</string>
     <string name="shortcut_key_sym">Phím SYM</string>
@@ -470,12 +470,12 @@
     <string name="shortcut_native_desc">Chạm nhanh và giữ phím chữ được cấu hình ở trang hệ thống. Mở bên dưới; phím tắt đã cấu hình sẽ hiện ở đây khi quay lại.</string>
     <string name="shortcut_native_open">Mở cài đặt phím tắt hệ thống</string>
     <string name="shortcut_native_missing">Không tìm thấy cài đặt phím tắt hệ thống</string>
-    <string name="letter_keys_title">Phím tắt chữ trên màn hình chính</string>
-    <string name="letter_keys_desc">Giữ một phím chữ khoảng nửa giây để mở ứng dụng hoặc chạy hành động. Chuyển sang Chạm nhanh để đặt hành động chạm riêng. Chỉ hoạt động trên màn hình chính và không ảnh hưởng việc gõ phím. Cần dịch vụ trợ năng.</string>
+    <string name="letter_keys_title">Phím tắt phím chữ</string>
+    <string name="letter_keys_desc">Giữ một phím chữ khoảng nửa giây để mở ứng dụng hoặc chạy hành động. Chuyển sang Chạm nhanh để đặt hành động chạm riêng. Hoạt động trong mọi ứng dụng; tự nhường khi con trỏ nằm trong ô nhập văn bản, nên không ảnh hưởng việc gõ phím. Cần dịch vụ trợ năng.</string>
     <string name="letter_keys_pick_title">Phím %1$s · %2$s</string>
     <string name="letter_keys_cleared">Đã xóa phím "%1$s"</string>
     <string name="letter_keys_saved">"%1$s" → %2$s</string>
-    <string name="letter_keys_need_service">Dịch vụ trợ năng đang tắt, phím tắt sẽ không hoạt động</string>
+    <string name="letter_keys_need_service">Dịch vụ trợ năng đang tắt, phím tắt phím chữ sẽ không hoạt động</string>
     <string name="letter_keys_open_service">Bật</string>
     <string name="act_screenoff">Khóa màn hình</string>
     <string name="act_screenoff_desc">Tắt màn hình ngay lập tức</string>
@@ -493,7 +493,7 @@
     <string name="sys_letters_in_grid">Đỏ: đặt trong cài đặt hệ thống — chạm để sửa ở đó. Xanh: đặt trong launcher; giữ phím để đặt hành động giữ. Phím đã đặt trong hệ thống không đặt thêm được trong launcher</string>
     <string name="sys_letters_open">Mở cài đặt phím hệ thống</string>
     <string name="letter_keys_footer">Ứng dụng nhân bản chọn được trực tiếp từ danh sách. Cấu hình phím chức năng và phím cạnh trong Cài đặt phím tắt hệ thống ở trên.</string>
-    <string name="letter_keys_footer_nosys">Ứng dụng nhân bản chọn được trực tiếp từ danh sách. Phím tắt chữ chỉ hoạt động trên màn hình chính và không ảnh hưởng việc gõ phím trong ứng dụng khác.</string>
+    <string name="letter_keys_footer_nosys">Ứng dụng nhân bản chọn được trực tiếp từ danh sách. Phím tắt chữ hoạt động trong mọi ứng dụng và tự nhường khi chỉnh sửa văn bản, nên không ảnh hưởng việc gõ phím.</string>
     <string name="sys_letters_nosys">Phím xanh do launcher đặt — chạm để đổi. Thiết bị này không có trang phím tắt hệ thống nên mọi phím tắt chữ do launcher xử lý.</string>
     <string name="letter_key_clear">Xóa liên kết này</string>
     <string name="letter_key_sys_item">%1$s: %2$s</string>

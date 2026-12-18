@@ -2,7 +2,7 @@
 <resources>
     <string name="app_clone_suffix">\" (clon)\"</string>
     <string name="duo_lock_label">Servicio de sueño &amp; atajos de DuoLauncher</string>
-    <string name="duo_lock_desc">Solo se usa para dormir con doble toque y para los atajos de teclas de la pantalla de inicio (mantén pulsada una letra para abrir una app). Este servicio no lee el contenido de la pantalla y solo gestiona las pulsaciones de teclas en la pantalla de inicio; escribir en otras apps no se ve afectado.</string>
+    <string name="duo_lock_desc">Solo se usa para dormir con doble toque y para los atajos de teclas de letra (mantén pulsada una letra para abrir una app). Este servicio no lee el contenido de la pantalla; gestiona las teclas vinculadas en cualquier app y se aparta mientras editas texto, sin afectar la escritura.</string>
     <string name="search">Buscar</string>
     <string name="clear">Borrar</string>
     <string name="cancel">Cancelar</string>
@@ -421,7 +421,7 @@
     <string name="lock_layout_desc">Los iconos quedan fijos en la pantalla de inicio y no se pueden mover ni quitar, para evitar cambios accidentales.</string>
     <string name="lock_layout_toast">El diseño está bloqueado. Desactiva primero “Bloquear el diseño” en los ajustes del launcher.</string>
     <string name="shortcut_settings">Ajustes de teclas</string>
-    <string name="shortcut_settings_desc">Atajos del sistema y teclas de letra del inicio, con acciones distintas para tocar y mantener</string>
+    <string name="shortcut_settings_desc">Atajos del sistema y teclas de letra, con acciones distintas para tocar y mantener</string>
     <string name="shortcut_key_func1">Tecla FUNC1</string>
     <string name="shortcut_key_alt_l">Tecla Alt izquierda</string>
     <string name="shortcut_key_sym">Tecla SYM</string>
@@ -442,12 +442,12 @@
     <string name="shortcut_native_desc">Los toques cortos y largos de las teclas de letra se configuran en la página del sistema. Ábrela abajo; los atajos configurados aparecerán aquí al volver.</string>
     <string name="shortcut_native_open">Abrir los ajustes de atajos del sistema</string>
     <string name="shortcut_native_missing">No se han encontrado los ajustes de atajos del sistema</string>
-    <string name="letter_keys_title">Atajos de teclas en el inicio</string>
-    <string name="letter_keys_desc">Mantén pulsada una letra unos medio segundo para abrir una app o ejecutar una acción. Cambia a “Toque corto” para definir una acción al tocarla. Solo funciona en la pantalla de inicio y nunca interfiere al escribir. Requiere el servicio de accesibilidad.</string>
+    <string name="letter_keys_title">Atajos de teclas de letra</string>
+    <string name="letter_keys_desc">Mantén pulsada una letra unos medio segundo para abrir una app o ejecutar una acción. Cambia a “Toque corto” para definir una acción al tocarla. Funciona en cualquier app; se aparta automáticamente cuando el foco está en un campo de texto, sin afectar la escritura. Requiere el servicio de accesibilidad.</string>
     <string name="letter_keys_pick_title">Tecla %1$s · %2$s</string>
     <string name="letter_keys_cleared">Tecla \"%1$s\" borrada</string>
     <string name="letter_keys_saved">\"%1$s\" → %2$s</string>
-    <string name="letter_keys_need_service">El servicio de accesibilidad está desactivado, los atajos de tecla no funcionarán</string>
+    <string name="letter_keys_need_service">El servicio de accesibilidad está desactivado, los atajos de teclas de letra no funcionarán</string>
     <string name="letter_keys_open_service">Activar</string>
     <string name="act_screenoff">Bloquear pantalla</string>
     <string name="act_screenoff_desc">Apaga la pantalla de inmediato</string>
@@ -465,7 +465,7 @@
     <string name="sys_letters_in_grid">Rojo: configurado en los ajustes del sistema, toca para editarlo allí. Azul: configurado en el launcher; mantén pulsada una tecla para definir su acción al mantenerla. Una tecla ya configurada en el sistema no se puede configurar también en el launcher</string>
     <string name="sys_letters_open">Abrir los ajustes de teclas del sistema</string>
     <string name="letter_keys_footer">Las apps clonadas se pueden elegir directamente de la lista. Configura las teclas de función y laterales en los ajustes de atajos del sistema de arriba.</string>
-    <string name="letter_keys_footer_nosys">Las apps clonadas se pueden elegir directamente de la lista. Los atajos de letra solo funcionan en la pantalla de inicio y no afectan a la escritura en otras apps.</string>
+    <string name="letter_keys_footer_nosys">Las apps clonadas se pueden elegir directamente de la lista. Los atajos de letra funcionan en cualquier app y se apartan mientras editas texto, sin afectar la escritura.</string>
     <string name="sys_letters_nosys">Las teclas azules están configuradas en el launcher, toca una para cambiarla. Este dispositivo no tiene página de atajos del sistema, así que el launcher gestiona todos los atajos de letra.</string>
     <string name="letter_key_clear">Borrar esta asignación</string>
     <string name="letter_key_sys_item">%1$s: %2$s</string>

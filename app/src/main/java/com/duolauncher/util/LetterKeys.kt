@@ -9,7 +9,7 @@ import com.duolauncher.data.DuoState
  * Titan 2 自带按键设置覆盖功能键 / 侧键；DuoLauncher 这一套把字母键的短按和长按
  * 分别绑到应用或动作。实际拦截在 [com.duolauncher.service.DuoLockService.onKeyEvent]：
  *
- *  · 只在桌面（[DuoState.homeForeground]）且不在输入框（[DuoState.textInputActive]）生效；
+ *  · 任意应用内生效；文本编辑状态（焦点在可编辑控件）下让位，不打断打字；
  *  · 按下到松手不足 [HOLD_MS] 走短按，超过走长按；两档独立绑定，互不影响；
  *  · 松手时才执行并拦下事件，避免打字误触。
  */

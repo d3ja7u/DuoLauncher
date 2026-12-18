@@ -106,9 +106,11 @@ class DuoLockService : AccessibilityService() {
     }
 
     /**
-     * 监听范围：只留按键过滤 + 两个系统快捷键页的窗口事件（包过滤）。
-     * 环境里成千上万个窗口事件都不会叫醒本进程，只有打开系统快捷键页时才唤醒，
-     * 读完即走，不需要为了这项只读展示长期读取整屏内容。
+     * 监听范围：按键过滤 + 两个系统快捷键页的窗口事件。
+     *
+     * 不设 packageNames：实测本机（ColorOS/MTK）包过滤会把按键事件一起挡掉，
+     * 只放行包名单内窗口和自家窗口的按键——「任意应用内生效」就做不到了。
+     * 窗口事件改在 [onAccessibilityEvent] 入口按包名早退，多出的唤醒只是一次廉价的字符串比较。
      */
     private fun applyCaptureConfig() {
         val info = AccessibilityServiceInfo().apply {
@@ -120,15 +122,14 @@ class DuoLockService : AccessibilityService() {
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
                 // 列表页的「短按 / 长按」tab 是自绘的、读不到选中态，只能靠点击事件记下用户切了哪一档
                 AccessibilityEvent.TYPE_VIEW_CLICKED
-            packageNames = arrayOf(ShortcutManager.SYSTEM_PACKAGE, "com.agui.keyboard")
         }
         runCatching { serviceInfo = info }
     }
 
     /**
-     * 桌面上的字母键短按 / 长按 → 应用或系统动作。
+     * 字母键短按 / 长按 → 应用或系统动作（任意应用内生效）。
      *
-     * 只处理已绑定的键、只在桌面且不在输入框时处理；短按和长按各有独立目标。
+     * 只处理已绑定的键、文本编辑状态下不接管；短按和长按各有独立目标。
      * 按下就拦（吞掉 DOWN），松手才执行动作。
      *
      * **DOWN 必须一起吞掉**：只吞 UP 的话，InputDispatcher 收不到这个键的抬起，
@@ -140,8 +141,8 @@ class DuoLockService : AccessibilityService() {
     override fun onKeyEvent(event: KeyEvent?): Boolean {
         val code = event?.keyCode ?: return false
         if (!LetterKeys.isBindable(code)) return false
-        // 输入框（搜索页等）打字时完全不接管，避免把输入的字母当快捷键
-        if (!DuoState.homeForeground || DuoState.textInputActive) return false
+        // 启动器自家搜索页打字时不接管
+        if (DuoState.textInputActive) return false
 
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
@@ -153,6 +154,8 @@ class DuoLockService : AccessibilityService() {
                 ) {
                     return false   // 两档都没绑，正常输入
                 }
+                // 任意应用内：焦点在可编辑控件（输入框/搜索框等）时让位，不打断打字
+                if (isEditableFocus()) return false
                 pressedCode = code
                 pressedAt = SystemClock.uptimeMillis()
                 return true
@@ -165,7 +168,6 @@ class DuoLockService : AccessibilityService() {
                 val press = if (held >= LetterKeys.HOLD_MS) LetterKeys.Press.LONG
                 else LetterKeys.Press.SHORT
                 val target = LetterKeys.targetOf(code, press) ?: return true
-                if (dbg()) android.util.Log.d("DuoKey", "code=$code held=$held press=$press target=$target")
                 val ok = runCatching {
                     ShortcutActions.idOf(target)?.let { ShortcutActions.fire(applicationContext, it) }
                         ?: AppRepository.launch(applicationContext, target)
@@ -181,6 +183,11 @@ class DuoLockService : AccessibilityService() {
         }
         return false
     }
+
+    /** 当前活动窗口的焦点是否落在可编辑控件上（任意应用的输入框/搜索框等） */
+    private fun isEditableFocus(): Boolean = runCatching {
+        rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isEditable == true
+    }.getOrDefault(false)
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return

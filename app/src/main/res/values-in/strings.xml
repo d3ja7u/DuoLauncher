@@ -2,7 +2,7 @@
 <resources>
     <string name="app_clone_suffix">\" (klon)\"</string>
     <string name="duo_lock_label">Layanan Tidur &amp; Pintasan DuoLauncher</string>
-    <string name="duo_lock_desc">Hanya digunakan untuk ketuk dua kali untuk tidur dan pintasan tombol di layar utama (tahan huruf untuk membuka aplikasi). Layanan ini tidak membaca isi layar dan hanya menangani penekanan tombol di layar utama — mengetik di aplikasi lain tidak terpengaruh.</string>
+    <string name="duo_lock_desc">Hanya digunakan untuk ketuk dua kali untuk tidur dan pintasan tombol huruf (tahan huruf untuk membuka aplikasi). Layanan ini tidak membaca isi layar; menangani tombol yang terikat di aplikasi mana pun dan tidak mengambil alih saat Anda mengedit teks, sehingga pengetikan tidak terganggu.</string>
     <string name="search">Cari</string>
     <string name="clear">Kosongkan</string>
     <string name="cancel">Batal</string>
@@ -421,7 +421,7 @@
     <string name="lock_layout_desc">Ikon tetap terkunci di layar utama dan tidak dapat dipindah atau dihapus, mencegah perubahan tidak sengaja.</string>
     <string name="lock_layout_toast">Tata letak dikunci. Matikan \"Kunci tata letak\" di pengaturan launcher terlebih dahulu.</string>
     <string name="shortcut_settings">Pengaturan tombol</string>
-    <string name="shortcut_settings_desc">Pintasan sistem dan tombol huruf di layar utama, dengan aksi ketuk dan tahan yang terpisah</string>
+    <string name="shortcut_settings_desc">Pintasan sistem dan tombol huruf, dengan aksi ketuk dan tahan yang terpisah</string>
     <string name="shortcut_key_func1">Tombol FUNC1</string>
     <string name="shortcut_key_alt_l">Tombol Alt kiri</string>
     <string name="shortcut_key_sym">Tombol SYM</string>
@@ -442,12 +442,12 @@
     <string name="shortcut_native_desc">Tekan singkat dan tekan lama tombol huruf dikonfigurasi di halaman sistem. Buka di bawah; pintasan yang terkonfigurasi akan muncul di sini saat Anda kembali.</string>
     <string name="shortcut_native_open">Buka pengaturan pintasan sistem</string>
     <string name="shortcut_native_missing">Pengaturan pintasan sistem tidak ditemukan</string>
-    <string name="letter_keys_title">Pintasan tombol layar utama</string>
-    <string name="letter_keys_desc">Tekan lama huruf sekitar setengah detik untuk membuka aplikasi atau menjalankan aksi. Beralih ke Tekan singkat untuk mengatur aksi ketuk terpisah. Hanya berlaku di layar utama dan tidak mengganggu pengetikan. Memerlukan layanan aksesibilitas.</string>
+    <string name="letter_keys_title">Pintasan tombol huruf</string>
+    <string name="letter_keys_desc">Tekan lama huruf sekitar setengah detik untuk membuka aplikasi atau menjalankan aksi. Beralih ke Tekan singkat untuk mengatur aksi ketuk terpisah. Berlaku di aplikasi mana pun; otomatis mengalah saat fokus berada di kolom teks, sehingga pengetikan tidak terganggu. Memerlukan layanan aksesibilitas.</string>
     <string name="letter_keys_pick_title">Tombol %1$s · %2$s</string>
     <string name="letter_keys_cleared">Tombol \"%1$s\" dihapus</string>
     <string name="letter_keys_saved">\"%1$s\" → %2$s</string>
-    <string name="letter_keys_need_service">Layanan aksesibilitas mati, pintasan tombol tidak akan berfungsi</string>
+    <string name="letter_keys_need_service">Layanan aksesibilitas mati, pintasan tombol huruf tidak akan berfungsi</string>
     <string name="letter_keys_open_service">Aktifkan</string>
     <string name="act_screenoff">Layar kunci</string>
     <string name="act_screenoff_desc">Matikan layar seketika</string>
@@ -465,7 +465,7 @@
     <string name="sys_letters_in_grid">Merah: diatur di pengaturan sistem — ketuk untuk mengubah di sana. Biru: diatur di launcher; tekan lama tombol untuk mengatur aksi tekan lamanya. Tombol yang sudah diatur di sistem tidak bisa diatur lagi di launcher</string>
     <string name="sys_letters_open">Buka pengaturan tombol sistem</string>
     <string name="letter_keys_footer">Aplikasi klon bisa dipilih langsung dari daftar. Konfigurasikan tombol fungsi dan tombol samping di pengaturan pintasan sistem di atas.</string>
-    <string name="letter_keys_footer_nosys">Aplikasi klon bisa dipilih langsung dari daftar. Pintasan huruf hanya berlaku di layar utama dan tidak memengaruhi pengetikan di aplikasi lain.</string>
+    <string name="letter_keys_footer_nosys">Aplikasi klon bisa dipilih langsung dari daftar. Pintasan huruf berlaku di aplikasi mana pun dan mengalah saat mengedit teks, sehingga pengetikan tidak terganggu.</string>
     <string name="sys_letters_nosys">Tombol biru diatur di launcher — ketuk untuk mengubah. Perangkat ini tidak punya halaman pintasan sistem, jadi semua pintasan huruf ditangani launcher.</string>
     <string name="letter_key_clear">Hapus ikatan ini</string>
     <string name="letter_key_sys_item">%1$s: %2$s</string>
