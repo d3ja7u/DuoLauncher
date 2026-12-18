@@ -454,6 +454,10 @@
     <string name="shortcut_native_missing">沒有找到系統快捷鍵設定</string>
     <string name="letter_keys_title">字母快捷鍵</string>
     <string name="letter_keys_desc">長按字母鍵約半秒打開應用程式或執行功能；切到「短按」可單獨設定輕按一下的動作。在任意應用程式內生效；焦點在輸入框等文字編輯狀態時自動讓位，不影響打字。需要開啟無障礙服務。</string>
+    <string name="letter_offhome_short">其他應用程式短按觸發</string>
+    <string name="letter_offhome_short_desc">關閉後，短按字母快捷鍵僅在桌面生效</string>
+    <string name="letter_offhome_long">其他應用程式長按觸發</string>
+    <string name="letter_offhome_long_desc">關閉後，長按字母快捷鍵僅在桌面生效</string>
     <string name="letter_keys_pick_title">「%1$s」鍵·%2$s指向</string>
     <string name="letter_keys_cleared">已清除「%1$s」鍵</string>
     <string name="letter_keys_saved">「%1$s」鍵 → %2$s</string>

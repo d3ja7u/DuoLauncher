@@ -473,6 +473,10 @@
     <string name="shortcut_native_missing">Không tìm thấy cài đặt phím tắt hệ thống</string>
     <string name="letter_keys_title">Phím tắt phím chữ</string>
     <string name="letter_keys_desc">Giữ một phím chữ khoảng nửa giây để mở ứng dụng hoặc chạy hành động. Chuyển sang Chạm nhanh để đặt hành động chạm riêng. Hoạt động trong mọi ứng dụng; tự nhường khi con trỏ nằm trong ô nhập văn bản, nên không ảnh hưởng việc gõ phím. Cần dịch vụ trợ năng.</string>
+    <string name="letter_offhome_short">Nhấn ngắn trong ứng dụng khác</string>
+    <string name="letter_offhome_short_desc">Khi tắt, nhấn ngắn chỉ hoạt động ở màn hình chính</string>
+    <string name="letter_offhome_long">Nhấn giữ trong ứng dụng khác</string>
+    <string name="letter_offhome_long_desc">Khi tắt, nhấn giữ chỉ hoạt động ở màn hình chính</string>
     <string name="letter_keys_pick_title">Phím %1$s · %2$s</string>
     <string name="letter_keys_cleared">Đã xóa phím "%1$s"</string>
     <string name="letter_keys_saved">"%1$s" → %2$s</string>

@@ -454,6 +454,10 @@
     <string name="shortcut_native_missing">システムのショートカット設定が見つかりません</string>
     <string name="letter_keys_title">文字キーショートカット</string>
     <string name="letter_keys_desc">文字キーを約0.5秒長押しするとアプリを開くか機能を実行します。「短押し」に切り替えると軽く押した時の動作を別に設定できます。どのアプリでも有効で、入力欄などにフォーカスがあるテキスト編集中は自動的に譲るため、入力の邪魔はしません。ユーザー補助サービスが必要です。</string>
+    <string name="letter_offhome_short">他のアプリで短押しトリガー</string>
+    <string name="letter_offhome_short_desc">オフ時、短押しのショートカットはホーム画面でのみ有効</string>
+    <string name="letter_offhome_long">他のアプリで長押しトリガー</string>
+    <string name="letter_offhome_long_desc">オフ時、長押しのショートカットはホーム画面でのみ有効</string>
     <string name="letter_keys_pick_title">「%1$s」キー · %2$s</string>
     <string name="letter_keys_cleared">「%1$s」キーを解除しました</string>
     <string name="letter_keys_saved">「%1$s」→ %2$s</string>

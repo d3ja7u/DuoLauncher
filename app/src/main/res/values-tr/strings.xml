@@ -473,6 +473,10 @@
     <string name="shortcut_native_missing">Sistem kısayol ayarları bulunamadı</string>
     <string name="letter_keys_title">Harf tuşu kısayolları</string>
     <string name="letter_keys_desc">Bir uygulamayı açmak veya eylem çalıştırmak için bir harfe yaklaşık yarım saniye basılı tutun. Ayrı bir dokunma eylemi için Kısa basma bölümüne geçin. Herhangi bir uygulamada çalışır; odak bir metin alanındayken otomatik olarak çekilir ve yazmayı etkilemez. Erişilebilirlik hizmeti gerektirir.</string>
+    <string name="letter_offhome_short">Diğer uygulamalarda kısa basma</string>
+    <string name="letter_offhome_short_desc">Kapalıyken kısa basma yalnızca ana ekranda çalışır</string>
+    <string name="letter_offhome_long">Diğer uygulamalarda uzun basma</string>
+    <string name="letter_offhome_long_desc">Kapalıyken uzun basma yalnızca ana ekranda çalışır</string>
     <string name="letter_keys_pick_title">%1$s tuşu · %2$s</string>
     <string name="letter_keys_cleared">"%1$s" tuşu temizlendi</string>
     <string name="letter_keys_saved">"%1$s" → %2$s</string>

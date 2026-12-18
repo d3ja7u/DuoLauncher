@@ -144,6 +144,9 @@ class DuoLockService : AccessibilityService() {
         if (!LetterKeys.isBindable(code)) return false
         // 启动器自家搜索页打字时不接管
         if (DuoState.textInputActive) return false
+        // iter24：非桌面且短按/长按两档开关都关 → 桌面外完全不拦键，字母照常输入
+        val offHome = !DuoState.homeForeground
+        if (offHome && !DuoState.letterOffHomeShort && !DuoState.letterOffHomeLong) return false
 
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
@@ -169,6 +172,9 @@ class DuoLockService : AccessibilityService() {
                 pressedCode = -1
                 val press = if (held >= LetterKeys.HOLD_MS) LetterKeys.Press.LONG
                 else LetterKeys.Press.SHORT
+                // iter24：非桌面下对应档位开关关了就不触发；照旧吞事件（与未绑定档位一致，防字符漏进当前应用）
+                if (offHome && ((press == LetterKeys.Press.SHORT && !DuoState.letterOffHomeShort) ||
+                                (press == LetterKeys.Press.LONG && !DuoState.letterOffHomeLong))) return true
                 val target = LetterKeys.targetOf(code, press)
                 val sysTitle = if (target == null) systemTarget(code, press) else null
                 val ok = runCatching {

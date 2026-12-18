@@ -444,6 +444,10 @@
     <string name="shortcut_native_missing">Pengaturan pintasan sistem tidak ditemukan</string>
     <string name="letter_keys_title">Pintasan tombol huruf</string>
     <string name="letter_keys_desc">Tekan lama huruf sekitar setengah detik untuk membuka aplikasi atau menjalankan aksi. Beralih ke Tekan singkat untuk mengatur aksi ketuk terpisah. Berlaku di aplikasi mana pun; otomatis mengalah saat fokus berada di kolom teks, sehingga pengetikan tidak terganggu. Memerlukan layanan aksesibilitas.</string>
+    <string name="letter_offhome_short">Tekan singkat di aplikasi lain</string>
+    <string name="letter_offhome_short_desc">Jika mati, tekan singkat hanya berfungsi di layar utama</string>
+    <string name="letter_offhome_long">Tekan lama di aplikasi lain</string>
+    <string name="letter_offhome_long_desc">Jika mati, tekan lama hanya berfungsi di layar utama</string>
     <string name="letter_keys_pick_title">Tombol %1$s · %2$s</string>
     <string name="letter_keys_cleared">Tombol \"%1$s\" dihapus</string>
     <string name="letter_keys_saved">\"%1$s\" → %2$s</string>

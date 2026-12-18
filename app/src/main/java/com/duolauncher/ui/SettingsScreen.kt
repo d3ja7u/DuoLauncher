@@ -3717,6 +3717,18 @@ private fun ShortcutSettingsScreen(nav: Nav, dark: Boolean, onBack: () -> Unit) 
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
                 Spacer(Modifier.height(10.dp))
+                // iter24：非桌面短按 / 长按独立开关
+                SettingToggle(
+                    Lang.s(R.string.letter_offhome_short),
+                    Lang.s(R.string.letter_offhome_short_desc),
+                    DuoState.letterOffHomeShort, dark
+                ) { DuoState.letterOffHomeShort = it; DuoState.save() }
+                SettingToggle(
+                    Lang.s(R.string.letter_offhome_long),
+                    Lang.s(R.string.letter_offhome_long_desc),
+                    DuoState.letterOffHomeLong, dark
+                ) { DuoState.letterOffHomeLong = it; DuoState.save() }
+                Spacer(Modifier.height(6.dp))
                 // 短按 / 长按切换，和系统页一致
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp)

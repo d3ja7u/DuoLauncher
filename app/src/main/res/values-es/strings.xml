@@ -444,6 +444,10 @@
     <string name="shortcut_native_missing">No se han encontrado los ajustes de atajos del sistema</string>
     <string name="letter_keys_title">Atajos de teclas de letra</string>
     <string name="letter_keys_desc">Mantén pulsada una letra unos medio segundo para abrir una app o ejecutar una acción. Cambia a “Toque corto” para definir una acción al tocarla. Funciona en cualquier app; se aparta automáticamente cuando el foco está en un campo de texto, sin afectar la escritura. Requiere el servicio de accesibilidad.</string>
+    <string name="letter_offhome_short">Pulsación corta en otras apps</string>
+    <string name="letter_offhome_short_desc">Si se desactiva, la pulsación corta solo funciona en la pantalla de inicio</string>
+    <string name="letter_offhome_long">Pulsación larga en otras apps</string>
+    <string name="letter_offhome_long_desc">Si se desactiva, la pulsación larga solo funciona en la pantalla de inicio</string>
     <string name="letter_keys_pick_title">Tecla %1$s · %2$s</string>
     <string name="letter_keys_cleared">Tecla \"%1$s\" borrada</string>
     <string name="letter_keys_saved">\"%1$s\" → %2$s</string>

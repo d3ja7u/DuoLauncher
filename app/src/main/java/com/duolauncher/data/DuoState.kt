@@ -323,6 +323,10 @@ object DuoState {
     @Volatile
     var homeForeground = false
 
+    /** iter24：非桌面字母键短按 / 长按独立开关（关 = 桌面外该档不触发） */
+    var letterOffHomeShort by mutableStateOf(true)
+    var letterOffHomeLong by mutableStateOf(true)
+
     /** 设置全屏页是否打开；全局坞避让桌面坞时排除设置页（设置页盖住了桌面坞） */
     @Volatile
     var settingsOpen = false
@@ -649,6 +653,8 @@ object DuoState {
             gdockStripY = o.optDouble("gdockY", 0.5).toFloat()
             gdockHeightDp = o.optDouble("gdockH", 420.0).toFloat()
             gdockTabH = o.optDouble("gdockTabLen", 76.0).toFloat().coerceIn(48f, 160f)
+            letterOffHomeShort = o.optBoolean("offHomeShort", true)
+            letterOffHomeLong = o.optBoolean("offHomeLong", true)
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
             // 这个值只剩「额外再加多少」。旧存档里的 88（老默认，没人真调过）迁移成 0，
             // 否则第一行图标会比系统状态栏低出一大截。cutoutV2 保证迁移只做一次。
@@ -927,6 +933,8 @@ object DuoState {
             o.put("gdockY", gdockStripY.toDouble())
             o.put("gdockH", gdockHeightDp.toDouble())
             o.put("gdockTabLen", gdockTabH.toDouble())
+            o.put("offHomeShort", letterOffHomeShort)
+            o.put("offHomeLong", letterOffHomeLong)
             o.put("hidden", JSONArray(hidden))
             o.put("folders", JSONArray(folders.map { it.encode() }))
             o.put("iconPack", iconPack)

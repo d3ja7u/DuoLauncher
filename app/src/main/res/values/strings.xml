@@ -483,6 +483,10 @@
     <string name="shortcut_native_missing">System shortcut settings not found</string>
     <string name="letter_keys_title">Letter key shortcuts</string>
     <string name="letter_keys_desc">Long-press a letter for about half a second to open an app or run an action. Switch to Short press to set a separate tap action. Works in any app; automatically steps aside when focus is in a text field, so typing is unaffected. Requires the accessibility service.</string>
+    <string name="letter_offhome_short">Short press in other apps</string>
+    <string name="letter_offhome_short_desc">When off, short-press letter shortcuts only work on the home screen</string>
+    <string name="letter_offhome_long">Long press in other apps</string>
+    <string name="letter_offhome_long_desc">When off, long-press letter shortcuts only work on the home screen</string>
     <string name="letter_keys_pick_title">%1$s key · %2$s</string>
     <string name="letter_keys_cleared">Cleared key \"%1$s\"</string>
     <string name="letter_keys_saved">\"%1$s\" → %2$s</string>
