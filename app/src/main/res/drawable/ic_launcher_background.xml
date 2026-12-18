@@ -4,42 +4,54 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 507：底压暗保对比，紫/冰青光晕收紧提亮（不再冲灰整块） -->
+    <!-- 508：参考图4——高饱和蓝紫→青绿全屏渐变底+左侧紫晕+右上深navy角+右下青绿提亮 -->
     <path android:pathData="M0,0 h108 v108 h-108 z">
         <aapt:attr name="android:fillColor">
             <gradient
                 android:endX="108"
-                android:endY="96"
+                android:endY="108"
                 android:startX="0"
-                android:startY="12"
+                android:startY="0"
                 android:type="linear">
-                <item android:color="#101A30" android:offset="0" />
-                <item android:color="#1E3050" android:offset="0.6" />
-                <item android:color="#3E6E8E" android:offset="1" />
+                <item android:color="#3C4EA6" android:offset="0" />
+                <item android:color="#2F58B4" android:offset="0.45" />
+                <item android:color="#23A2B6" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>
     <path android:pathData="M0,0 h108 v108 h-108 z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:centerX="14"
-                android:centerY="92"
-                android:gradientRadius="40"
+                android:centerX="8"
+                android:centerY="56"
+                android:gradientRadius="46"
                 android:type="radial">
-                <item android:color="#8C5B3FB4" android:offset="0" />
-                <item android:color="#005B3FB4" android:offset="1" />
+                <item android:color="#A87A5FD0" android:offset="0" />
+                <item android:color="#007A5FD0" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>
     <path android:pathData="M0,0 h108 v108 h-108 z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:centerX="96"
-                android:centerY="94"
+                android:centerX="102"
+                android:centerY="6"
+                android:gradientRadius="44"
+                android:type="radial">
+                <item android:color="#C00C1830" android:offset="0" />
+                <item android:color="#000C1830" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0 h108 v108 h-108 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="98"
+                android:centerY="98"
                 android:gradientRadius="40"
                 android:type="radial">
-                <item android:color="#BFA8E4F0" android:offset="0" />
-                <item android:color="#00A8E4F0" android:offset="1" />
+                <item android:color="#7F49D6E4" android:offset="0" />
+                <item android:color="#0049D6E4" android:offset="1" />
             </gradient>
         </aapt:attr>
     </path>
