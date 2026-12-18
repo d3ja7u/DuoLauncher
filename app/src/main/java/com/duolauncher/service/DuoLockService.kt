@@ -20,6 +20,7 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import com.duolauncher.data.AppRepository
 import com.duolauncher.data.DuoState
+import com.duolauncher.util.Lang
 import com.duolauncher.util.LetterKeys
 import com.duolauncher.util.ShortcutActions
 import com.duolauncher.util.ShortcutManager
@@ -150,9 +151,10 @@ class DuoLockService : AccessibilityService() {
                 // 否则按住时间会被不断刷新，长按永远判成短按
                 if (event.repeatCount > 0) return pressedCode == code
                 if (LetterKeys.targetOf(code, LetterKeys.Press.SHORT) == null &&
-                    LetterKeys.targetOf(code, LetterKeys.Press.LONG) == null
+                    LetterKeys.targetOf(code, LetterKeys.Press.LONG) == null &&
+                    !systemHasLetter(code)
                 ) {
-                    return false   // 两档都没绑，正常输入
+                    return false   // 启动器和系统快捷键页都没绑这个字母，正常输入
                 }
                 // 任意应用内：焦点在可编辑控件（输入框/搜索框等）时让位，不打断打字
                 if (isEditableFocus()) return false
@@ -167,10 +169,18 @@ class DuoLockService : AccessibilityService() {
                 pressedCode = -1
                 val press = if (held >= LetterKeys.HOLD_MS) LetterKeys.Press.LONG
                 else LetterKeys.Press.SHORT
-                val target = LetterKeys.targetOf(code, press) ?: return true
+                val target = LetterKeys.targetOf(code, press)
+                val sysTitle = if (target == null) systemTarget(code, press) else null
                 val ok = runCatching {
-                    ShortcutActions.idOf(target)?.let { ShortcutActions.fire(applicationContext, it) }
-                        ?: AppRepository.launch(applicationContext, target)
+                    if (target != null) {
+                        ShortcutActions.idOf(target)?.let { ShortcutActions.fire(applicationContext, it) }
+                            ?: AppRepository.launch(applicationContext, target)
+                    } else if (sysTitle != null) {
+                        // 启动器没绑这一档：回退到系统快捷键页的镜像绑定（用户实际在用的那套）
+                        fireSystemTitle(sysTitle)
+                    } else {
+                        true   // 另一档有绑、这一档没有：照旧吞掉，不让字符漏进当前应用
+                    }
                 }.getOrDefault(false)
                 if (ok) {
                     runCatching {
@@ -180,6 +190,35 @@ class DuoLockService : AccessibilityService() {
                 }
                 return true
             }
+        }
+        return false
+    }
+
+    /** 系统快捷键页镜像里该字母是否有任何一档绑定 */
+    private fun systemHasLetter(code: Int): Boolean {
+        val letter = LetterKeys.label(code)
+        if (letter.isEmpty()) return false
+        return DuoState.systemLetterShortcuts.keys.any { it.substringBefore('/') == letter }
+    }
+
+    /** 系统页镜像中该字母指定档位的绑定；值是系统页上显示的应用名 / 系统功能名 */
+    private fun systemTarget(code: Int, press: LetterKeys.Press): String? {
+        val letter = LetterKeys.label(code)
+        if (letter.isEmpty()) return null
+        val key = SystemLetterShortcuts.key(letter, if (press == LetterKeys.Press.SHORT) "short" else "long")
+        return DuoState.systemLetterShortcuts[key]?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * 执行系统页镜像绑定：标题先按同名应用解析，再按当前语言同名的系统动作解析。
+     * 系统页存的是展示标题（第三方读不到它的包名数据），同名匹配是唯一可靠的桥。
+     */
+    private fun fireSystemTitle(title: String): Boolean {
+        DuoState.apps.firstOrNull { it.label == title }?.let {
+            return AppRepository.launch(applicationContext, it.id)
+        }
+        ShortcutActions.ALL.firstOrNull { Lang.s(it.labelRes) == title }?.let {
+            return ShortcutActions.fire(applicationContext, it.id)
         }
         return false
     }
