@@ -379,8 +379,10 @@ object GlobalDockOverlay {
             gravity = (if (edgeIsLeft()) Gravity.START else Gravity.END) or Gravity.CENTER_VERTICAL
             // iter19：应用内恒贴屏幕边；仅当前在桌面且同侧显示程序坞时让到它内侧
             // （scrim 是透明触控层，盖不住桌面坞，同侧不避让会重叠）
+            // iter20：设置全屏页盖住了桌面坞，此时不避让、恒贴边
             val inset = dp(c, 10f)
             val sameSide = DuoState.homeForeground && DuoState.showSidebar && !DuoState.sidebarBottom &&
+                !DuoState.settingsOpen &&
                 (edgeIsLeft() == DuoState.sidebarLeft)
             x = if (sameSide) inset + inset + desktopDockWidthPx(c) else 0
         }
@@ -619,9 +621,21 @@ object GlobalDockOverlay {
             )
             return
         }
-        customApps.forEach { app ->
-            AppIconCell(app = app, size = iconSize, dark = true, showLabel = false, onWallpaper = true,
-                onClick = { AppRepository.launch(c, app.id); collapse() })
+        // iter20：两段加小标签说明（上=自定义、下=最近），复用设置页同款多语言文案
+        if (customApps.isNotEmpty()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(Lang.s(R.string.gdock_content_custom), fontSize = 9.sp,
+                    color = glassSubTextColor(true), modifier = Modifier.padding(bottom = 5.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy((DuoState.sidebarGapDp + 15f).dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    customApps.forEach { app ->
+                        AppIconCell(app = app, size = iconSize, dark = true, showLabel = false, onWallpaper = true,
+                            onClick = { AppRepository.launch(c, app.id); collapse() })
+                    }
+                }
+            }
         }
         if (customApps.isNotEmpty() && recents.isNotEmpty()) {
             Box(
@@ -632,9 +646,20 @@ object GlobalDockOverlay {
                     .background(Color.White.copy(alpha = 0.18f))
             )
         }
-        recents.forEach { app ->
-            AppIconCell(app = app, size = iconSize, dark = true, showLabel = false, onWallpaper = true,
-                onClick = { AppRepository.launch(c, app.id); collapse() })
+        if (recents.isNotEmpty()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(Lang.s(R.string.gdock_content_recent), fontSize = 9.sp,
+                    color = glassSubTextColor(true), modifier = Modifier.padding(bottom = 5.dp))
+                Column(
+                    verticalArrangement = Arrangement.spacedBy((DuoState.sidebarGapDp + 15f).dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    recents.forEach { app ->
+                        AppIconCell(app = app, size = iconSize, dark = true, showLabel = false, onWallpaper = true,
+                            onClick = { AppRepository.launch(c, app.id); collapse() })
+                    }
+                }
+            }
         }
     }
 

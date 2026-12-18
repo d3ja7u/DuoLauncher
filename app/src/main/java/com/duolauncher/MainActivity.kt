@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import com.duolauncher.overlay.GlobalDockOverlay
 import com.duolauncher.data.*
 import com.duolauncher.ui.*
 import kotlinx.coroutines.delay
@@ -440,6 +442,11 @@ class MainActivity : ComponentActivity() {
 
         var overlay by remember {
             mutableStateOf(if (Lang.consumeReopenSettings(ctx)) "settings" else null)
+        }
+        // iter20：设置全屏页打开/关闭时同步标志，全局坞据此决定是否避让桌面坞
+        LaunchedEffect(overlay) {
+            DuoState.settingsOpen = overlay == "settings"
+            GlobalDockOverlay.refresh()
         }
         var settingsSub by remember { mutableStateOf<String?>(null) }
         /** 更新提示条被点开：弹出更新说明与下载 */

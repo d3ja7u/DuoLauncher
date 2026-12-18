@@ -321,6 +321,10 @@ object DuoState {
     @Volatile
     var homeForeground = false
 
+    /** 设置全屏页是否打开；全局坞避让桌面坞时排除设置页（设置页盖住了桌面坞） */
+    @Volatile
+    var settingsOpen = false
+
     /**
      * 当前是否停在搜索页 / 正在输入框打字。
      *
