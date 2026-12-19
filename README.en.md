@@ -47,6 +47,7 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 | Notification badges | Unread counts on icons, Apple-style outlined bubbles, 8 colors |
 | Gestures | Split swipe-down for notifications / quick settings, swipe right for search, double-tap to sleep |
 | Icon packs | Third-party packs (e.g. Smartisan) with per-app manual icon override |
+| Lock screen & home wallpaper auto-rotation | Multi-select wallpapers from your album; they rotate on a set interval, and swiping up on the home screen switches to the next one instantly; with "Sync lock screen wallpaper" on, the lock screen and home screen switch together |
 | Category management | Automatic grouping by app type, manual per-app override, hide apps |
 | **Multilingual UI** | Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish, Bahasa Indonesia, Vietnamese and Turkish; follows the device language automatically, with a manual override in Settings |
 | **Built-in user guide** | A page at the bottom of Settings covering home screen, library, search, dock, music capsule, gestures, keys and backup; follows the UI language |
