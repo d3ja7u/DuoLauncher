@@ -30,6 +30,7 @@ DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——�
   <img src="screenshots/03-library-categories.jpg" width="23%">
   <img src="screenshots/04-library-list.jpg" width="23%">
   <img src="screenshots/06-search.jpg" width="23%">
+  <img src="screenshots/16-global-dock.jpg" width="23%">
 </p>
 
 > 截图均为 Unihertz Titan 2 Elite 真机运行截图（v1.8.2），展示的是中文界面；界面语言会跟随设备，也可在「设置 → 系统 → 语言」里手动切换。

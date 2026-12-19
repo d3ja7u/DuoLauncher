@@ -30,6 +30,7 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
   <img src="screenshots/03-library-categories.jpg" width="23%">
   <img src="screenshots/04-library-list.jpg" width="23%">
   <img src="screenshots/06-search.jpg" width="23%">
+  <img src="screenshots/16-global-dock.jpg" width="23%">
 </p>
 
 > All screenshots were taken on a Unihertz Titan 2 Elite (v1.8.2) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
