@@ -51,6 +51,10 @@ class DuoLockService : AccessibilityService() {
      * 就是这么丢的。改成常驻包过滤后，谁打开系统页都会被读到，平时没有任何唤醒。
      */
     private val captureHandler = Handler(Looper.getMainLooper())
+    // ── 527：沉浸式全屏（看图 / 放视频）检测，命中时撤全局程序坞触控条 ──
+    private val fsHandler = Handler(Looper.getMainLooper())
+    private var fsCheckRunnable: Runnable? = null
+    private var lastFsCheck = 0L
     private var captureRunnable: Runnable? = null
     /** 跳转后「滚到该字母」的排队任务，多个窗口事件只留最后一个 */
     private var revealRunnable: Runnable? = null
@@ -240,7 +244,11 @@ class DuoLockService : AccessibilityService() {
         // 525：切窗口事件喂全局程序坞的最近 MRU（下面的早退只影响快捷键页捕捉）
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             GlobalDockOverlay.noteForeground(pkg)
+            // 527：触控条因竞态没挂上时，借窗口事件自愈重挂
+            if (!GlobalDockOverlay.isAttached()) GlobalDockOverlay.ensure(this)
         }
+        // 527：沉浸式全屏（看图 / 放视频）检测，命中撤触控条
+        maybeCheckFullscreen(event.eventType)
         if (pkg != ShortcutManager.SYSTEM_PACKAGE && pkg != ShortcutManager.KEYBOARD_PACKAGE) return
         // 从别的界面（桌面 / 系统设置）进来才算"重新打开这一页"，决定要不要把 tab 档位归零
         val cameFromOther = lastEventPkg != pkg
@@ -288,6 +296,47 @@ class DuoLockService : AccessibilityService() {
      * 所以新一轮直接记为 long，而不是清成"未知"：清成未知会让从系统设置里改的绑定一条都读不到
      * （2026-11-28 齐老师反馈「系统快捷键调整后启动器里没有更新」就是这个）。
      */
+    /** 节流检测：窗口切换再延时补查一次（窗口列表滞后于切换动画） */
+    private fun maybeCheckFullscreen(evType: Int) {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (evType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && now - lastFsCheck < 700L) return
+        lastFsCheck = now
+        fsCheckRunnable?.let { fsHandler.removeCallbacks(it) }
+        val r = Runnable { checkFullscreenHide() }
+        fsCheckRunnable = r
+        fsHandler.postDelayed(r, if (evType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) 350L else 0L)
+    }
+
+    /**
+     * 527：焦点窗口铺满整屏且窗口列表里状态栏 / 导航栏窗口消失
+     *（= App 进入沉浸式全屏，典型场景看图、全屏播放视频）→ 撤触控条；
+     * 桌面前景或系统栏窗口在列时恢复。
+     */
+    private fun checkFullscreenHide() {
+        val hidden = runCatching {
+            if (DuoState.homeForeground) return@runCatching false
+            val wins = windows
+            val focused = wins.firstOrNull { it.isFocused } ?: return@runCatching false
+            if (focused.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) return@runCatching false
+            val r = android.graphics.Rect()
+            focused.getBoundsInScreen(r)
+            val dm = resources.displayMetrics
+            val coversAll = r.left <= 0 && r.top <= 0 &&
+                r.right >= dm.widthPixels && r.bottom >= dm.heightPixels
+            val sysBarGone = wins.none { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM }
+            coversAll && sysBarGone
+        }.getOrDefault(false)
+        GlobalDockOverlay.setFullscreenHidden(hidden)
+        // 隐藏态自纠：事件驱动会在切换动画/应用静默时漏判（退回非全屏应用后
+        // 触控条不回来），隐藏期间每 1.5s 复判一次，条件不成立即恢复
+        if (hidden) {
+            fsCheckRunnable?.let { fsHandler.removeCallbacks(it) }
+            val r = Runnable { checkFullscreenHide() }
+            fsCheckRunnable = r
+            fsHandler.postDelayed(r, 1500L)
+        }
+    }
+
     private fun trackShortcutTab(event: AccessibilityEvent, newSession: Boolean): Boolean {
         val now = SystemClock.uptimeMillis()
         when (event.eventType) {
@@ -755,6 +804,7 @@ class DuoLockService : AccessibilityService() {
     override fun onDestroy() {
         if (instance === this) instance = null
         cancelChains()
+        fsHandler.removeCallbacksAndMessages(null)
         com.duolauncher.overlay.IslandTriggers.stop()
         com.duolauncher.overlay.IslandOverlay.remove()
         com.duolauncher.overlay.GlobalDockOverlay.remove()

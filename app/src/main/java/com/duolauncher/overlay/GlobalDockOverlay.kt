@@ -89,6 +89,8 @@ object GlobalDockOverlay {
     private var owner: OverlayOwner? = null
     private var attached = false
     private var expanded = false
+    /** 527：前景处于沉浸式全屏（看图 / 放视频等），临时撤掉触控条 */
+    private var fullscreenHidden = false
 
     /** 单栏模式下当前显示哪一栏：true = 最近 */
 
@@ -127,9 +129,13 @@ object GlobalDockOverlay {
                 // 亮屏：还在锁屏就不挂，已解锁才挂
                 Intent.ACTION_SCREEN_ON -> {
                     nextBurn() // 亮屏换一档防烧屏偏移
+                    fullscreenHidden = false
                     if (isLocked(context)) hideStrip() else ensure(context)
                 }
-                Intent.ACTION_USER_PRESENT -> ensure(context)
+                Intent.ACTION_USER_PRESENT -> {
+                    fullscreenHidden = false
+                    ensure(context)
+                }
             }
         }
     }
@@ -146,6 +152,22 @@ object GlobalDockOverlay {
     }
 
     fun isAttached() = attached
+
+    /**
+     * 527：无障碍服务回调——前景进入 / 退出沉浸式全屏。
+     * 进入时收面板并撤触控条（看图 / 放视频不打扰），退出时按 ensure 重新挂回。
+     */
+    fun setFullscreenHidden(hidden: Boolean) {
+        if (fullscreenHidden == hidden) return
+        fullscreenHidden = hidden
+        val c = ctx ?: return
+        if (hidden) {
+            collapse()
+            hideStrip()
+        } else if (!isLocked(c)) {
+            ensure(c)
+        }
+    }
 
     private fun isLocked(c: Context) = runCatching {
         (c.getSystemService(Context.KEYGUARD_SERVICE) as? android.app.KeyguardManager)
@@ -186,6 +208,11 @@ object GlobalDockOverlay {
             hideStrip()
             return
         }
+        // 527：沉浸式全屏期间不挂触控条，退出全屏由 setFullscreenHidden(false) 恢复
+        if (fullscreenHidden) {
+            hideStrip()
+            return
+        }
         if (attached) {
             refresh()
             return
@@ -196,12 +223,26 @@ object GlobalDockOverlay {
         val added = runCatching { manager.addView(s, stripParams(context)) }
         if (added.isFailure) {
             android.util.Log.w("GlobalDock", "addView(strip) failed", added.exceptionOrNull())
+            runCatching { manager.removeView(s) }
+            retryEnsure(context)  // 527：服务刚绑定时 token 可能还没就绪，延时重试
             return
         }
+        ensureRetry = 0
         strip = s
         wm = manager
         attached = true
+        if (expanded) s.visibility = View.GONE  // 527：面板开着时重挂，保持收起态
         startBurn()
+    }
+
+    // 527：addView 竞态失败后的延时重试（最多 3 次）
+    private var ensureRetry = 0
+    private fun retryEnsure(c: Context) {
+        if (ensureRetry >= 3) return
+        ensureRetry++
+        burnHandler.postDelayed({
+            if (!attached && !fullscreenHidden && !isLocked(c) && DuoState.gdockEnabled) ensure(c)
+        }, 1500L)
     }
 
     /** 设置项变化后调用 */
