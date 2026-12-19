@@ -1080,12 +1080,16 @@ private fun NotifIconRow(scale: Float, sizeDp: Float = 16f, max: Int = 6) {
 private fun rememberNotifIcons(): State<List<androidx.compose.ui.graphics.ImageBitmap>> {
     val ctx = LocalContext.current
     val enabled = DuoState.deskNotifs
+    // 531：窗口前台闸门——息屏/切走时轮询与广播接收器全停（零后台耗电），
+    // 回桌面 resume 时立即自愈拉取一次，镜像图标不滞后。
+    val resumed = rememberWindowResumed()
     val state = remember { mutableStateOf<List<androidx.compose.ui.graphics.ImageBitmap>>(emptyList()) }
-    LaunchedEffect(enabled) {
+    LaunchedEffect(enabled, resumed) {
         if (!enabled) {
             state.value = emptyList()
             return@LaunchedEffect
         }
+        if (!resumed) return@LaunchedEffect
         // 388：变更广播是主链路，轮询只做兜底（5s→30s）；raw 串不变跳过解码+重组
         var lastRaw: List<String>? = null
         suspend fun refresh() {
