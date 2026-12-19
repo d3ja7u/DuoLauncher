@@ -4,7 +4,7 @@
 
 DuoLauncher is a personal project — a minimalist launcher I crafted in the spirit of the iPhone Duo style: the signature Duo trinity ring status bar and iOS interface elements at its heart, with glass-style surfaces, simple and clean by design. It is shared with everyone who loves this style as much as I do.
 
-Inside you'll find a dual-style status bar, music capsule, dock, app library, swipe-to-search, and hardware-key shortcuts.
+Inside you'll find a dual-style status bar, music capsule, dock and global dock, app library, swipe-to-search, and hardware-key shortcuts.
 
 Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set it as your default home screen to get started.
 
@@ -14,20 +14,20 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 [![Gitee Release](https://img.shields.io/badge/gitee-release-c71b36)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
 [![License](https://img.shields.io/github/license/d3ja7u/DuoLauncher)](LICENSE)
 
-| <img src="screenshots/01-home.jpg" width="100%"> | <img src="screenshots/09-home-bottom-dock.jpg" width="100%"> | <img src="screenshots/02-music-capsule-home.jpg" width="100%"> | <img src="screenshots/05-player-panel.jpg" width="100%"> |
+| <img src="screenshots/01-home.jpg" width="100%"> | <img src="screenshots/03-library-categories.jpg" width="100%"> | <img src="screenshots/04-library-list.jpg" width="100%"> | <img src="screenshots/06-search.jpg" width="100%"> |
 |:---:|:---:|:---:|:---:|
-| Home | Bottom Dock | Music Capsule (Home) | Music Capsule (In-App) |
-| <img src="screenshots/10-control-center.jpg" width="100%"> | <img src="screenshots/11-notification-shade.jpg" width="100%"> | <img src="screenshots/12-system-settings-duo.jpg" width="100%"> | <img src="screenshots/13-system-settings-ios.jpg" width="100%"> |
+| Home | App Library (Categories) | App Library (List) | Global Search |
+| <img src="screenshots/09-home-bottom-dock.jpg" width="100%"> | <img src="screenshots/16-global-dock.jpg" width="100%"> | <img src="screenshots/02-music-capsule-home.jpg" width="100%"> | <img src="screenshots/05-player-panel.jpg" width="100%"> |
 |:---:|:---:|:---:|:---:|
-| Control Center | Notification Shade | Status Bar · Duo Style | Status Bar · iOS Style |
-| <img src="screenshots/07-settings.jpg" width="100%"> | <img src="screenshots/14-settings-statusbar.jpg" width="100%"> | <img src="screenshots/15-settings-interaction.jpg" width="100%"> | <img src="screenshots/08-shortcut-keys.jpg" width="100%"> |
+| Dock (Bottom) | Global Dock | Music Capsule (Home) | Music Capsule (In-App) |
+| <img src="screenshots/13-system-settings-ios.jpg" width="100%"> | <img src="screenshots/12-system-settings-duo.jpg" width="100%"> | <img src="screenshots/11-notification-shade.jpg" width="100%"> | <img src="screenshots/10-control-center.jpg" width="100%"> |
 |:---:|:---:|:---:|:---:|
-| Settings · Appearance | Settings · Status Bar | Settings · Interaction | Shortcut Keys |
-| <img src="screenshots/03-library-categories.jpg" width="100%"> | <img src="screenshots/04-library-list.jpg" width="100%"> | <img src="screenshots/06-search.jpg" width="100%"> | <img src="screenshots/16-global-dock.jpg" width="100%"> |
+| Status Bar · iOS Style | Status Bar · Duo Style | Notification Shade | Control Center |
+| <img src="screenshots/14-settings-statusbar.jpg" width="100%"> | <img src="screenshots/07-settings.jpg" width="100%"> | <img src="screenshots/15-settings-interaction.jpg" width="100%"> | <img src="screenshots/08-shortcut-keys.jpg" width="100%"> |
 |:---:|:---:|:---:|:---:|
-| App Library (Categories) | App Library (List) | Global Search | Global Dock |
+| Settings · Status Bar | Settings · Appearance | Settings · Interaction | Shortcut Keys |
 
-> All screenshots were taken on a Unihertz Titan 2 Elite (v1.8.2) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
+> All screenshots were taken on a Unihertz Titan 2 Elite (v2.0) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
 
 ---
 
@@ -35,22 +35,25 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 
 | Feature | Details |
 |---|---|
-| Glassmorphism | Live-blurred glass for the sidebar, search pill and settings cards; adjustable blur intensity and light/dark glass |
+| Glassmorphism | Live-blurred glass for the dock, search pill and settings cards; adjustable blur intensity and light/dark glass |
 | iOS-style status bar | Time + arc signal + Wi-Fi dots replaces the Android status bar; switchable side, 12/24-hour clock |
-| Sidebar dock | A vertical column of favorite apps on the right (or left); fully editable, reorderable, with its own icon scale |
+| Dock (formerly sidebar) | A vertical column of favorite apps on the right (or left / bottom); fully editable, reorderable, with its own icon scale |
+| Global dock | A touch bar on the left or right screen edge; swipe inward to open a glass panel, in any app. Panel content: recent apps / desktop dock / custom apps / mixed. Mount side switchable, tab draggable vertically with adjustable length, hidden on the lock screen, auto-retracted in immersive fullscreen, with periodic micro-shifts against burn-in |
 | Music capsule | A status-bar capsule that floats above any app, appearing automatically while music plays and hiding again once it is paused: round cover art + animated spectrum tinted from the cover. Tap to expand a fixed-width playback panel: tap the cover or track title to open the player; it also has favorite, draggable seek bar, previous / pause / next, and a lyrics toggle when the music app supports it. Swipe the capsule sideways to change tracks; long-press to pause and hide it. Tap outside to close; the capsule's size, corner radius, colors and card padding are all adjustable in Settings → Music Capsule |
 | App Library | Category cards plus an iOS-style A–Z list; the right-hand index bar supports tap and drag |
 | Unified search | Apps + phone contacts + web search in one place; Enter opens the first result, web search opens in the default browser |
+| Letter-key shortcuts | Bind letter keys to apps or system actions with separate short-press and long-press bindings; works in any app and yields automatically while editing text. Per-key switches can fall back to home-only, and disabled slots no longer intercept the keypress |
+| Mirrored notification icons | The desktop status bar can mirror system notification icons, cleared automatically once read or dismissed (requires the DuoStatus LSP module) |
 | Notification badges | Unread counts on icons, Apple-style outlined bubbles, 8 colors |
 | Gestures | Split swipe-down for notifications / quick settings, swipe right for search, double-tap to sleep |
 | Icon packs | Third-party packs (e.g. Smartisan) with per-app manual icon override |
 | Category management | Automatic grouping by app type, manual per-app override, hide apps |
-| **Multilingual UI** | Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish and Bahasa Indonesia; follows the device language automatically, with a manual override in Settings |
-| **Built-in user guide** | A page at the bottom of Settings covering home screen, library, search, sidebar, music capsule, gestures, keys and backup; follows the UI language |
+| **Multilingual UI** | Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish, Bahasa Indonesia, Vietnamese and Turkish; follows the device language automatically, with a manual override in Settings |
+| **Built-in user guide** | A page at the bottom of Settings covering home screen, library, search, dock, music capsule, gestures, keys and backup; follows the UI language |
 | **Clean start** | A fresh install leaves the home screen grid empty; you decide what goes on it |
-| **Settings backup** | Export / import a JSON file covering home layout, sidebar, folders, categories, icons, language and every other setting |
+| **Settings backup** | Export / import a JSON file covering home layout, dock, folders, categories, icons, language and every other setting |
 | **Long-press for the home menu** | Long-press an empty home area for Edit Home Screen / Add App / Add System Widget / Launcher Settings / Change Wallpaper |
-| **No bottom icons** | The bottom-left Settings and bottom-right Search icons are gone; Settings opens from long-press, Search from swipe-right on the leftmost page or a sidebar action |
+| **No bottom icons** | The bottom-left Settings and bottom-right Search icons are gone; Settings opens from long-press, Search from swipe-right on the leftmost page or a dock action |
 
 ---
 
@@ -58,25 +61,33 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 
 ### 2.1 Home screen
 
-- **A fresh install starts empty**: no app icons are placed on the home grid (the default sidebar is still there). To add one, long-press an empty home area → **Add App to Home**, or long-press an app in the App Library. Upgrading an existing setup never clears your icons.
+- **A fresh install starts empty**: no app icons are placed on the home grid (the default dock is still there). To add one, long-press an empty home area → **Add App to Home**, or long-press an app in the App Library. Upgrading an existing setup never clears your icons.
 - **Open an app**: tap its icon.
 - **Change page**: swipe left or right. By default, swiping right goes back one page; swiping right on the leftmost page opens Search (see Gestures).
 - **Move / reorder icons**: long-press and drag; the grid makes room automatically.
 - **Edit Home Screen**: long-press an empty home area → **Edit Home Screen**. Icons jiggle and an iOS-style `-` badge appears at their top-left. Tapping `-` offers **Remove from Home Screen / Uninstall / Cancel** — removing from the Home Screen only sends the icon back to the App Library and does **not** uninstall the app. Long-pressing an icon still opens the full menu (change icon / app info / uninstall). Long-press the empty area again and choose Done in the menu to exit edit mode.
 - **Home menu** (long-press an empty home area): Edit Home Screen / Add App to Home / Add System Widget / Launcher Settings / Change Wallpaper.
-- **No persistent bottom icons**: only the page indicator dots remain at the bottom; Settings opens from the menu above, Search from swipe-right on the leftmost page, or with a Search action added to the sidebar.
+- **No persistent bottom icons**: only the page indicator dots remain at the bottom; Settings opens from the menu above, Search from swipe-right on the leftmost page, or with a Search action added to the dock.
 
-### 2.2 Sidebar
+### 2.2 Dock
 
-A vertical strip of frequently used apps on the right edge. Tap to launch. Spacing tightens automatically as you add icons so it does not crowd the home icons.
+The former sidebar, now called the dock, with a new bottom position option. A vertical strip of frequently used apps on the right edge. Tap to launch. Spacing tightens automatically as you add icons so it does not crowd the home icons.
 
-- Show / hide: Settings → Sidebar → **Show sidebar**. When off, home icons use the full width; the status indicator stays.
-- Position: Settings → Sidebar → Position (Right / Left).
-- Contents: Settings → Sidebar → Edit Sidebar — add apps or action buttons, drag to reorder.
-- Size: Settings → Sidebar → Sidebar icon size (separate from home icon size).
-- Long-press a sidebar icon: Edit Sidebar / Remove from Sidebar / App Info.
+- Show / hide: Settings → Dock → **Show dock**. When off, home icons use the full width; the status indicator stays.
+- Position: Settings → Dock → Position (Right / Left / Bottom).
+- Contents: Settings → Dock → Edit Dock — add apps or action buttons, drag to reorder.
+- Size: Settings → Dock → Dock icon size (separate from home icon size).
+- Long-press a dock icon: Edit Dock / Remove from Dock / App Info.
 
-### 2.3 App Library
+### 2.3 Global dock
+
+A touch bar sits on the left or right edge of the screen; swipe inward from the edge to open the glass panel — **usable in any app** (requires the accessibility service).
+
+- Master switch and mount side: Settings → Global Dock → Enable, Mount position (Left / Right).
+- Panel content, four choices: Recent apps / Desktop dock / Custom apps / Mixed. Custom apps can be added, removed and reordered; the recent source can be system recents (needs usage access) or launcher-local recents.
+- Touch bar: drag it vertically to reposition, adjust its length (48–160dp). Hidden on the lock screen; auto-retracted while the foreground app is in immersive fullscreen and restored on exit; shifts slightly from time to time to prevent burn-in.
+
+### 2.4 App Library
 
 Swipe left from the home screen (or right, if **Reverse swipe direction** is enabled). Two **mutually exclusive** views:
 
@@ -90,9 +101,9 @@ Swipe left from the home screen (or right, if **Reverse swipe direction** is ena
 - Pull-to-switch only fires when the list is **already at the top**, so scrolling back up from the middle won't trigger it by accident.
 - Chinese app names are grouped by **pinyin initial** (爱酱 → A, 哔哩哔哩 → B). Numbers and symbols go to `#`, always last.
 
-### 2.4 Search
+### 2.5 Search
 
-Open it by **swiping right on the home screen** (the leftmost page), or with a Search action added to the sidebar. The swipe gesture can be turned off in Settings → Home Screen & Gestures.
+Open it by **swiping right on the home screen** (the leftmost page), or with a Search action added to the dock. The swipe gesture can be turned off in Settings → Gestures.
 
 - **Apps**: filters names and package names as you type. With an empty query it shows **Recent** apps — the count is configurable (0 / 5 / 10 / 15 / 20); 0 hides the section.
 - **Contacts**: matches names and phone numbers (the Contacts permission is requested on first use). Tap a row to open the contact, tap the phone icon to dial directly.
@@ -101,7 +112,15 @@ Open it by **swiping right on the home screen** (the leftmost page), or with a S
 - **Search settings**: the gear in the top-right of the search page, or Settings → Search, controls the recent count, search engine and contact toggle; the search bar and the whole search page can be turned off in Settings → Search. Both edit the same state.
 - To close: **swipe left**, **swipe up**, or press **Back**. The IME is explicitly hidden on close, so no keyboard toolbar is left behind on the home screen.
 
-### 2.5 Gestures
+### 2.6 Letter-key shortcuts
+
+Bind apps or system actions to letter keys with **separate short-press and long-press bindings**; they work in any app (requires the accessibility service). Settings → Shortcut Keys → Letter shortcuts.
+
+- While focus is in an input field or any text-editing state, shortcuts step aside automatically — typing is unaffected.
+- "Trigger in other apps (short press)" and "(long press)" can each be turned off; off means that key only works on the home screen and is no longer intercepted, so keypresses pass through to the foreground app (e.g. an app's own F-for-fullscreen shortcut works again).
+- Letter keys already taken by system shortcuts are marked in orange; tap through to the system shortcut settings to clear them. Launcher bindings and system bindings coexist.
+
+### 2.7 Gestures
 
 | Gesture | Action | Notes |
 |---|---|---|
@@ -114,15 +133,15 @@ Open it by **swiping right on the home screen** (the leftmost page), or with a S
 
 > The swipe-down handler only claims vertical drags. It does not interfere with page swipes or icon long-press drags, and short swipes are ignored.
 
-### 2.6 Notification badges
+### 2.8 Notification badges
 
-1. Settings → Notification Badges → grant **Notification access** (`NotificationListenerService`).
+1. Settings → Appearance → Home Screen → Notification badges: grant **Notification access** (`NotificationListenerService`).
 2. Enable **Show unread badges** and pick a color (red / pink / orange / green / blue / purple / graphite / black).
 3. A number appears on the icon and clears when you open the app.
 
 Counting: most apps count notifications; apps that bundle them (WeChat, QQ) use the notification's own `android.number` value.
 
-### 2.7 App context menu (long-press)
+### 2.9 App context menu (long-press)
 
 In edit mode or in the App Library, long-press an icon to:
 
@@ -135,43 +154,45 @@ In edit mode or in the App Library, long-press an icon to:
 
 ## 3. Settings
 
-| Section | Items |
-|---|---|
-| Sidebar | Show sidebar, Position, Edit Sidebar, Cutout top padding, Home icon size, Sidebar icon size |
-| Search | Recent apps count (0 / 5 / 10 / 15 / 20, 0 hides), Search engine (Baidu / Bing / Google), Search contacts, Show search bar, Show search page |
-| iOS-style Status Bar | Show time and arc signal, Position, 24-hour clock, Signal dots follow real strength, Top offset, Status bar size |
-| Home Screen & Gestures | Show Android status bar, Show page indicators, Reverse swipe direction, Double-tap to sleep, Swipe down for notifications / quick settings, Swipe right to search |
-| App Library | Smart categories, Edit App Category, Hide App |
-| Appearance | Glass blur intensity, Dark glass |
-| Icon Pack | Current icon pack (auto-detects installed packs) |
-| Notification Badges | Show unread badges, Badge color, Notification access |
-| Updates | Check for updates, In-place download & install, Auto-check for updates, Update source, Open project page |
-| Privacy and statistics | Anonymous statistics toggle, local anonymous ID, endpoint, View statistics |
-| Backup and restore | Export settings, Import settings |
-| System | **Language**, Set as default launcher, Change Wallpaper, DuoLauncher app info, About |
+Settings is organized into four tabs — **Appearance / Status Bar / Interaction / System** — each holding several groups:
+
+| Tab | Group | Main items |
+|---|---|---|
+| Appearance | Home Screen | Icon grid, status bar and page dots, swipe direction and layout lock, batch add / remove, App Library and notification badges |
+| Appearance | Dock | Show dock, position (right / left / bottom), edit dock, icon size and glass |
+| Appearance | Icons & Wallpaper | Transparent icons, icon pack, glass blur intensity, wallpaper rotation |
+| Status Bar | In-App Status Bar | Status bar style (Duo / iOS) and display inside apps |
+| Status Bar | System Status Bar | Replace the status bar on the lock screen, notification shade and control center (needs Root + DuoStatus module) |
+| Status Bar | Desktop Status Bar | Clock, mirrored notification icons, layout and spacing |
+| Status Bar | Module Environment | DuoStatus module installation and runtime status, silent auto-update |
+| Interaction | Music Capsule | Show capsule, size and colors; gestures live on the Gestures page |
+| Interaction | Gestures | Double-tap sleep, swipe-down panels, swipe-right search, capsule gestures |
+| Interaction | Shortcut Keys | System shortcuts and letter keys, short / long press, in-app trigger switches |
+| Interaction | Search | Search engine, recent count, contacts, search bar / page toggles |
+| System | Updates & About | Update checks, backup and restore, privacy and statistics, default launcher, language; user guide / onboarding / sponsor |
 
 Open it by long-pressing an empty home area → Launcher Settings.
 
-### 3.1 Language
+### 3.1 Language (Vietnamese and Turkish added)
 
-DuoLauncher ships with **Simplified Chinese**, **Traditional Chinese**, **English**, **Japanese**, **Korean**, **Spanish** and **Bahasa Indonesia**.
+DuoLauncher ships with **Simplified Chinese**, **Traditional Chinese**, **English**, **Japanese**, **Korean**, **Spanish**, **Bahasa Indonesia**, **Vietnamese** and **Turkish**.
 
 - By default it **follows the device language** — including per-app language set in Android 13+ system settings. Other device locales fall back to Chinese.
-- To override: Settings → System → **Language** → choose Follow system / 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia. The change applies immediately and Settings stays open so you can see the result.
+- To override: Settings → System → **Language** → choose Follow system / 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia / Tiếng Việt / Türkçe. The change applies immediately and Settings stays open so you can see the result.
 - Language names are always shown in their own script (e.g. 繁體中文, 日本語) rather than translated into the current interface language.
 - The choice is persisted locally and survives restarts. A manual choice always takes priority over the device language; pick **Follow system** to give control back to the system.
 - App labels, category names, dates and weekday names follow the active language. User data you created (folder names, notes) is never translated.
 
-Translations live in `app/src/main/res/values/` (English base), `values-zh/`, `values-zh-rTW/`, `values-ja/`, `values-ko/`, `values-es/` and `values-id/`. `util/Lang.kt` handles locale switching and exposes `Lang.s()` for string lookups outside composables.
+Translations live in `app/src/main/res/values/` (English base), `values-zh/`, `values-zh-rTW/`, `values-ja/`, `values-ko/`, `values-es/`, `values-in/`, `values-vi/` and `values-tr/`. `util/Lang.kt` handles locale switching and exposes `Lang.s()` for string lookups outside composables.
 
 ### 3.2 Backup and restore
 
 Settings → **Backup and restore**:
 
 - **Export settings**: opens the system "Save file" dialog. The suggested name is `DuoLauncher-backup-YYYYMMDD-HHmm.json` and you choose where it goes (local storage, cloud drive, another device).
-- **Import settings**: pick a previously exported JSON. A summary is shown first (export time, version, counts of home icons / sidebar items / folders / hidden apps / widgets); only after confirming does it replace the current configuration and restart the launcher.
+- **Import settings**: pick a previously exported JSON. A summary is shown first (export time, version, counts of home icons / dock items / folders / hidden apps / widgets); only after confirming does it replace the current configuration and restart the launcher.
 
-A backup holds the full local configuration: home layout and order, sidebar, folders, hidden apps, categories and per-app icon overrides, icon pack, appearance and gestures, badge settings, search settings, UI language, update source and update-check records. It **does not** contain the anonymous statistics ID (kept separately, so importing someone else's backup cannot mix IDs), badge read state, wallpaper images, app data, contacts or accounts. The file is written only to the location you pick — nothing is uploaded, and importing reads only that one file.
+A backup holds the full local configuration: home layout and order, dock, folders, hidden apps, categories and per-app icon overrides, icon pack, appearance and gestures, badge settings, search settings, UI language, update source and update-check records. It **does not** contain the anonymous statistics ID (kept separately, so importing someone else's backup cannot mix IDs), badge read state, wallpaper images, app data, contacts or accounts. The file is written only to the location you pick — nothing is uploaded, and importing reads only that one file.
 
 Import **replaces everything**; there is no per-item selection, so export your current setup first. When restoring on another device, icons referencing apps that are not installed there are skipped; the rest of the layout is preserved.
 
@@ -182,7 +203,7 @@ Import **replaces everything**; there is no per-item selection, so export your c
 | Permission / service | Purpose | Required? |
 |---|---|---|
 | Notification access | Read unread counts for badges | Only for badges |
-| Accessibility (DuoLauncher Sleep Service) | Double-tap to sleep; fallback path for opening system panels | Only for double-tap sleep |
+| Accessibility (DuoLauncher Sleep Service) | Double-tap to sleep; fallback path for opening system panels; global dock edge touch bar; letter-key shortcuts | Enable for the features you use |
 | `EXPAND_STATUS_BAR` | Expand notifications / quick settings | Normal permission, granted at install |
 | `QUERY_ALL_PACKAGES` | List and launch installed apps | Required |
 | `READ_CONTACTS` | Match phone contacts in search results | Optional, requested on demand |
@@ -191,7 +212,7 @@ Import **replaces everything**; there is no per-item selection, so export your c
 | `INTERNET` | Update checks, in-place downloads and optional anonymous statistics | Optional; no business requests when both are disabled |
 | `BIND_APPWIDGET` | Host home screen widgets | Optional |
 
-Layouts and preferences are stored locally in `SharedPreferences`. There are no accounts and the app never reads or uploads personal content. **The only data that can leave the device is the opt-out anonymous usage statistic** (random ID + version + UI language + Android API level + device model name + report type): you are asked once on first launch, and Settings → Privacy and statistics can turn it off at any time, which immediately deletes the local anonymous ID. The model is only a generic model name (e.g. Titan 2 Elite), with no serial / IMEI / Android ID or other unique identifier. See [PRIVACY.md](PRIVACY.md) for details.
+Layouts and preferences are stored locally in `SharedPreferences`. There are no accounts and the app never reads or uploads personal content. **The only data that can leave the device is the opt-out anonymous usage statistic** (random ID + version + UI language + Android API level + device model name + report type): you are asked once on first launch, and Settings → System → Updates & About can turn it off at any time, which immediately deletes the local anonymous ID. The model is only a generic model name (e.g. Titan 2 Elite), with no serial / IMEI / Android ID or other unique identifier. See [PRIVACY.md](PRIVACY.md) for details.
 
 ---
 
@@ -250,6 +271,7 @@ Version matrix:
 
 | Version | Changes |
 |---|---|
+| 1.8.2 (v2.0) | The former sidebar is renamed "Dock" and can now sit at the bottom; new Global Dock: an edge touch bar that swipes into a glass panel, usable in any app; letter-key shortcuts now work globally in any app with per-key short/long-press switches, disabled slots no longer intercept keys, and typing states are yielded automatically; the desktop status bar can mirror system notification icons (with the DuoStatus module), fixing icons lingering after read/clear; status bar replacement now covers the lock screen and notification/control center, with silent module auto-updates; new first-run onboarding and glass icon effect (optional); iOS-style settings redesign with frosted-glass popups; added Vietnamese and Turkish; performance and battery improvements |
 | 1.8.1 | Album art flips when the track changes in the music capsule; lyrics toggle and favorite now work with QQ Music; a User Guide is added in Settings, shown in your system language; the lyrics button in the music capsule now uses an icon; missing permissions are guided step by step when enabling the music capsule; improved the earbuds icon in the tri-status badge when headphones are connected |
 | 1.8.0 | The music capsule is upgraded to sit in the status bar above any app, showing up automatically while music plays and hiding again once it is paused; swipe the capsule sideways to change tracks, long-press to pause and hide it; added Traditional Chinese, Korean, Spanish and Bahasa Indonesia; improved the sidebar background rendering; improved the tri-status badge; improved smoothness and performance |
 | 1.7.2 | Long-press a home screen widget to resize it by columns and rows; new "Sidebar icon spacing" in Settings → Sidebar; fixed the home screen shifting by one page after turning off "Show search page", which left the first page blank, put newly added widgets on the second page and made it impossible to swipe back; fixed widgets not showing after being moved to another home screen page; fixed the "Key settings" entry not showing on some full-keyboard devices |
@@ -296,16 +318,16 @@ Version matrix:
 Release flow: bump `versionName` / `versionCode` in `app/build.gradle.kts` → commit → tag `v*` → **push source and tags to both GitHub and Gitee**, then create a Release and upload the same APK on each platform. Version numbers, release notes and assets stay identical on both.
 
 ```bash
-git tag v1.8.1
-git push origin main --tags      # GitHub
-git push gitee main --tags       # Gitee
+git tag v1.8.2
+git push origin main --tags                                     # Gitee (origin)
+git push https://github.com/d3ja7u/DuoLauncher.git main --tags  # GitHub
 ```
 
 **Signing**: the release APK is built with `assembleRelease` (R8 + resource shrinking, not debuggable) and signed with the local `~/.android/debug.keystore`, the same signature as older versions, so it can be installed over them.
 
 ### Checking for updates inside the launcher
 
-Long-press an empty home area → **Launcher Settings** → the **Updates** section near the bottom:
+Long-press an empty home area → **Launcher Settings** → System tab → **Updates & About**:
 
 | Item | Details |
 |---|---|
@@ -323,7 +345,7 @@ Versions are compared segment by segment, so `1.3.10` is correctly newer than `1
 
 ### Anonymous usage statistics
 
-Only a random anonymous ID, app version, UI language, Android API level, device model name (a generic model such as Titan 2 Elite) and report type are sent — no serial / IMEI / Android ID or other unique identifier, and no personal content. Turn it off any time in Settings → Privacy and statistics (which immediately deletes the local ID). See [PRIVACY.md](PRIVACY.md) for details.
+Only a random anonymous ID, app version, UI language, Android API level, device model name (a generic model such as Titan 2 Elite) and report type are sent — no serial / IMEI / Android ID or other unique identifier, and no personal content. Turn it off any time in Settings → System → Updates & About (which immediately deletes the local ID). See [PRIVACY.md](PRIVACY.md) for details.
 
 ---
 
@@ -342,7 +364,10 @@ A personal project that grew out of my own daily use. The code favors "easy to c
 
 ## 11. Sponsor
 
-Thanks for using DuoLauncher! If you find it handy, you can tip the developer via the WeChat QR code below — any amount is welcome.
+Thanks for using DuoLauncher! If you find it handy, feel free to tip — any amount is welcome, and the app stays free either way.
+
+- In-app: Settings → System tab → **Sponsor** at the bottom — a full-screen tip page. Tap *Save QR code and open WeChat* to store the payment QR in your album, then in WeChat use *Scan → Album* and pick `duo_donate_qr` to pay.
+- Or scan the QR code below directly:
 
 <p align="center"><img src="docs/donate_qr.png" width="220" alt="WeChat QR code"></p>
 
