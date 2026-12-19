@@ -2646,10 +2646,8 @@ private fun cleanReleaseNotes(src: String): String = src
             .replace(Regex("`([^`]*)`"), "$1")
             .replace(Regex("""\[([^\]]+)\]\([^)]+\)"""), "$1")
     }
-    .take(16)
     .joinToString("\n")
     .replace(Regex("\n{3,}"), "\n\n")
-    .take(700)
 
 /** 检查结果弹窗：新版本 / 已是最新 / 检查失败三种形态（桌面的更新提示条也复用这个弹窗） */
 @Composable

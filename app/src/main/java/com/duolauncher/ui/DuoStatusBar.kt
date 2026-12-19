@@ -503,13 +503,27 @@ private object StatusBus {
             }
         }
         val r = object : BroadcastReceiver() {
-            override fun onReceive(c: Context?, i: Intent?) { readTruth() }
+            override fun onReceive(c: Context?, i: Intent?) {
+                readTruth()
+                // 插拔瞬间 sticky 广播 / sysfs 可能还没翻转（内核 charger 状态滞后 1~3s），
+                // 补两次延时复读，保证模块接管栏与桌面栏的充电真值及时跟上，不用等 15min 心跳
+                if (i?.action == Intent.ACTION_POWER_CONNECTED ||
+                    i?.action == Intent.ACTION_POWER_DISCONNECTED
+                ) {
+                    scope.launch {
+                        delay(1_500L); readTruth()
+                        delay(2_500L); readTruth()
+                    }
+                }
+            }
         }
         ContextCompat.registerReceiver(
             app, r,
             IntentFilter().apply {
                 addAction(Intent.ACTION_POWER_CONNECTED)
                 addAction(Intent.ACTION_POWER_DISCONNECTED)
+                // 充电状态翻转时系统会再发一次 BATTERY_CHANGED，跟着复读一次兜底
+                addAction(Intent.ACTION_BATTERY_CHANGED)
             },
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
