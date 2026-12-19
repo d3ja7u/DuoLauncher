@@ -24,6 +24,8 @@ DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——�
   <img src="screenshots/12-system-settings-duo.jpg" width="23%">
   <img src="screenshots/13-system-settings-ios.jpg" width="23%">
   <img src="screenshots/07-settings.jpg" width="23%">
+  <img src="screenshots/14-settings-statusbar.jpg" width="23%">
+  <img src="screenshots/15-settings-interaction.jpg" width="23%">
   <img src="screenshots/08-shortcut-keys.jpg" width="23%">
   <img src="screenshots/03-library-categories.jpg" width="23%">
   <img src="screenshots/04-library-list.jpg" width="23%">
