@@ -20,6 +20,7 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import com.duolauncher.data.AppRepository
 import com.duolauncher.data.DuoState
+import com.duolauncher.overlay.GlobalDockOverlay
 import com.duolauncher.util.Lang
 import com.duolauncher.util.LetterKeys
 import com.duolauncher.util.ShortcutActions
@@ -236,6 +237,10 @@ class DuoLockService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
+        // 525：切窗口事件喂全局程序坞的最近 MRU（下面的早退只影响快捷键页捕捉）
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            GlobalDockOverlay.noteForeground(pkg)
+        }
         if (pkg != ShortcutManager.SYSTEM_PACKAGE && pkg != ShortcutManager.KEYBOARD_PACKAGE) return
         // 从别的界面（桌面 / 系统设置）进来才算"重新打开这一页"，决定要不要把 tab 档位归零
         val cameFromOther = lastEventPkg != pkg

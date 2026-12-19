@@ -409,17 +409,48 @@ object GlobalDockOverlay {
         mode == AppOpsManager.MODE_ALLOWED
     }.getOrDefault(false)
 
-    /** 有使用情况授权 = 系统级最近；没有就退回启动器自己记的最近 */
+    /** 525：无障碍窗口事件自记的前景包 MRU——不依赖「使用情况访问」授权，比 UsageStats 实时 */
+    private val mru = ArrayDeque<String>(16)
+
+    /** 525：前景变化计数；面板开着时自增，驱动最近列表原地重组 */
+    private val recentsTick = mutableStateOf(0L)
+
+    /**
+     * 525：DuoLockService 收到 TYPE_WINDOW_STATE_CHANGED 时调用。
+     *
+     * 之前最近列表只在展开面板那一刻算一次，且数据源是系统 UsageStats：
+     * 没授「使用情况访问」时回退到「只记从桌面启动的应用」，用字母键 / 任务切换器
+     * 打开的应用永远不进最近（12-19 用户反馈「打开 QQ 好久了不显示」）。
+     * 这里用全局窗口事件自记 MRU：只收桌面可启动的应用（输入法 / 状态栏等
+     * 非应用窗口自然被 appOf 滤掉）；面板展开时顺便推动重组、原地刷新。
+     */
+    fun noteForeground(pkg: String) {
+        if (pkg.isEmpty()) return
+        if (pkg == ctx?.packageName) return
+        if (mru.firstOrNull() == pkg) return
+        if (DuoState.appOf(pkg) == null) return
+        mru.remove(pkg)
+        mru.addFirst(pkg)
+        while (mru.size > 16) mru.removeLast()
+        if (expanded) recentsTick.value = System.currentTimeMillis()
+    }
+
+    /** 最近应用数据源：自记 MRU 优先，系统 UsageStats 补足 24 小时，最后退回启动器自记 */
     fun recentList(c: Context, count: Int = 8): List<com.duolauncher.data.AppInfo> {
-        if (hasUsageAccess(c)) {
-            val out = ArrayList<com.duolauncher.data.AppInfo>(count)
+        val out = ArrayList<com.duolauncher.data.AppInfo>(count)
+        val seen = HashSet<String>()
+        mru.forEach { pkg ->
+            if (out.size >= count) return@forEach
+            if (!seen.add(pkg)) return@forEach
+            DuoState.appOf(pkg)?.let { out.add(it) }
+        }
+        if (out.size < count && hasUsageAccess(c)) {
             runCatching {
                 val usm = c.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
                 val now = System.currentTimeMillis()
                 val stats = usm.queryUsageStats(
                     UsageStatsManager.INTERVAL_DAILY, now - 24L * 3600_000L, now
                 ) ?: return@runCatching
-                val seen = HashSet<String>()
                 stats.filter { it.lastTimeUsed > 0 && it.packageName != c.packageName }
                     .sortedByDescending { it.lastTimeUsed }
                     .forEach { s ->
@@ -428,8 +459,8 @@ object GlobalDockOverlay {
                         DuoState.appOf(s.packageName)?.let { out.add(it) }
                     }
             }
-            if (out.isNotEmpty()) return out
         }
+        if (out.isNotEmpty()) return out
         return DuoState.recentApps(count)
     }
 
@@ -623,6 +654,7 @@ object GlobalDockOverlay {
         val iconSize = (54f * DuoState.sidebarIconScale).dp
         val customIds = DuoState.gdockCustom.toList()
         val customApps = customIds.mapNotNull { DuoState.appOf(it) }.take(4)
+        recentsTick.value  // 525：订阅前景变化，面板开着时最近列表原地刷新
         val recents = recentList(c).reversed().filter { it.id !in customIds }.take(8 - customApps.size)
         if (customApps.isEmpty() && recents.isEmpty()) {
             Text(
@@ -696,6 +728,7 @@ object GlobalDockOverlay {
     @Composable
     private fun RecentColumn(c: Context, collapse: () -> Unit) {
         val iconSize = (54f * DuoState.sidebarIconScale).dp
+        recentsTick.value  // 525：订阅前景变化，面板开着时最近列表原地刷新
         val recents = recentList(c).reversed()  // iter7：最新的应用排最下面（靠近底部）
         if (recents.isEmpty()) {
             Text(
