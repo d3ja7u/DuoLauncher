@@ -1118,9 +1118,13 @@ private fun rememberNotifIcons(): State<List<androidx.compose.ui.graphics.ImageB
         }
         try {
             refresh()
-            // 465：变更全部由 ACTION_CHANGED 广播推送；协程只活到组合结束用于注销接收器，
-            // 不再每 30s 做一次「读 raw 比对」的冗余轮询
-            kotlinx.coroutines.awaitCancellation()
+            // 465：变更由 ACTION_CHANGED 广播即时推送；530：恢复 30s 兜底轮询——
+            // 广播偶发丢失（进程切换/接收器空窗）时镜像图标会永久陈旧，轮询保底自愈。
+            // lastRaw 不变则跳过解码重组，代价仅一次 Provider 查询。
+            while (true) {
+                kotlinx.coroutines.delay(30_000)
+                refresh()
+            }
         } finally {
             runCatching { ctx.unregisterReceiver(receiver) }
         }
