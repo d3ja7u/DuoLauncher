@@ -110,8 +110,9 @@ android {
         // 2026-12-18：514 = 边角仍被圆角mask裁，内容收到70dp（78dp窗内留角余量）。
         // 2026-12-18：515 = 6x画布(648/inner420)留大尺寸余量 + 轻度unsharp(radius2/percent55)补偿小尺寸锐度。
         // 2026-12-18：516 = 全局坞在设置全屏页不再避让桌面坞（设置页盖住桌面坞，面板恒贴边）。
-        versionCode = 531
-        versionName = "1.8.2"
+        // 2026-12-19：v2.0 正式发布，versionName 切为 2.0（市场版本号），versionCode 继续递增。
+        versionCode = 532
+        versionName = "2.0"
     }
 
     signingConfigs {

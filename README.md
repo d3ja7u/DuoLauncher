@@ -318,7 +318,7 @@ echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties
 发版流程：改 `app/build.gradle.kts` 里的 `versionName` / `versionCode` → 提交 → 打 `v*` tag → **GitHub 与 Gitee 两边都推送源码和 tag**，并分别在两个平台创建 Release、上传同一个 APK 包。两端的版本号、更新说明和资产保持一致。
 
 ```bash
-git tag v1.8.2
+git tag 2.0
 git push origin main --tags                                     # Gitee（origin）
 git push https://github.com/d3ja7u/DuoLauncher.git main --tags  # GitHub
 ```

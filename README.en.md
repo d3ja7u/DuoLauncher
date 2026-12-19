@@ -318,7 +318,7 @@ Version matrix:
 Release flow: bump `versionName` / `versionCode` in `app/build.gradle.kts` → commit → tag `v*` → **push source and tags to both GitHub and Gitee**, then create a Release and upload the same APK on each platform. Version numbers, release notes and assets stay identical on both.
 
 ```bash
-git tag v1.8.2
+git tag 2.0
 git push origin main --tags                                     # Gitee (origin)
 git push https://github.com/d3ja7u/DuoLauncher.git main --tags  # GitHub
 ```
