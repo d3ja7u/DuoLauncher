@@ -14,24 +14,18 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 [![Gitee Release](https://img.shields.io/badge/gitee-release-c71b36)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
 [![License](https://img.shields.io/github/license/d3ja7u/DuoLauncher)](LICENSE)
 
-<p align="center">
-  <img src="screenshots/01-home.jpg" width="23%">
-  <img src="screenshots/09-home-bottom-dock.jpg" width="23%">
-  <img src="screenshots/02-music-capsule-home.jpg" width="23%">
-  <img src="screenshots/05-player-panel.jpg" width="23%">
-  <img src="screenshots/10-control-center.jpg" width="23%">
-  <img src="screenshots/11-notification-shade.jpg" width="23%">
-  <img src="screenshots/12-system-settings-duo.jpg" width="23%">
-  <img src="screenshots/13-system-settings-ios.jpg" width="23%">
-  <img src="screenshots/07-settings.jpg" width="23%">
-  <img src="screenshots/14-settings-statusbar.jpg" width="23%">
-  <img src="screenshots/15-settings-interaction.jpg" width="23%">
-  <img src="screenshots/08-shortcut-keys.jpg" width="23%">
-  <img src="screenshots/03-library-categories.jpg" width="23%">
-  <img src="screenshots/04-library-list.jpg" width="23%">
-  <img src="screenshots/06-search.jpg" width="23%">
-  <img src="screenshots/16-global-dock.jpg" width="23%">
-</p>
+| <img src="screenshots/01-home.jpg" width="100%"> | <img src="screenshots/09-home-bottom-dock.jpg" width="100%"> | <img src="screenshots/02-music-capsule-home.jpg" width="100%"> | <img src="screenshots/05-player-panel.jpg" width="100%"> |
+|:---:|:---:|:---:|:---:|
+| Home | Bottom Dock | Music Capsule (Home) | Music Capsule (In-App) |
+| <img src="screenshots/10-control-center.jpg" width="100%"> | <img src="screenshots/11-notification-shade.jpg" width="100%"> | <img src="screenshots/12-system-settings-duo.jpg" width="100%"> | <img src="screenshots/13-system-settings-ios.jpg" width="100%"> |
+|:---:|:---:|:---:|:---:|
+| Control Center | Notification Shade | Status Bar · Duo Style | Status Bar · iOS Style |
+| <img src="screenshots/07-settings.jpg" width="100%"> | <img src="screenshots/14-settings-statusbar.jpg" width="100%"> | <img src="screenshots/15-settings-interaction.jpg" width="100%"> | <img src="screenshots/08-shortcut-keys.jpg" width="100%"> |
+|:---:|:---:|:---:|:---:|
+| Settings · Appearance | Settings · Status Bar | Settings · Interaction | Shortcut Keys |
+| <img src="screenshots/03-library-categories.jpg" width="100%"> | <img src="screenshots/04-library-list.jpg" width="100%"> | <img src="screenshots/06-search.jpg" width="100%"> | <img src="screenshots/16-global-dock.jpg" width="100%"> |
+|:---:|:---:|:---:|:---:|
+| App Library (Categories) | App Library (List) | Global Search | Global Dock |
 
 > All screenshots were taken on a Unihertz Titan 2 Elite (v1.8.2) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
 

@@ -14,24 +14,18 @@ DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——�
 [![Gitee Release](https://img.shields.io/badge/gitee-release-c71b36)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
 [![License](https://img.shields.io/github/license/d3ja7u/DuoLauncher)](LICENSE)
 
-<p align="center">
-  <img src="screenshots/01-home.jpg" width="23%">
-  <img src="screenshots/09-home-bottom-dock.jpg" width="23%">
-  <img src="screenshots/02-music-capsule-home.jpg" width="23%">
-  <img src="screenshots/05-player-panel.jpg" width="23%">
-  <img src="screenshots/10-control-center.jpg" width="23%">
-  <img src="screenshots/11-notification-shade.jpg" width="23%">
-  <img src="screenshots/12-system-settings-duo.jpg" width="23%">
-  <img src="screenshots/13-system-settings-ios.jpg" width="23%">
-  <img src="screenshots/07-settings.jpg" width="23%">
-  <img src="screenshots/14-settings-statusbar.jpg" width="23%">
-  <img src="screenshots/15-settings-interaction.jpg" width="23%">
-  <img src="screenshots/08-shortcut-keys.jpg" width="23%">
-  <img src="screenshots/03-library-categories.jpg" width="23%">
-  <img src="screenshots/04-library-list.jpg" width="23%">
-  <img src="screenshots/06-search.jpg" width="23%">
-  <img src="screenshots/16-global-dock.jpg" width="23%">
-</p>
+| <img src="screenshots/01-home.jpg" width="100%"> | <img src="screenshots/09-home-bottom-dock.jpg" width="100%"> | <img src="screenshots/02-music-capsule-home.jpg" width="100%"> | <img src="screenshots/05-player-panel.jpg" width="100%"> |
+|:---:|:---:|:---:|:---:|
+| 桌面 | 程序坞底部 | 音乐胶囊（桌面） | 音乐胶囊（应用内） |
+| <img src="screenshots/10-control-center.jpg" width="100%"> | <img src="screenshots/11-notification-shade.jpg" width="100%"> | <img src="screenshots/12-system-settings-duo.jpg" width="100%"> | <img src="screenshots/13-system-settings-ios.jpg" width="100%"> |
+|:---:|:---:|:---:|:---:|
+| 控制中心 | 通知栏 | 状态栏 · Duo 风格 | 状态栏 · iOS 风格 |
+| <img src="screenshots/07-settings.jpg" width="100%"> | <img src="screenshots/14-settings-statusbar.jpg" width="100%"> | <img src="screenshots/15-settings-interaction.jpg" width="100%"> | <img src="screenshots/08-shortcut-keys.jpg" width="100%"> |
+|:---:|:---:|:---:|:---:|
+| 设置 · 外观 | 设置 · 状态栏 | 设置 · 交互 | 按键设置 |
+| <img src="screenshots/03-library-categories.jpg" width="100%"> | <img src="screenshots/04-library-list.jpg" width="100%"> | <img src="screenshots/06-search.jpg" width="100%"> | <img src="screenshots/16-global-dock.jpg" width="100%"> |
+|:---:|:---:|:---:|:---:|
+| APP资源库（分类） | APP资源库（列表） | 全局搜索 | 全局程序坞 |
 
 > 截图均为 Unihertz Titan 2 Elite 真机运行截图（v1.8.2），展示的是中文界面；界面语言会跟随设备，也可在「设置 → 系统 → 语言」里手动切换。
 
