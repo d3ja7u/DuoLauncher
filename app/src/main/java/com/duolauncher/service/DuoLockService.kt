@@ -26,6 +26,7 @@ import com.duolauncher.util.LetterKeys
 import com.duolauncher.util.ShortcutActions
 import com.duolauncher.util.ShortcutManager
 import com.duolauncher.util.SystemLetterShortcuts
+import java.util.concurrent.TimeUnit
 
 /**
  * 纯「锁屏」用途的无障碍服务。
@@ -138,6 +139,10 @@ class DuoLockService : AccessibilityService() {
      * 只处理已绑定的键、文本编辑状态下不接管；短按和长按各有独立目标。
      * 按下就拦（吞掉 DOWN），松手才执行动作。
      *
+     * 529：非桌面下「关闭的档位」和「未绑定的一档」不再无声吞键——整个按键不需要
+     * 判定时直接放行；已经吞下的用 [KeyGiveBack] 原样补还给前台应用（需 Root），
+     * 哔哩哔哩 F 全屏这类应用自带快捷键因此恢复可用。
+     *
      * **DOWN 必须一起吞掉**：只吞 UP 的话，InputDispatcher 收不到这个键的抬起，
      * 内部按键状态一直停在「按下」，于是继续按 repeat 间隔往**当前焦点窗口**发重复的
      * DOWN——快捷键一启动应用，焦点换了，重复的字母就全打进新开的 App 里。
@@ -149,6 +154,8 @@ class DuoLockService : AccessibilityService() {
         if (!LetterKeys.isBindable(code)) return false
         // 启动器自家搜索页打字时不接管
         if (DuoState.textInputActive) return false
+        // 529：补还给前台应用的按键会再次经过本过滤器，窗口内无条件放行，否则又被拦下成死循环
+        if (KeyGiveBack.isInjected(code)) return false
         // iter24：非桌面且短按/长按两档开关都关 → 桌面外完全不拦键，字母照常输入
         val offHome = !DuoState.homeForeground
         if (offHome && !DuoState.letterOffHomeShort && !DuoState.letterOffHomeLong) return false
@@ -158,11 +165,20 @@ class DuoLockService : AccessibilityService() {
                 // 按住不放时系统会补发 repeatCount > 0 的 DOWN：只吞掉、不重新计时，
                 // 否则按住时间会被不断刷新，长按永远判成短按
                 if (event.repeatCount > 0) return pressedCode == code
-                if (LetterKeys.targetOf(code, LetterKeys.Press.SHORT) == null &&
-                    LetterKeys.targetOf(code, LetterKeys.Press.LONG) == null &&
-                    !systemHasLetter(code)
-                ) {
+                val shortBound = LetterKeys.targetOf(code, LetterKeys.Press.SHORT) != null ||
+                    systemTarget(code, LetterKeys.Press.SHORT) != null
+                val longBound = LetterKeys.targetOf(code, LetterKeys.Press.LONG) != null ||
+                    systemTarget(code, LetterKeys.Press.LONG) != null
+                if (!shortBound && !longBound) {
                     return false   // 启动器和系统快捷键页都没绑这个字母，正常输入
+                }
+                // 529：非桌面按档位开关判断——短按关了、且这个字母也不需要长按判定时，
+                // 整个按键放行给前台应用（哔哩哔哩 F 全屏等原生快捷键照常可用）。
+                // 此前 DOWN 一律吞掉，导致关了开关的字母在应用内也失灵（用户 2026-12-19 反馈）
+                if (offHome) {
+                    val shortActive = DuoState.letterOffHomeShort && shortBound
+                    val longActive = DuoState.letterOffHomeLong && longBound
+                    if (!shortActive && !longActive) return false
                 }
                 // 任意应用内：焦点在可编辑控件（输入框/搜索框等）时让位，不打断打字
                 if (isEditableFocus()) return false
@@ -177,9 +193,13 @@ class DuoLockService : AccessibilityService() {
                 pressedCode = -1
                 val press = if (held >= LetterKeys.HOLD_MS) LetterKeys.Press.LONG
                 else LetterKeys.Press.SHORT
-                // iter24：非桌面下对应档位开关关了就不触发；照旧吞事件（与未绑定档位一致，防字符漏进当前应用）
+                // iter24：非桌面下对应档位开关关了就不触发
+                // 529：不再无声吞掉——有 Root 的设备把按键原样补还给前台应用，原生快捷键照常可用
                 if (offHome && ((press == LetterKeys.Press.SHORT && !DuoState.letterOffHomeShort) ||
-                                (press == LetterKeys.Press.LONG && !DuoState.letterOffHomeLong))) return true
+                                (press == LetterKeys.Press.LONG && !DuoState.letterOffHomeLong))) {
+                    KeyGiveBack.giveBack(code, press == LetterKeys.Press.LONG)
+                    return true
+                }
                 val target = LetterKeys.targetOf(code, press)
                 val sysTitle = if (target == null) systemTarget(code, press) else null
                 val ok = runCatching {
@@ -190,7 +210,9 @@ class DuoLockService : AccessibilityService() {
                         // 启动器没绑这一档：回退到系统快捷键页的镜像绑定（用户实际在用的那套）
                         fireSystemTitle(sysTitle)
                     } else {
-                        true   // 另一档有绑、这一档没有：照旧吞掉，不让字符漏进当前应用
+                        // 另一档有绑、这一档没有：本次不触发动作，529 同样补还给前台应用
+                        if (offHome) KeyGiveBack.giveBack(code, press == LetterKeys.Press.LONG)
+                        true
                     }
                 }.getOrDefault(false)
                 if (ok) {
@@ -203,13 +225,6 @@ class DuoLockService : AccessibilityService() {
             }
         }
         return false
-    }
-
-    /** 系统快捷键页镜像里该字母是否有任何一档绑定 */
-    private fun systemHasLetter(code: Int): Boolean {
-        val letter = LetterKeys.label(code)
-        if (letter.isEmpty()) return false
-        return DuoState.systemLetterShortcuts.keys.any { it.substringBefore('/') == letter }
     }
 
     /** 系统页镜像中该字母指定档位的绑定；值是系统页上显示的应用名 / 系统功能名 */
@@ -934,5 +949,58 @@ class DuoLockService : AccessibilityService() {
 
         fun openQuickSettingsAction(): Action =
             runAction(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS)
+    }
+}
+
+/**
+ * 529：Root 按键补还。
+ *
+ * 启动器吞下字母键又不触发动作时（档位开关关闭 / 这一档没绑定），这个键对前台应用
+ * 等于凭空丢了——哔哩哔哩 F 全屏这类原生快捷键因此失灵（用户 2026-12-19 反馈）。
+ * 有 Root 的设备用 `input keyevent` 把按键原样注回前台应用；无 Root 退回旧行为（吞掉）。
+ *
+ * 注入的按键会再次经过无障碍按键过滤器，所以补还后 [WINDOW_MS] 内同一字母无条件放行，
+ * 否则会被 [DuoLockService.onKeyEvent] 再次拦下、反复补还成死循环。
+ */
+private object KeyGiveBack {
+    private const val WINDOW_MS = 900L
+    private val recent = HashMap<Int, Long>()
+    private var rootChecked = false
+    private var rootOk = false
+
+    /** 该字母是否正处于补还放行窗口内（注入的 DOWN/UP 都要放过） */
+    fun isInjected(code: Int): Boolean {
+        val until = recent[code] ?: return false
+        if (SystemClock.uptimeMillis() > until) {
+            recent.remove(code)
+            return false
+        }
+        return true
+    }
+
+    /** 把按键补还给前台应用；longPress 时模拟长按。异步执行，不阻塞按键回调 */
+    fun giveBack(code: Int, longPress: Boolean) {
+        if (!hasRoot()) return
+        recent[code] = SystemClock.uptimeMillis() + WINDOW_MS
+        Thread {
+            runCatching {
+                val cmd = if (longPress) "input keyevent --longpress $code" else "input keyevent $code"
+                Runtime.getRuntime().exec(arrayOf("su", "-c", cmd)).waitFor()
+            }
+        }.start()
+    }
+
+    /** 懒检测一次 Root 可用性；su 不存在 / 未授权都按无 Root 处理（不再弹第二次） */
+    private fun hasRoot(): Boolean {
+        if (rootChecked) return rootOk
+        rootChecked = true
+        rootOk = runCatching {
+            val p = Runtime.getRuntime().exec(arrayOf("su", "-c", "id"))
+            if (!p.waitFor(1200, TimeUnit.MILLISECONDS)) {
+                p.destroy()
+                false
+            } else p.exitValue() == 0
+        }.getOrDefault(false)
+        return rootOk
     }
 }
