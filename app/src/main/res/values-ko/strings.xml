@@ -540,7 +540,7 @@
     <string name="mod_time_right">시간을 오른쪽에 표시</string>
     <string name="mod_time_right_desc">상태 표시줄 시간을 오른쪽에 표시, 기본은 왼쪽</string>
     <string name="mod_bar_style">앱 내 바 스타일</string>
-    <string name="mod_bar_style_desc">接管 바 스타일(Duo/iOS), 홈 바와 독립</string>
+    <string name="mod_bar_style_desc">대체 바 스타일(Duo/iOS), 홈 바와 독립</string>
     <string name="status_overlay">다른 앱에서도 표시</string>
     <string name="status_overlay_desc">켜면 다른 앱이 전면일 때 시스템 상태 표시줄 바로 아래에 플로팅 상태 표시줄을 표시합니다(스타일은 상태 표시줄 설정을 따름. 다른 앱 위에 표시 권한 필요)</string>
     <string name="status_overlay_perm">먼저 다른 앱 위에 표시를 허용한 후 이 스위치를 켜세요</string>
