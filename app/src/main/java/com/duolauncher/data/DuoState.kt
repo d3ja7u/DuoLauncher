@@ -324,7 +324,8 @@ object DuoState {
     var homeForeground = false
 
     /** iter24：非桌面字母键短按 / 长按独立开关（关 = 桌面外该档不触发） */
-    var letterOffHomeShort by mutableStateOf(true)
+    // 556：默认改为非桌面短按关闭、长按开启（用户指定默认设置）
+    var letterOffHomeShort by mutableStateOf(false)
     var letterOffHomeLong by mutableStateOf(true)
 
     /** 设置全屏页是否打开；全局坞避让桌面坞时排除设置页（设置页盖住了桌面坞） */
@@ -351,10 +352,10 @@ object DuoState {
      * 那条竖排托盘的比例（图标:间距 ≈ 106:36 px）；旧的 9dp 只有 1/5，整条挤成一根。
      */
     var sidebarGapDp by mutableStateOf(0f)   // 2026-12-07：默认零间距（用户实机观感校准，底部坞整排更整
-    /** 主屏图标每行列数：手机 4–5、平板 6–7 */
-    var homeColumns by mutableStateOf(4)
-    /** 主屏图标每页行数：手机 5–6、平板可更多；每页容量 = 列数 × 行数 */
-    var homeRows by mutableStateOf(5)
+    /** 主屏图标每行列数：默认 6；手机可减到 3、平板可到 10 */
+    var homeColumns by mutableStateOf(6)
+    /** 主屏图标每页行数：默认 6；手机可减到 4、平板可到 10；每页容量 = 列数 × 行数 */
+    var homeRows by mutableStateOf(6)
     /**
      * 新安装的应用是否自动放到主屏幕。
      * 默认关闭 = 桌面只放用户自己挑的应用；打开后仅对「本次运行期间新装的应用」生效，
@@ -491,6 +492,8 @@ object DuoState {
     // 398：通知镜像图标染墨色剪影（类 iOS 黑白）
     // 398：信号左侧品牌标（0 无 1 苹果 2 黑莓）
     var statusMark by mutableStateOf(0)
+    // 430：状态栏 Logo 位置——true 叠时间上方（双排），false 时间左边；应用内/锁屏/通知/控制中心统一
+    var markAbove by mutableStateOf(false)
     var markCustomBmp by mutableStateOf("")
     // 401：状态栏通知图标黑白单色（模块灰度左侧通知区）
     var notifMono by mutableStateOf(false)
@@ -653,7 +656,7 @@ object DuoState {
             gdockStripY = o.optDouble("gdockY", 0.5).toFloat()
             gdockHeightDp = o.optDouble("gdockH", 420.0).toFloat()
             gdockTabH = o.optDouble("gdockTabLen", 76.0).toFloat().coerceIn(48f, 160f)
-            letterOffHomeShort = o.optBoolean("offHomeShort", true)
+            letterOffHomeShort = o.optBoolean("offHomeShort", false)
             letterOffHomeLong = o.optBoolean("offHomeLong", true)
             // 「挖孔避让高度」语义变更：顶部改为按真实系统 inset 自动避让，
             // 这个值只剩「额外再加多少」。旧存档里的 88（老默认，没人真调过）迁移成 0，
@@ -703,8 +706,8 @@ object DuoState {
             gesturePanels = o.optBoolean("gsPanels", true)
             gestureSearch = o.optBoolean("gsSearch", true)
             iconScale = o.optDouble("iconScale", 1.0).toFloat()
-            homeColumns = o.optInt("homeCols", 4).let { n -> if (n in 3..7) n else 4 }
-            homeRows = o.optInt("homeRows", 5).let { n -> if (n in 4..7) n else 5 }
+            homeColumns = o.optInt("homeCols", 6).let { n -> if (n in 3..10) n else 6 }
+            homeRows = o.optInt("homeRows", 6).let { n -> if (n in 4..10) n else 6 }
             autoAddNewApps = o.optBoolean("autoNew", false)
             sidebarGlass = o.optDouble("sbGlass", 1.2).toFloat().coerceIn(0.4f, 2.4f)
             sidebarAlign = o.optString("sbAlign", "center").let { if (it == "bottom") "bottom" else "center" }
@@ -769,6 +772,7 @@ object DuoState {
             moduleAntiBurn = o.optBoolean("modAntiBurn", true)
             deskNotifs = o.optBoolean("deskNotifs", true)
             statusMark = o.optInt("statusMark", 0)
+            markAbove = o.optBoolean("markAbove", false)
             notifMono = o.optBoolean("notifMono", false)
             moduleCoverLock = o.optBoolean("modCoverLock", false)
             moduleCoverShade = o.optBoolean("modCoverShade", true)
@@ -1023,6 +1027,7 @@ object DuoState {
             o.put("modAntiBurn", moduleAntiBurn)
             o.put("deskNotifs", deskNotifs)
             o.put("statusMark", statusMark)
+            o.put("markAbove", markAbove)
             o.put("markV2", true)
             o.put("markCustomBmp", markCustomBmp)
             o.put("notifMono", notifMono)
@@ -1490,7 +1495,8 @@ object DuoState {
         val rowUnit = 54f * iconScale.coerceIn(0.7f, 1.4f) + 18f + 6f
         if (avail <= 0f || rowUnit <= 0f) return homeRows
         val fit = (avail / rowUnit).toInt()
-        return fit.coerceIn(homeRows, minOf(homeRows + 1, 8))
+        // 543：上限从 8 提到 12——平板选 9/10 行时自动补行仍可用（旧上限会把大网格钉死）
+        return fit.coerceIn(homeRows, minOf(homeRows + 1, 12))
     }
 
     // ── 主屏自由摆放（绝对格子坐标）──

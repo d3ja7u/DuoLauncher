@@ -603,7 +603,8 @@
     <string name="status_mark">Durum çubuğu logosu</string>
     <string name="status_mark_desc">Hem masaüstü hem uygulama içi çubuklarda hücresel sinyalin solunda logo göster (uygulama içi modül gerektirir); yerleşik simgeler veya özel görsel</string>
     <string name="desk_sec_layout">Düzen &amp; Stil (Root gerekmez)</string>
-    <string name="desk_sec_content">İçerik &amp; Logo</string>
+    <string name="desk_sec_content">İçerik</string>
+    <string name="desk_sec_mark">Durum çubuğu logosu</string>
     <string name="desk_sec_diag">İzinler &amp; Durum</string>
     <string name="duo_module_env">Ortam</string>
     <string name="mod_env_not_installed">Kurulu değil · Root + LSPosed (KernelSU) gerekir</string>
@@ -681,4 +682,6 @@
     <string name="restricted_help">Kısıtlı ayarlarda takıldınız mı?</string>
     <string name="sys_more">Daha fazla ayar</string>
     <string name="sys_more_desc">Güncelleme seçenekleri, gizlilik istatistikleri, sürüm bilgisi &amp; sıfırlama</string>
+    <string name="mark_above">Logo konumu</string>
+    <string name="mark_above_desc">Açık: durum çubuğu logosu saatin üstünde (iki sıra); kapalı: saatin solunda. Uygulama içi, kilit ekranı, bildirim ve kontrol merkezi Duo çubuklarında geçerli</string>
 </resources>

@@ -603,7 +603,8 @@
     <string name="status_mark">Logo thanh trạng thái</string>
     <string name="status_mark_desc">Hiện logo bên trái cột sóng trên cả thanh màn hình nền và trong ứng dụng (trong ứng dụng cần mô-đun); biểu tượng tích hợp hoặc ảnh tùy chỉnh</string>
     <string name="desk_sec_layout">Bố cục &amp; Kiểu (không cần Root)</string>
-    <string name="desk_sec_content">Nội dung &amp; Logo</string>
+    <string name="desk_sec_content">Nội dung</string>
+    <string name="desk_sec_mark">Logo thanh trạng thái</string>
     <string name="desk_sec_diag">Quyền &amp; Trạng thái</string>
     <string name="duo_module_env">Môi trường</string>
     <string name="mod_env_not_installed">Chưa cài · Cần Root + LSPosed (KernelSU)</string>
@@ -681,4 +682,6 @@
     <string name="restricted_help">Mắc kẹt ở Cài đặt bị hạn chế?</string>
     <string name="sys_more">Cài đặt khác</string>
     <string name="sys_more_desc">Tùy chọn cập nhật, thống kê riêng tư, thông tin phiên bản &amp; đặt lại</string>
+    <string name="mark_above">Vị trí logo</string>
+    <string name="mark_above_desc">Bật: logo thanh trạng thái xếp phía trên thời gian (hai hàng); tắt: bên trái thời gian. Áp dụng cho thanh Duo trong ứng dụng, màn hình khóa, thông báo và trung tâm điều khiển</string>
 </resources>

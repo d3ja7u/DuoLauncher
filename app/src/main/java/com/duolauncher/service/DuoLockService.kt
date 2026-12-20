@@ -28,6 +28,9 @@ import com.duolauncher.util.ShortcutManager
 import com.duolauncher.util.SystemLetterShortcuts
 import java.util.concurrent.TimeUnit
 
+/** 534：可编辑输入缓存的有效窗口——这段时间内有过可编辑控件输入，字母键一律让位（不启动） */
+private const val EDITABLE_FRESH_MS = 3000L
+
 /**
  * 纯「锁屏」用途的无障碍服务。
  *
@@ -56,6 +59,8 @@ class DuoLockService : AccessibilityService() {
     private val fsHandler = Handler(Looper.getMainLooper())
     private var fsCheckRunnable: Runnable? = null
     private var lastFsCheck = 0L
+    /** 534：焦点窗铺满但系统栏未消失时的轮询复判计数（上限 8 次 ≈2s） */
+    private var fsRetry = 0
     private var captureRunnable: Runnable? = null
     /** 跳转后「滚到该字母」的排队任务，多个窗口事件只留最后一个 */
     private var revealRunnable: Runnable? = null
@@ -67,6 +72,21 @@ class DuoLockService : AccessibilityService() {
     private var shortcutTabPressAt = 0L
     /** 上一次收到事件的包名，用来判断「是不是重新进了这一页」 */
     private var lastEventPkg: String? = null
+
+    /**
+     * 534：最近一次「焦点在可编辑控件 / 可编辑控件有输入」的时刻。
+     * 微信等应用输入焦点链异常：rootInActiveWindow.findFocus(FOCUS_INPUT) 拿不到
+     * 输入框，字母键会误判成「没在打字」直接触发启动。事件缓存兜底：
+     * EDITABLE_FRESH_MS 内有过可编辑输入也让位。
+     */
+    @Volatile private var lastEditableInputAt = 0L
+    // 535：最近前台包（无障碍事件记录），供包级让位判定
+    @Volatile private var lastFgPkg: String? = null
+    // 536：上一次字母键 DOWN 时刻（连击=打字节奏判定）
+    @Volatile private var lastLetterDownAt = 0L
+    // 535：输入重灾区应用包级让位——微信焦点链异常，三层兜底抓不稳，直接不让字母键触发快捷键
+    // 545：按用户要求撤销哔哩让位（f 全屏键冲突）；名单回到微信/企微
+    private val ALWAYS_YIELD_PACKS = setOf("com.tencent.mm", "com.tencent.wework")
 
     /** 列表页兜底轮询是否在跑（避免每次事件都叠一条链） */
     private var kbPolling = false
@@ -128,7 +148,13 @@ class DuoLockService : AccessibilityService() {
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
                 AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED or
                 // 列表页的「短按 / 长按」tab 是自绘的、读不到选中态，只能靠点击事件记下用户切了哪一档
-                AccessibilityEvent.TYPE_VIEW_CLICKED
+                AccessibilityEvent.TYPE_VIEW_CLICKED or
+                // 534：输入框聚焦/文字变化事件——微信这类应用焦点链异常，findFocus 拿不到输入框，
+                // 只能靠这两个事件缓存「最近正在可编辑控件里输入」，字母键判让位时兜底用
+                AccessibilityEvent.TYPE_VIEW_FOCUSED or
+                AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED or
+                AccessibilityEvent.TYPE_VIEW_CLICKED or
+                AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED
         }
         runCatching { serviceInfo = info }
     }
@@ -180,8 +206,22 @@ class DuoLockService : AccessibilityService() {
                     val longActive = DuoState.letterOffHomeLong && longBound
                     if (!shortActive && !longActive) return false
                 }
+                // 536：微信/企微只在「确在打字」时让位（输入法窗口在 或 字母连击节奏），
+                // 非输入状态保留字母快捷键（用户 12-20 反馈包级让位过头）
+                val fgPkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
+                    ?: lastFgPkg
+                if (fgPkg != null && fgPkg in ALWAYS_YIELD_PACKS) {
+                    val burst = SystemClock.uptimeMillis() - lastLetterDownAt < 900L
+                    val ime = imeWindowVisible()
+                    android.util.Log.d("DuoKey", "wechat chk burst=$burst ime=$ime cacheAge=${SystemClock.uptimeMillis() - lastEditableInputAt}")
+                    // 544：哔哩等输入法窗检测可能失效——补可编辑焦点/近期输入信号
+                    if (burst || ime || isEditableFocus()) return false
+                }
+                lastLetterDownAt = SystemClock.uptimeMillis()
                 // 任意应用内：焦点在可编辑控件（输入框/搜索框等）时让位，不打断打字
-                if (isEditableFocus()) return false
+                val editableNow = isEditableFocus()
+                android.util.Log.d("DuoKey", "letter down code=$code editable=$editableNow cacheAge=${SystemClock.uptimeMillis() - lastEditableInputAt}")
+                if (editableNow) return false
                 pressedCode = code
                 pressedAt = SystemClock.uptimeMillis()
                 return true
@@ -251,16 +291,57 @@ class DuoLockService : AccessibilityService() {
 
     /** 当前活动窗口的焦点是否落在可编辑控件上（任意应用的输入框/搜索框等） */
     private fun isEditableFocus(): Boolean = runCatching {
-        rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.isEditable == true
+        val root = rootInActiveWindow
+        if (root != null) {
+            // 多数应用：系统焦点链能直接拿到聚焦的输入框
+            root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
+                ?.let { return@runCatching true }
+            // 534：微信这类焦点链异常、findFocus 拿不到输入框——扫窗口树找「聚焦+可编辑」
+            if (scanFocusedEditable(root)) return@runCatching true
+        }
+        // 534：上面都不行（焦点事件延迟 / 焦点态丢失）——最近有过可编辑输入也让位
+        val at = lastEditableInputAt
+        at > 0 && SystemClock.uptimeMillis() - at < EDITABLE_FRESH_MS
+    }.getOrDefault(false)
+
+    /** 534：扫窗口树找「聚焦 + 可编辑」节点（上限 600 个节点，防深层级拖慢按键过滤） */
+    private fun scanFocusedEditable(root: AccessibilityNodeInfo): Boolean {
+        val stack = ArrayDeque<AccessibilityNodeInfo>()
+        stack.addLast(root)
+        var visited = 0
+        while (stack.isNotEmpty() && visited < 600) {
+            val node = stack.removeLast()
+            visited++
+            if (node.isFocused && node.isEditable) return true
+            for (i in 0 until node.childCount) {
+                runCatching { node.getChild(i)?.let { stack.addLast(it) } }
+            }
+        }
+        return false
+    }
+
+    /** 536：输入法窗口（软键盘）是否当前可见——微信等应用打字判定信号之一 */
+    private fun imeWindowVisible(): Boolean = runCatching {
+        windows.any { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
     }.getOrDefault(false)
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val pkg = event?.packageName?.toString() ?: return
+        lastFgPkg = pkg
         // 525：切窗口事件喂全局程序坞的最近 MRU（下面的早退只影响快捷键页捕捉）
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             GlobalDockOverlay.noteForeground(pkg)
             // 527：触控条因竞态没挂上时，借窗口事件自愈重挂
             if (!GlobalDockOverlay.isAttached()) GlobalDockOverlay.ensure(this)
+        }
+        // 534：输入中缓存「可编辑控件聚焦/有输入」，给字母键让位判定兜底（微信焦点链异常）
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
+            event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) {
+            runCatching {
+                if (event.source?.isEditable == true) lastEditableInputAt = SystemClock.uptimeMillis()
+            }
         }
         // 527：沉浸式全屏（看图 / 放视频）检测，命中撤触控条
         maybeCheckFullscreen(event.eventType)
@@ -292,11 +373,11 @@ class DuoLockService : AccessibilityService() {
                 shortcutRunnable = r
                 captureHandler.postDelayed(r, 550)
             }
-            // 这一页的删除是原地刷新，常常没有窗口事件，靠短轮询兜底（最多一条链）
-            if (!kbPolling) {
-                kbPolling = true
-                pollKeyboardPage(8)
-            }
+        }
+        // 546：系统页/列表页的删除都是原地刷新、常无窗口事件——停留期间常驻慢轮询（单链、离开即停）
+        if ((pkg == ShortcutManager.KEYBOARD_PACKAGE || pkg == ShortcutManager.SYSTEM_PACKAGE) && !kbPolling) {
+            kbPolling = true
+            pollKeyboardPage(0)
         }
     }
 
@@ -319,7 +400,7 @@ class DuoLockService : AccessibilityService() {
         fsCheckRunnable?.let { fsHandler.removeCallbacks(it) }
         val r = Runnable { checkFullscreenHide() }
         fsCheckRunnable = r
-        fsHandler.postDelayed(r, if (evType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) 350L else 0L)
+        fsHandler.postDelayed(r, if (evType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) 200L else 0L)
     }
 
     /**
@@ -328,27 +409,56 @@ class DuoLockService : AccessibilityService() {
      * 桌面前景或系统栏窗口在列时恢复。
      */
     private fun checkFullscreenHide() {
-        val hidden = runCatching {
-            if (DuoState.homeForeground) return@runCatching false
+        val res = runCatching {
+            if (DuoState.homeForeground) return@runCatching (false to true)
+            // 547：与音乐胶囊同判据——WindowInsets 直读状态栏是否真隐藏，不依赖窗口列表时序
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val wm = getSystemService(Context.WINDOW_SERVICE) as android.view.WindowManager
+                val ins = wm.currentWindowMetrics.windowInsets
+                val sb = ins.getInsets(android.view.WindowInsets.Type.statusBars()).top
+                val full = ins.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.statusBars()).top
+                return@runCatching ((full > 0 && sb == 0) to true)
+            }
             val wins = windows
-            val focused = wins.firstOrNull { it.isFocused } ?: return@runCatching false
-            if (focused.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) return@runCatching false
+            val focused = wins.firstOrNull { it.isFocused } ?: return@runCatching (false to true)
+            if (focused.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) return@runCatching (false to true)
             val r = android.graphics.Rect()
             focused.getBoundsInScreen(r)
             val dm = resources.displayMetrics
             val coversAll = r.left <= 0 && r.top <= 0 &&
                 r.right >= dm.widthPixels && r.bottom >= dm.heightPixels
             val sysBarGone = wins.none { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM }
-            coversAll && sysBarGone
-        }.getOrDefault(false)
+            coversAll to sysBarGone
+        }.getOrDefault(false to true)
+        val hidden = res.first && res.second
         GlobalDockOverlay.setFullscreenHidden(hidden)
-        // 隐藏态自纠：事件驱动会在切换动画/应用静默时漏判（退回非全屏应用后
-        // 触控条不回来），隐藏期间每 1.5s 复判一次，条件不成立即恢复
-        if (hidden) {
-            fsCheckRunnable?.let { fsHandler.removeCallbacks(it) }
-            val r = Runnable { checkFullscreenHide() }
-            fsCheckRunnable = r
-            fsHandler.postDelayed(r, 1500L)
+        fsCheckRunnable?.let { fsHandler.removeCallbacks(it) }
+        when {
+            // 隐藏态自纠：事件驱动会在切换动画/应用静默时漏判（退回非全屏应用后
+            // 触控条不回来），隐藏期间每 1.5s 复判一次，条件不成立即恢复
+            hidden -> {
+                fsRetry = 0
+                val r = Runnable { checkFullscreenHide() }
+                fsCheckRunnable = r
+                fsHandler.postDelayed(r, 1500L)
+            }
+            // 533：全屏过渡期两条件可能先后到位（系统栏先退或焦点窗先铺满）→
+            // 只要还没判定隐藏就每 250ms 复判（最多约 2s），与胶囊同节奏即收
+            fsRetry < 8 -> {
+                fsRetry++
+                val r = Runnable { checkFullscreenHide() }
+                fsCheckRunnable = r
+                fsHandler.postDelayed(r, 250L)
+            }
+            else -> {
+                fsRetry = 0
+                // 546：非桌面前景保持 1.5s 慢轮询——哔哩等首次进全屏不发任何窗口事件，事件驱动必漏
+                if (!DuoState.homeForeground) {
+                    val r = Runnable { checkFullscreenHide() }
+                    fsCheckRunnable = r
+                    fsHandler.postDelayed(r, 1500L)
+                }
+            }
         }
     }
 
@@ -796,12 +906,14 @@ class DuoLockService : AccessibilityService() {
      */
     private fun pollKeyboardPage(left: Int) {
         val pkg = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
-        if (pkg != ShortcutManager.KEYBOARD_PACKAGE) {  // 已经离开，停止
+        // 546：系统快捷键页同样原地刷新删除，两页都纳入轮询
+        if (pkg != ShortcutManager.KEYBOARD_PACKAGE && pkg != ShortcutManager.SYSTEM_PACKAGE) {  // 已经离开，停止
             kbPolling = false
             return
         }
-        captureNow(9)   // 9 不再排补读链，只读这一次
-        if (left > 1) captureHandler.postDelayed({ pollKeyboardPage(left - 1) }, 700)
+        captureNow(9)   // 9 不再排补读链，只读一次
+        // 546：固定 8 次改常驻慢轮询（800ms/次，硬上限 900 次防泄漏）
+        if (left < 900) captureHandler.postDelayed({ pollKeyboardPage(left + 1) }, 800)
         else kbPolling = false
     }
 

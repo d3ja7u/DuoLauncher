@@ -551,4 +551,6 @@
     <string name="mod_antiburn_desc">El contenido de la barra se desplaza ligeramente cada minuto para reducir el quemado OLED</string>
     <string name="desk_notifs">Mostrar iconos de notificación</string>
     <string name="desk_notifs_desc">Reflejar iconos de notificación del sistema en la barra de escritorio (a la izquierda de la hora)</string>
+    <string name="mark_above">Posición del logo</string>
+    <string name="mark_above_desc">Activado: el logo de la barra de estado se apila sobre la hora (dos filas); desactivado: a la izquierda de la hora. Se aplica a las barras Duo en apps, bloqueo, notificaciones y centro de control</string>
 </resources>

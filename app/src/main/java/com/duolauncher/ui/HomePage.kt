@@ -746,7 +746,14 @@ fun HomePage(
 
                 pagePlacements.forEach { pl ->
                     val token = pl.token
-                    val entry = entryOf(token) ?: return@forEach
+                    val entry = entryOf(token)
+                    if (entry != null) {
+                    // 534：每个条目用 key(token) 锁定。否则新加的小组件插到 homeOrder 头部、
+                    // 整体错位时 Compose 按“位置”复用子组合：AndroidView 的 factory 不随新 id
+                    // 重建，旧槽位继续显示第一个小组件的 host view；删除后残留僵尸空壳，
+                    // 看起来像“所有组件都被移除”
+                    //（注：不能用 return@key——inline 非局部返回会让 R8 报 NON_LOCAL_RETURN）
+                    key(token) {
                     // 注意：这里**不要**读 hoverCell / dragDelta 这类逐帧变化的 State，
                     // 否则拖动时整个网格（几十个图标 + 小组件）会不停重组。
                     // 落点提示抽到了 DropHighlight 里，只重组它自己。
@@ -995,6 +1002,8 @@ fun HomePage(
                                 newPageRect = Rect(r.left - hitPad, r.top, r.right, r.bottom)
                             }
                     )
+                    } // key(token)
+                    } // entry != null
                 }
 
                 // 落点高亮：只有一个，按当前 hoverCell 定位（只重组它自己）

@@ -613,7 +613,8 @@
     <string name="status_mark">Status bar logo</string>
     <string name="status_mark_desc">Show a logo left of the cellular signal on both desktop and in-app bars (in-app requires module); built-in icons or custom image</string>
     <string name="desk_sec_layout">Layout &amp; Style (No Root required)</string>
-    <string name="desk_sec_content">Content &amp; Logo</string>
+    <string name="desk_sec_content">Content</string>
+    <string name="desk_sec_mark">Status Bar Logo</string>
     <string name="desk_sec_diag">Permissions &amp; Status</string>
     <string name="duo_module_env">Environment</string>
     <string name="mod_env_not_installed">Not installed · Requires Root + LSPosed (KernelSU)</string>
@@ -694,4 +695,6 @@
     <string name="restricted_help">Stuck on Restricted settings?</string>
     <string name="sys_more">More settings</string>
     <string name="sys_more_desc">Update options, privacy stats, version info &amp; reset</string>
+    <string name="mark_above">Logo position</string>
+    <string name="mark_above_desc">On: the status bar logo stacks above the time (two rows); off: left of the time. Applies to the in-app, lock screen, notification and control-center Duo bars</string>
 </resources>

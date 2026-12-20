@@ -551,4 +551,6 @@
     <string name="mod_antiburn_desc">Isi bilah status digeser sedikit tiap menit untuk mengurangi risiko burn-in OLED</string>
     <string name="desk_notifs">Tampilkan ikon notifikasi</string>
     <string name="desk_notifs_desc">Cerminkan ikon notifikasi sistem di bilah status desktop (kiri waktu)</string>
+    <string name="mark_above">Posisi logo</string>
+    <string name="mark_above_desc">Nyala: logo bilah status bertumpuk di atas waktu (dua baris); mati: di kiri waktu. Berlaku untuk bilah Duo di dalam aplikasi, layar kunci, notifikasi, dan pusat kontrol</string>
 </resources>

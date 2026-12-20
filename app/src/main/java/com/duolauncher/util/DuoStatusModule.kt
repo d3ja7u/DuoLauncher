@@ -57,6 +57,8 @@ object DuoStatusModule {
             put("style", moduleStyle(barStyle))
             put("antiburn", if (antiBurn) 1 else 0)
             put("mark", DuoState.statusMark)
+            put("mark_above", if (DuoState.markAbove) 1 else 0)
+            put("home_fg", if (DuoState.homeForeground) 1 else 0)
             put("mark_bmp", DuoState.markCustomBmp)
             put("notif_mono", if (DuoState.notifMono) 1 else 0)
             put("cover_lock", if (coverLock) 1 else 0)
@@ -65,6 +67,12 @@ object DuoStatusModule {
         }
         ctx.contentResolver.update(URI, cv, null, null) > 0
     }.getOrDefault(false)
+
+    /** 534：桌面/应用内前台态推给模块（应用内接管栏时间贴右簇、桌面保持靠左） */
+    fun pushHomeFg(ctx: Context, home: Boolean) = runCatching {
+        val cv = android.content.ContentValues().apply { put("home_fg", if (home) 1 else 0) }
+        ctx.contentResolver.update(URI, cv, null, null)
+    }
 
     /** 按当前 DuoState 同步一次（启动/设置变更时调用） */
     fun sync(ctx: Context): Boolean = apply(

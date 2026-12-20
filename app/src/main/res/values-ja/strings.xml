@@ -561,4 +561,6 @@
     <string name="mod_antiburn_desc">ステータスバーの内容を1分ごとに微細にずらし、OLEDの焼き付きリスクを低減</string>
     <string name="desk_notifs">通知アイコンを表示</string>
     <string name="desk_notifs_desc">デスクトップステータスバーにシステム通知アイコンをミラー表示（時間左）</string>
+    <string name="mark_above">Logoの位置</string>
+    <string name="mark_above_desc">オンで状態バーのLogoを時刻の上に表示（2段）、オフで時刻の左に表示。アプリ内・ロック画面・通知・コントロールセンターのDuoバーに適用</string>
 </resources>

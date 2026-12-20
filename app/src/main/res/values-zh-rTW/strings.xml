@@ -561,4 +561,6 @@
     <string name="mod_antiburn_desc">狀態欄內容每分鐘輕微位移，降低 OLED 長時間定格的燒屏風險</string>
     <string name="desk_notifs">顯示通知圖標</string>
     <string name="desk_notifs_desc">桌面狀態欄鏡像系統狀態欄的通知提醒圖標（時間左側）</string>
+    <string name="mark_above">Logo 位置</string>
+    <string name="mark_above_desc">開啟後狀態欄 Logo 疊在時間上方（雙排顯示），關閉則在時間左邊；應用於應用內、鎖屏、通知與控制中心的 Duo 狀態欄</string>
 </resources>

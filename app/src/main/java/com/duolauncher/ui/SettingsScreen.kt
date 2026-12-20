@@ -210,6 +210,10 @@ private val SETTINGS_GROUPS = listOf(
         Icons.Filled.ViewSidebar, Color(0xFF5E5CE6)
     ),
     SettingsGroup(
+        "g_sb_mark", R.string.desk_sec_mark, R.string.status_mark_desc,
+        Icons.Filled.Star, Color(0xFF64D2FF)
+    ),
+    SettingsGroup(
         "g_sb_mod", R.string.grp_sb_mod, R.string.grp_sb_mod_desc,
         Icons.Filled.Build, Color(0xFF30D158)
     ),
@@ -271,9 +275,91 @@ private fun SettingsGroupIcon(group: SettingsGroup) {
  * 首页原「用法说明 / 个性化」两段式分区随之撤掉；用户指南 / 新手引导 / 赞助打赏三张固定卡并入「系统」tab。 */
 private class SettingsTab(val titleRes: Int, val icon: ImageVector, val groups: List<String>)
 
+/** 534：状态栏 Logo 设置（图标选择 + Logo 位置），直挂状态栏 tab 页顶部 */
+@Composable
+private fun StatusMarkSection(dark: Boolean) {
+    // 534：Logo 选择与位置从「内容与Logo」拆出，独立「状态栏 Logo」分区
+    SectionTitle(Lang.s(R.string.desk_sec_mark), dark)
+    SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            // 400：状态栏 Logo（405：桌面与应用内同时生效；应用内需模块）
+            val markCtx = LocalContext.current
+            var showMarkPicker by remember { mutableStateOf(false) }
+            val markLabel = when {
+                DuoState.statusMark == 0 -> Lang.s(R.string.mark_none)
+                DuoState.statusMark in 1..33 -> StatusMarks.names[DuoState.statusMark - 1]
+                else -> Lang.s(R.string.mark_custom)
+            }
+            val pickMarkImg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+                if (uri != null) runCatching {
+                    markCtx.contentResolver.openInputStream(uri)?.use { ins ->
+                        val src = BitmapFactory.decodeStream(ins)
+                        if (src != null) {
+                            val bmp = android.graphics.Bitmap.createScaledBitmap(src, 96, 96, true)
+                            val bos = ByteArrayOutputStream()
+                            bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, bos)
+                            DuoState.markCustomBmp = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP)
+                            DuoState.statusMark = 34
+                            DuoState.save()
+                            Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                        }
+                    }
+                }
+            }
+            SettingRow(Lang.s(R.string.status_mark), Lang.s(R.string.status_mark_desc), dark,
+                trailing = {
+                    Text(
+                        markLabel,
+                        fontSize = 13.sp,
+                        color = Color.White,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(glassBlue)
+                            .clickable { showMarkPicker = true }
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    )
+                })
+            if (showMarkPicker) {
+                DuoDialog(Lang.s(R.string.status_mark), dark, level = 0.9f, opaque = true,
+                    onDismiss = { showMarkPicker = false }) {
+                    LazyVerticalGrid(
+                                columns = GridCells.Fixed(4),
+                                modifier = Modifier.fillMaxWidth().height(400.dp),
+                                contentPadding = PaddingValues(4.dp)
+                            ) {
+                                item(key = "none") {
+                                    MarkTile(Lang.s(R.string.mark_none), null, DuoState.statusMark == 0, dark) {
+                                        DuoState.statusMark = 0; DuoState.save(); showMarkPicker = false
+                                        Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                                    }
+                                }
+                                itemsIndexed(StatusMarks.resIds.toList(), key = { i, _ -> "mark_$i" }) { i, res ->
+                                    MarkTile(StatusMarks.names[i], painterResource(res), DuoState.statusMark == i + 1, dark) {
+                                        DuoState.statusMark = i + 1; DuoState.save(); showMarkPicker = false
+                                        Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+                                    }
+                                }
+                                item(key = "custom") {
+                                    MarkTile(Lang.s(R.string.mark_custom), null, DuoState.statusMark == 34, dark, isUpload = true) {
+                                        pickMarkImg.launch("image/*")
+                                    }
+                                }
+                    }
+                }
+            }
+            // 430：Logo 位置——叠时间上方（双排）/ 时间左边，三条接管栏统一
+            SettingToggle(Lang.s(R.string.mark_above), Lang.s(R.string.mark_above_desc),
+                DuoState.markAbove, dark, divider = false) {
+                DuoState.markAbove = it; DuoState.save()
+                Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
+            }
+        }
+    }
+}
+
 private val SETTINGS_TABS = listOf(
     SettingsTab(R.string.settings_tab_look, Icons.Filled.Palette, listOf("g_home", "g_sidebar", "g_look")),
-    SettingsTab(R.string.settings_tab_status, Icons.Filled.SignalCellularAlt, listOf("g_sb_mod", "g_sb_sys", "g_sb_desk", "g_sb_env")),
+    SettingsTab(R.string.settings_tab_status, Icons.Filled.SignalCellularAlt, listOf("g_sb_mark", "g_sb_mod", "g_sb_sys", "g_sb_desk", "g_sb_env")),
     SettingsTab(R.string.settings_tab_interact, Icons.Filled.TouchApp, listOf("g_island", "g_gesture", "g_keys", "g_search")),
     SettingsTab(R.string.settings_tab_system, Icons.Filled.SystemUpdate, listOf("g_system")),
 )
@@ -1229,7 +1315,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 .horizontalScroll(rememberScrollState())
                         ) {
                             SegmentedChips(
-                                options = listOf(3, 4, 5, 6, 7).map { it.toString() to it.toString() },
+                                options = (3..10).map { it.toString() to it.toString() },
                                 selected = DuoState.homeColumns.toString(),
                                 dark = dark
                             ) { DuoState.homeColumns = it.toInt(); DuoState.save() }
@@ -1240,7 +1326,7 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                                 .horizontalScroll(rememberScrollState())
                         ) {
                             SegmentedChips(
-                                options = listOf(4, 5, 6, 7).map { it.toString() to it.toString() },
+                                options = (4..10).map { it.toString() to it.toString() },
                                 selected = DuoState.homeRows.toString(),
                                 dark = dark
                             ) { DuoState.homeRows = it.toInt(); DuoState.save() }
@@ -1340,6 +1426,10 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                     }
                 }
             }
+        }
+        // 535：状态栏 Logo 独立子项（入口卡进子页）
+        if (effGroup == "g_sb_mark") {
+            item { StatusMarkSection(dark) }
         }
         if (effGroup == "g_sb_mod") {
             item {
@@ -1678,71 +1768,6 @@ private fun MainSettings(nav: Nav, dark: Boolean, onClose: () -> Unit, mainListS
                 SectionTitle(Lang.s(R.string.desk_sec_content), dark)
                 SettingsCard(Modifier.fillMaxWidth().wrapContentHeight(), radius = 24.dp, level = 0.9f, dark = dark) {
                     Column(Modifier.padding(vertical = 6.dp)) {
-                        // 400：状态栏 Logo（405：桌面与应用内同时生效；应用内需模块）
-                        val markCtx = LocalContext.current
-                        var showMarkPicker by remember { mutableStateOf(false) }
-                        val markLabel = when {
-                            DuoState.statusMark == 0 -> Lang.s(R.string.mark_none)
-                            DuoState.statusMark in 1..33 -> StatusMarks.names[DuoState.statusMark - 1]
-                            else -> Lang.s(R.string.mark_custom)
-                        }
-                        val pickMarkImg = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-                            if (uri != null) runCatching {
-                                markCtx.contentResolver.openInputStream(uri)?.use { ins ->
-                                    val src = BitmapFactory.decodeStream(ins)
-                                    if (src != null) {
-                                        val bmp = android.graphics.Bitmap.createScaledBitmap(src, 96, 96, true)
-                                        val bos = ByteArrayOutputStream()
-                                        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, bos)
-                                        DuoState.markCustomBmp = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP)
-                                        DuoState.statusMark = 34
-                                        DuoState.save()
-                                        Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
-                                    }
-                                }
-                            }
-                        }
-                        SettingRow(Lang.s(R.string.status_mark), Lang.s(R.string.status_mark_desc), dark,
-                            trailing = {
-                                Text(
-                                    markLabel,
-                                    fontSize = 13.sp,
-                                    color = Color.White,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(glassBlue)
-                                        .clickable { showMarkPicker = true }
-                                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                                )
-                            })
-                        if (showMarkPicker) {
-                            DuoDialog(Lang.s(R.string.status_mark), dark, level = 0.9f, opaque = true,
-                                onDismiss = { showMarkPicker = false }) {
-                                LazyVerticalGrid(
-                                            columns = GridCells.Fixed(4),
-                                            modifier = Modifier.fillMaxWidth().height(400.dp),
-                                            contentPadding = PaddingValues(4.dp)
-                                        ) {
-                                            item(key = "none") {
-                                                MarkTile(Lang.s(R.string.mark_none), null, DuoState.statusMark == 0, dark) {
-                                                    DuoState.statusMark = 0; DuoState.save(); showMarkPicker = false
-                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
-                                                }
-                                            }
-                                            itemsIndexed(StatusMarks.resIds.toList(), key = { i, _ -> "mark_$i" }) { i, res ->
-                                                MarkTile(StatusMarks.names[i], painterResource(res), DuoState.statusMark == i + 1, dark) {
-                                                    DuoState.statusMark = i + 1; DuoState.save(); showMarkPicker = false
-                                                    Thread { com.duolauncher.util.DuoStatusModule.apply(markCtx, DuoState.moduleAppBar, DuoState.moduleHideIcons, true, DuoState.moduleBarStyle) }.start()
-                                                }
-                                            }
-                                            item(key = "custom") {
-                                                MarkTile(Lang.s(R.string.mark_custom), null, DuoState.statusMark == 34, dark, isUpload = true) {
-                                                    pickMarkImg.launch("image/*")
-                                                }
-                                            }
-                                }
-                            }
-                        }
                         // 383：桌面栏镜像系统通知提醒图标（405：放到 Logo 之后；镜像走通知使用权，不依赖模块）
                         SettingToggle(Lang.s(R.string.desk_notifs), Lang.s(R.string.desk_notifs_desc),
                             DuoState.deskNotifs, dark) { DuoState.deskNotifs = it; DuoState.save() }

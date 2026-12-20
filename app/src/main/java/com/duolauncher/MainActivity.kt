@@ -220,6 +220,8 @@ class MainActivity : ComponentActivity() {
         }
         // 无障碍服务只在桌面拦字母键，离开桌面时字母照常输入
         DuoState.homeForeground = true
+        // 534：告诉模块接管栏当前是桌面（时间靠左）还是应用内（时间贴右簇）
+        com.duolauncher.util.DuoStatusModule.pushHomeFg(this, true)
         // 自检「息屏及快捷键服务」：应用被覆盖安装、或被系统强行停止之后，系统会把无障碍
         // 授权收回（设置项里直接消失），此时开关仍是开的、双击却毫无反应。这属于系统侧的
         // 安全行为，App 没有任何权限替用户重新开启，只能主动说清楚，别让人以为功能坏了。
@@ -253,6 +255,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         DuoState.homeForeground = false
+        com.duolauncher.util.DuoStatusModule.pushHomeFg(this, false)
         // 配置写盘做了 250ms 合并（避免拖滑块时连续写盘），离开桌面时强制落一次，
         // 保证用户切走 / 熄屏后改动不会停在合并窗口里。
         com.duolauncher.data.DuoState.flush()

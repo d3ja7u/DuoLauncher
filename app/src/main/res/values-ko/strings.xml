@@ -551,4 +551,6 @@
     <string name="mod_antiburn_desc">상태 표시줄 내용을 1분마다 미세하게 이동시켜 OLED 번인 위험을 줄입니다</string>
     <string name="desk_notifs">알림 아이콘 표시</string>
     <string name="desk_notifs_desc">바탕화면 상태 표시줄에 시스템 알림 아이콘 미러 표시(시간 왼쪽)</string>
+    <string name="mark_above">Logo 위치</string>
+    <string name="mark_above_desc">켜면 상태 표시줄 Logo를 시간 위에 표시(2줄), 끄면 시간 왼쪽에 표시. 앱 내부·잠금 화면·알림·제어 센터 Duo 바에 적용</string>
 </resources>

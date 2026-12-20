@@ -165,6 +165,10 @@ class DuoNotificationListener : NotificationListenerService() {
      * 灵动胶囊就会一直顶着一首没在播的歌。同一会话要重新开始播放才再次进岛。
      */
     private var pausedHiddenToken: Any? = null
+    // 552：会话「内容最近变化」时间戳。选会话时优先最近更新的，
+    // 避免大业健身这类常驻不发 state 的陈旧会话一直抢走胶囊（网易云在播却不显示）。
+    private val sessionTouch = HashMap<Any, Long>()
+    private val sessionMetaSeen = HashMap<Any, String>()
     /** 从「播放中」切到暂停时给几秒缓冲：切歌、短按暂停不闪一下 */
     private var pauseHideRunnable: Runnable? = null
 
@@ -521,7 +525,22 @@ class DuoNotificationListener : NotificationListenerService() {
             return isActiveState(s)
         }
 
-        val chosen = controllers.firstOrNull { isBusy(it) }
+        // 552：记录每个会话内容（歌名/艺人/播放态）最近一次变化时间
+        val nowT = android.os.SystemClock.elapsedRealtime()
+        controllers.forEach { c -> runCatching {
+            val tk: Any = c.sessionToken ?: return@runCatching
+            val key = c.metadata?.let {
+                (it.getString(MediaMetadata.METADATA_KEY_TITLE) ?: "") + "|" +
+                (it.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: "")
+            } + "|" + (c.playbackState?.state ?: -1)
+            if (key != sessionMetaSeen[tk]) { sessionMetaSeen[tk] = key; sessionTouch[tk] = nowT }
+        } }
+        // 552：明确报「在播/过渡态」的会话优先；其次不报 state 但有曲目的（网易云类）；
+        // 同级里选最近内容变化的，旧常驻会话不再压住真正在播的播放器。
+        val explicit = controllers.filter { val st = it.playbackState?.state; st != null && isActiveState(st) }
+        val implicit = controllers.filter { it.playbackState?.state == null && hasMeta(it) }
+        val pool = (explicit + implicit).ifEmpty { controllers.filter { hasMeta(it) } }
+        val chosen = pool.maxByOrNull { sessionTouch[it.sessionToken] ?: 0L }
             ?: controllers.firstOrNull { hasMeta(it) && it.sessionToken == activeController?.sessionToken }
             ?: controllers.firstOrNull { hasMeta(it) }
 

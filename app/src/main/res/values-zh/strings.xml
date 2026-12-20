@@ -613,7 +613,8 @@
     <string name="status_mark">状态栏Logo</string>
     <string name="status_mark_desc">在蜂窝信号左侧显示一个 Logo，桌面与应用内状态栏同时生效（应用内需模块），内置多款图标，支持自定义图片</string>
     <string name="desk_sec_layout">布局与样式（免 Root）</string>
-    <string name="desk_sec_content">内容与Logo</string>
+    <string name="desk_sec_content">内容显示</string>
+    <string name="desk_sec_mark">状态栏 Logo</string>
     <string name="desk_sec_diag">权限与状态</string>
     <string name="duo_module_env">环境状态</string>
     <string name="mod_env_not_installed">未安装 · 需要 Root + LSPosed（KernelSU）</string>
@@ -694,4 +695,6 @@
     <string name="restricted_help">遇到「受限制的设置」？</string>
     <string name="sys_more">更多设置</string>
     <string name="sys_more_desc">更新设置、隐私统计、版本信息与重置</string>
+    <string name="mark_above">Logo 位置</string>
+    <string name="mark_above_desc">开启后状态栏 Logo 叠在时间上方（双排显示），关闭则在时间左边；应用于应用内、锁屏、通知与控制中心的 Duo 状态栏</string>
 </resources>
