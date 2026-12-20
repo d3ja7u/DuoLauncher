@@ -86,7 +86,8 @@ class DuoLockService : AccessibilityService() {
     @Volatile private var lastLetterDownAt = 0L
     // 535：输入重灾区应用包级让位——微信焦点链异常，三层兜底抓不稳，直接不让字母键触发快捷键
     // 545：按用户要求撤销哔哩让位（f 全屏键冲突）；名单回到微信/企微
-    private val ALWAYS_YIELD_PACKS = setOf("com.tencent.mm", "com.tencent.wework")
+    // 557：闲鱼输入也会触发快捷键（自定义输入框焦点/可编辑信号缺失）——加入让位名单
+    private val ALWAYS_YIELD_PACKS = setOf("com.tencent.mm", "com.tencent.wework", "com.taobao.idlefish")
 
     /** 列表页兜底轮询是否在跑（避免每次事件都叠一条链） */
     private var kbPolling = false
@@ -312,13 +313,19 @@ class DuoLockService : AccessibilityService() {
         while (stack.isNotEmpty() && visited < 600) {
             val node = stack.removeLast()
             visited++
-            if (node.isFocused && node.isEditable) return true
+            // 557：isEditable 标志缺失时用 EditText 系类名兜底（闲鱼等自定义输入框）
+            if (node.isFocused && (node.isEditable || isEditTextClass(node))) return true
             for (i in 0 until node.childCount) {
                 runCatching { node.getChild(i)?.let { stack.addLast(it) } }
             }
         }
         return false
     }
+
+    /** 557：类名是 EditText 系（自定义输入框常继承 EditText 但 isEditable 标志缺失） */
+    private fun isEditTextClass(node: AccessibilityNodeInfo): Boolean = runCatching {
+        node.className?.toString()?.contains("EditText") == true
+    }.getOrDefault(false)
 
     /** 536：输入法窗口（软键盘）是否当前可见——微信等应用打字判定信号之一 */
     private fun imeWindowVisible(): Boolean = runCatching {
@@ -340,7 +347,11 @@ class DuoLockService : AccessibilityService() {
             event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED ||
             event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED) {
             runCatching {
-                if (event.source?.isEditable == true) lastEditableInputAt = SystemClock.uptimeMillis()
+                // 557：闲鱼等自定义输入框可能不发 isEditable——让位名单应用里
+                // 只要有文本变化事件就记「最近正在输入」，给字母键让位兜底
+                val srcEd = event.source?.isEditable == true
+                val pkgTxt = pkg in ALWAYS_YIELD_PACKS && event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
+                if (srcEd || pkgTxt) lastEditableInputAt = SystemClock.uptimeMillis()
             }
         }
         // 527：沉浸式全屏（看图 / 放视频）检测，命中撤触控条
