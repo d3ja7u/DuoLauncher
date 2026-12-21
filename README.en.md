@@ -356,7 +356,9 @@ Only a random anonymous ID, app version, UI language, Android API level, device 
 
 ## 9. License
 
-[MIT](LICENSE) © 2026 d3ja7u
+[GPL v3](LICENSE) © 2026 d3ja7u
+
+This project is licensed under GPL v3: free to use, modify and distribute, as long as derivative works are released under the same license. Commercial use is allowed, but closed-source derivatives are not.
 
 ---
 
