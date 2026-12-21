@@ -18,16 +18,13 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 |:---:|:---:|:---:|:---:|
 | Home | App Library (Categories) | App Library (List) | Global Search |
 | <img src="screenshots/09-home-bottom-dock.jpg" width="100%"> | <img src="screenshots/16-global-dock.jpg" width="100%"> | <img src="screenshots/02-music-capsule-home.jpg" width="100%"> | <img src="screenshots/05-player-panel.jpg" width="100%"> |
-|:---:|:---:|:---:|:---:|
 | Dock (Bottom) | Global Dock | Music Capsule (Home) | Music Capsule (In-App) |
 | <img src="screenshots/13-system-settings-ios.jpg" width="100%"> | <img src="screenshots/12-system-settings-duo.jpg" width="100%"> | <img src="screenshots/11-notification-shade.jpg" width="100%"> | <img src="screenshots/10-control-center.jpg" width="100%"> |
-|:---:|:---:|:---:|:---:|
 | Status Bar · iOS Style | Status Bar · Duo Style | Notification Shade | Control Center |
 | <img src="screenshots/14-settings-statusbar.jpg" width="100%"> | <img src="screenshots/07-settings.jpg" width="100%"> | <img src="screenshots/15-settings-interaction.jpg" width="100%"> | <img src="screenshots/08-shortcut-keys.jpg" width="100%"> |
-|:---:|:---:|:---:|:---:|
 | Settings · Status Bar | Settings · Appearance | Settings · Interaction | Shortcut Keys |
 
-> All screenshots were taken on a Unihertz Titan 2 Elite (v2.0) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
+> All screenshots were taken on a Unihertz Titan 2 Elite (v2.0.1) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
 
 ---
 
@@ -36,13 +33,15 @@ Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set i
 | Feature | Details |
 |---|---|
 | Glassmorphism | Live-blurred glass for the dock, search pill and settings cards; adjustable blur intensity and light/dark glass |
-| iOS-style status bar | Time + arc signal + Wi-Fi dots replaces the Android status bar; switchable side, 12/24-hour clock |
+| Two status-bar styles | **Duo style**: ring battery + signal dots + WiFi + brand logo, all in one; **iOS style**: time on the left, signal / WiFi / battery on the right. Switchable side, 12/24-hour clock; 33 built-in brand logos (Apple, BlackBerry and more) plus custom images |
+| System status-bar replacement | With the DuoStatus module (Root + LSP framework), the status bar on the lock screen, notification shade, control center and inside apps is replaced by the Duo / iOS style, with a date readout at the top-left of the lock screen and shade; the module updates itself silently |
 | Dock (formerly sidebar) | A vertical column of favorite apps on the right (or left / bottom); fully editable, reorderable, with its own icon scale |
 | Global dock | A touch bar on the left or right screen edge; swipe inward to open a glass panel, in any app. Panel content: recent apps / desktop dock / custom apps / mixed. Mount side switchable, tab draggable vertically with adjustable length, hidden on the lock screen, auto-retracted in immersive fullscreen, with periodic micro-shifts against burn-in |
 | Music capsule | A status-bar capsule that floats above any app, appearing automatically while music plays and hiding again once it is paused: round cover art + animated spectrum tinted from the cover. Tap to expand a fixed-width playback panel: tap the cover or track title to open the player; it also has favorite, draggable seek bar, previous / pause / next, and a lyrics toggle when the music app supports it. Swipe the capsule sideways to change tracks; long-press to pause and hide it. Tap outside to close; the capsule's size, corner radius, colors and card padding are all adjustable in Settings → Music Capsule |
 | App Library | Category cards plus an iOS-style A–Z list; the right-hand index bar supports tap and drag |
+| Home-screen widgets | Long-press an empty home area to add system widgets, place, drag and resize them by columns and rows; the picker has a search box to find widgets by name |
 | Unified search | Apps + phone contacts + web search in one place; Enter opens the first result, web search opens in the default browser |
-| Letter-key shortcuts | Bind letter keys to apps or system actions with separate short-press and long-press bindings; works in any app and yields automatically while editing text. Per-key switches can fall back to home-only, and disabled slots no longer intercept the keypress |
+| Letter-key shortcuts | Bind letter keys to apps or system actions with separate short-press and long-press bindings. By default keys are only intercepted on the home screen; "Trigger in other apps (long press)" is ON and "(short press)" is OFF by default, so typing in apps stays normal. Yields automatically while you type (WeChat, WeCom, Xianyu and similar are specifically handled); a disabled slot no longer intercepts the keypress, so an app's own shortcuts (e.g. Bilibili F-for-fullscreen) keep working |
 | Mirrored notification icons | The desktop status bar can mirror system notification icons, cleared automatically once read or dismissed (requires the DuoStatus LSP module) |
 | Notification badges | Unread counts on icons, Apple-style outlined bubbles, 8 colors |
 | Gestures | Split swipe-down for notifications / quick settings, swipe right for search, double-tap to sleep |
@@ -117,8 +116,9 @@ Open it by **swiping right on the home screen** (the leftmost page), or with a S
 
 Bind apps or system actions to letter keys with **separate short-press and long-press bindings**; they work in any app (requires the accessibility service). Settings → Shortcut Keys → Letter shortcuts.
 
-- While focus is in an input field or any text-editing state, shortcuts step aside automatically — typing is unaffected.
-- "Trigger in other apps (short press)" and "(long press)" can each be turned off; off means that key only works on the home screen and is no longer intercepted, so keypresses pass through to the foreground app (e.g. an app's own F-for-fullscreen shortcut works again).
+- Defaults: "Trigger in other apps (short press)" OFF, "(long press)" ON — short-pressing a letter in apps types normally, long-pressing fires the shortcut; both switches live in Settings → Shortcut Keys.
+- Shortcuts yield while you type: focus in an input field, or typing in WeChat / WeCom / Xianyu and similar apps, never triggers a shortcut.
+- Turning either switch off makes that key home-screen-only and stops intercepting it, so keypresses pass through to the foreground app (e.g. an app's own F-for-fullscreen shortcut works again).
 - Letter keys already taken by system shortcuts are marked in orange; tap through to the system shortcut settings to clear them. Launcher bindings and system bindings coexist.
 
 ### 2.7 Gestures
@@ -151,6 +151,10 @@ In edit mode or in the App Library, long-press an icon to:
 - App Info (system app details page)
 - Uninstall
 
+### 2.10 Home-screen widgets
+
+Long-press an empty home area → **Add System Widget**: type a name in the search box to find it quickly, tap to drop it on the home screen. Long-press a widget to move it, resize it (by columns and rows) or remove it. App icons inside widgets open the corresponding app directly.
+
 ---
 
 ## 3. Settings
@@ -164,11 +168,11 @@ Settings is organized into four tabs — **Appearance / Status Bar / Interaction
 | Appearance | Icons & Wallpaper | Transparent icons, icon pack, glass blur intensity, wallpaper rotation |
 | Status Bar | In-App Status Bar | Status bar style (Duo / iOS) and display inside apps |
 | Status Bar | System Status Bar | Replace the status bar on the lock screen, notification shade and control center (needs Root + DuoStatus module) |
-| Status Bar | Desktop Status Bar | Clock, mirrored notification icons, layout and spacing |
+| Status Bar | Desktop Status Bar | Clock, mirrored notification icons, logo position (stacked above time / left of time), layout and spacing |
 | Status Bar | Module Environment | DuoStatus module installation and runtime status, silent auto-update |
 | Interaction | Music Capsule | Show capsule, size and colors; gestures live on the Gestures page |
 | Interaction | Gestures | Double-tap sleep, swipe-down panels, swipe-right search, capsule gestures |
-| Interaction | Shortcut Keys | System shortcuts and letter keys, short / long press, in-app trigger switches |
+| Interaction | Shortcut Keys | System shortcuts and letter keys, short / long press, in-app trigger switches (defaults: short-press off, long-press on) |
 | Interaction | Search | Search engine, recent count, contacts, search bar / page toggles |
 | System | Updates & About | Update checks, backup and restore, privacy and statistics, default launcher, language; user guide / onboarding / sponsor |
 
@@ -263,7 +267,6 @@ Version matrix:
 - **Tuned for a square screen**: spacing, status bar position and cutout padding assume 1080×1200 / density 331. It runs on ordinary 20:9 phones, but glass card padding and grid density will need tweaking in `DuoState`.
 - **Pinyin grouping** uses `Transliterator("Han-Latin")`; polyphonic characters follow ICU's default reading, so a few names may land in the wrong group.
 - **Quick Settings expands in one step**: from Android 16, `expandSettingsPanel()` opens the full tile panel with no intermediate "peek" state. Use the left half of the screen for notifications.
-- **Widget host**: `AppWidgetHost` is implemented, but the add-widget entry point lives on the currently disabled Today page.
 - Signal strength buckets come from `TelephonyManager` / `WifiManager`; some ROMs report full strength at all times.
 
 ---
@@ -272,6 +275,7 @@ Version matrix:
 
 | Version | Changes |
 |---|---|
+| 2.0.1 | Better global shortcut compatibility for WeChat and select other apps; widget fixes; search box in the widget picker; global status-bar display fixes (status bar occasionally missing in the notification shade / control center, missing date, invisible on light backgrounds, lock-screen overlap) |
 | 2.0 | The former sidebar is renamed "Dock" and can now sit at the bottom; new Global Dock: an edge touch bar that swipes into a glass panel, usable in any app; letter-key shortcuts now work globally in any app with per-key short/long-press switches, disabled slots no longer intercept keys, and typing states are yielded automatically; the desktop status bar can mirror system notification icons (with the DuoStatus module), fixing icons lingering after read/clear; status bar replacement now covers the lock screen and notification/control center, with silent module auto-updates; new first-run onboarding and glass icon effect (optional); iOS-style settings redesign with frosted-glass popups; added Vietnamese and Turkish; performance and battery improvements |
 | 1.8.1 | Album art flips when the track changes in the music capsule; lyrics toggle and favorite now work with QQ Music; a User Guide is added in Settings, shown in your system language; the lyrics button in the music capsule now uses an icon; missing permissions are guided step by step when enabling the music capsule; improved the earbuds icon in the tri-status badge when headphones are connected |
 | 1.8.0 | The music capsule is upgraded to sit in the status bar above any app, showing up automatically while music plays and hiding again once it is paused; swipe the capsule sideways to change tracks, long-press to pause and hide it; added Traditional Chinese, Korean, Spanish and Bahasa Indonesia; improved the sidebar background rendering; improved the tri-status badge; improved smoothness and performance |
