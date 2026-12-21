@@ -338,7 +338,7 @@ Long-press an empty home area → **Launcher Settings** → System tab → **Upd
 |---|---|
 | Check for updates | Queries the update source immediately; shows current vs latest version, publish date and release notes, with a single **Download and install** button |
 | Auto-check for updates | Silently checks when you return to the home screen, throttled to the configured interval (12 / 24 / 48 / 72 hours, 24 by default). When a new version is found, a persistent banner appears at the bottom of the home screen — tap it to read the notes and download; the "×" only dismisses it for this run |
-| Update source | Gitee or GitHub server, or a custom URL; defaults to `https://api.github.com/repos/d3ja7u/DuoLauncher/releases/latest` |
+| Update source | Two choices: **Gitee (default)** or GitHub; both servers return the same release info, and Gitee is more stable from China |
 
 **In-place update**: tapping *Download and install* fetches the APK into the app's private cache (`cache/updates/`), shows progress and lets you cancel. The package name is verified before the system installer is opened, where you confirm the install. On first use you must grant the *Install unknown apps* permission — the app opens the system settings page and resumes automatically when you return. Any download or install failure is reported with a reason and can be retried. The APK never goes to shared storage, needs no storage permission, and is shared with the installer only through a temporary FileProvider grant. The system installer still verifies signing certificates, so a differently signed APK cannot replace the app. Nothing is downloaded or installed silently in the background; every step starts with a tap.
 
