@@ -376,6 +376,4 @@ Thanks for using DuoLauncher! If you find it handy, feel free to tip — any amo
 
 <p align="center"><img src="docs/donate_qr.png" width="220" alt="WeChat QR code"></p>
 
-> Please note your nickname when tipping — thanks for your support!
-
 Not into tipping? No problem — dropping a ⭐ Star on [GitHub](https://github.com/d3ja7u/DuoLauncher) / [Gitee](https://gitee.com/d3ja7u/DuoLauncher), or recommending DuoLauncher to friends who might like it, supports the project just as much.
