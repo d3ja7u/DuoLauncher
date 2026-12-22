@@ -377,3 +377,5 @@ git push https://github.com/d3ja7u/DuoLauncher.git main --tags  # GitHub
 <p align="center"><img src="docs/donate_qr.png" width="220" alt="微信收款码"></p>
 
 > 打赏时请备注您的昵称，感谢支持！
+
+不想打赏也没关系：到 [GitHub](https://github.com/d3ja7u/DuoLauncher) / [Gitee](https://gitee.com/d3ja7u/DuoLauncher) 给项目点一颗 ⭐ Star，或把 DuoLauncher 推荐给身边有需要的朋友，同样是很大的支持。
