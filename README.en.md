@@ -4,11 +4,11 @@
 
 DuoLauncher is a personal project — a minimalist launcher I crafted in the spirit of the iPhone Duo style: the signature Duo trinity ring status bar and iOS interface elements at its heart, with glass-style surfaces, simple and clean by design. It is shared with everyone who loves this style as much as I do.
 
-Inside you'll find two status-bar styles (iOS & Duo ring, with brand logos and mirrored notification icons; a Root module can unify the lock-screen / shade / in-app status bar), the music capsule, the dock plus a global dock (an edge touch bar that swipes open in any app), the app library and swipe-to-search, global letter-key shortcuts with per-key short/long-press bindings, home-screen widgets, an iOS-style settings redesign with frosted-glass popups, a first-run onboarding wizard, and ongoing battery optimizations.
+Inside you'll find a dual-style status bar, music capsule, dock and global dock, app library, swipe-to-search, hardware-key shortcut bindings, home-screen widgets, automatic wallpaper switching (lock-screen synced), double-tap to sleep, and icon pack support.
 
 Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set it as your default home screen to get started.
 
-> The screenshots use the Smartisan OS icon pack.
+> The screenshots use the Smartisan OS icon pack. The launcher ships without any icon pack — if you want the same look, download `SmartisanOS-IconPack.apk` from [GitHub Releases](https://github.com/d3ja7u/DuoLauncher/releases) and install it separately.
 
 [![GitHub Release](https://img.shields.io/github/v/release/d3ja7u/DuoLauncher?label=github)](https://github.com/d3ja7u/DuoLauncher/releases/latest)
 [![Gitee Release](https://img.shields.io/badge/gitee-release-c71b36)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
