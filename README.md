@@ -1,14 +1,14 @@
 # DuoLauncher
 
-**简体中文** | [English](README.en.md)
+[简体中文](README.zh.md) | **English**
 
-DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——以标志性的 Duo 三合一环形状态栏与 iOS 界面元素为核心，玻璃质感界面，设计简约清爽，分享给同样喜欢这个风格的朋友们。
+DuoLauncher is a personal project — a minimalist launcher I crafted in the spirit of the iPhone Duo style: the signature Duo trinity ring status bar and iOS interface elements at its heart, with glass-style surfaces, simple and clean by design. It is shared with everyone who loves this style as much as I do.
 
-内置功能：双风格状态栏、音乐胶囊、程序坞与全局程序坞、应用资源库、侧滑搜索、实体按键快捷绑定、桌面小组件、壁纸自动切换（锁屏同步）、双击息屏、图标包支持。
+Inside you'll find a dual-style status bar, music capsule, dock and global dock, app library, swipe-to-search, hardware-key shortcut bindings, home-screen widgets, automatic wallpaper switching (lock-screen synced), double-tap to sleep, and icon pack support.
 
-为 **Unihertz Titan 2 / Elite 等全键盘机型**精心适配，设为默认桌面即可使用。
+Hand-tuned for full-keyboard devices such as **Unihertz Titan 2 / Elite**; set it as your default home screen to get started.
 
-> 截图使用的图标包为锤子图标包（Smartisan OS）。启动器不自带图标包，需要的话可从 [GitHub Releases](https://github.com/d3ja7u/DuoLauncher/releases) 下载 `SmartisanOS-IconPack.apk` 单独安装。
+> The screenshots use the Smartisan OS icon pack. The launcher ships without any icon pack — if you want the same look, download `SmartisanOS-IconPack.apk` from [GitHub Releases](https://github.com/d3ja7u/DuoLauncher/releases) and install it separately.
 
 [![GitHub Release](https://img.shields.io/github/v/release/d3ja7u/DuoLauncher?label=github)](https://github.com/d3ja7u/DuoLauncher/releases/latest)
 [![Gitee Release](https://img.shields.io/badge/gitee-release-c71b36)](https://gitee.com/d3ja7u/DuoLauncher/releases/latest)
@@ -16,364 +16,364 @@ DuoLauncher 是我个人基于 iPhone Duo 风格制作的极简启动器——�
 
 | <img src="screenshots/01-home.jpg" width="100%"> | <img src="screenshots/03-library-categories.jpg" width="100%"> | <img src="screenshots/04-library-list.jpg" width="100%"> | <img src="screenshots/06-search.jpg" width="100%"> |
 |:---:|:---:|:---:|:---:|
-| 桌面 | APP资源库（分类） | APP资源库（列表） | 全局搜索 |
+| Home | App Library (Categories) | App Library (List) | Global Search |
 | <img src="screenshots/09-home-bottom-dock.jpg" width="100%"> | <img src="screenshots/16-global-dock.jpg" width="100%"> | <img src="screenshots/02-music-capsule-home.jpg" width="100%"> | <img src="screenshots/05-player-panel.jpg" width="100%"> |
-| 程序坞（底部） | 全局程序坞 | 音乐胶囊（桌面） | 音乐胶囊（应用内） |
+| Dock (Bottom) | Global Dock | Music Capsule (Home) | Music Capsule (In-App) |
 | <img src="screenshots/13-system-settings-ios.jpg" width="100%"> | <img src="screenshots/12-system-settings-duo.jpg" width="100%"> | <img src="screenshots/11-notification-shade.jpg" width="100%"> | <img src="screenshots/10-control-center.jpg" width="100%"> |
-| 状态栏 · iOS 风格 | 状态栏 · Duo 风格 | 通知栏 | 控制中心 |
+| Status Bar · iOS Style | Status Bar · Duo Style | Notification Shade | Control Center |
 | <img src="screenshots/14-settings-statusbar.jpg" width="100%"> | <img src="screenshots/07-settings.jpg" width="100%"> | <img src="screenshots/15-settings-interaction.jpg" width="100%"> | <img src="screenshots/08-shortcut-keys.jpg" width="100%"> |
-| 设置 · 状态栏 | 设置 · 外观 | 设置 · 交互 | 按键设置 |
+| Settings · Status Bar | Settings · Appearance | Settings · Interaction | Shortcut Keys |
 
-> 截图均为 Unihertz Titan 2 Elite 真机运行截图（v2.0.1），展示的是中文界面；界面语言会跟随设备，也可在「设置 → 系统 → 语言」里手动切换。
+> All screenshots were taken on a Unihertz Titan 2 Elite (v2.0.1) and show the Chinese UI. The interface language follows the device or can be changed in Settings → System → Language.
 
 ---
 
-## 一、主要特性
+## 1. Features
 
-| 特性 | 说明 |
+| Feature | Details |
 |---|---|
-| 玻璃拟态外观 | 程序坞、搜索胶囊、设置卡片都用实时模糊玻璃，模糊强度与深浅可调 |
-| 两种状态栏风格 | **Duo 风格**：环形电量 + 信号点 + WiFi + 品牌 Logo 三合一；**iOS 风格**：左时间、右信号 / WiFi / 电量，替代安卓原生状态栏。可左右切换、可 24 小时制；品牌 Logo 内置苹果、黑莓等 33 款，也可用自定义图片 |
-| 系统状态栏替换 | 安装 DuoStatus 模块（需 Root + LSP 框架）后，锁屏、通知栏、控制中心和应用内的状态栏全部换成 Duo / iOS 风格，锁屏和通知面板左上角还能显示日期；模块支持静默自动更新 |
-| 程序坞（原侧边栏） | 屏幕右侧（或左侧 / 底部）竖排常用应用，可编辑、可排序、图标尺寸单独缩放 |
-| 全局程序坞 | 屏幕左 / 右边缘有触控条，从边缘向内滑出玻璃面板，任意应用中可用。面板内容四选一：最近使用 / 桌面程序坞 / 自定义应用 / 混合。挂载侧可切换、触控条可上下拖动调位、长度可调，锁屏自动隐藏、沉浸式全屏自动收起，并定时微调位置防烧屏 |
-| 音乐胶囊 | 悬浮在屏幕顶部的状态栏胶囊，浮在任意应用上方，播放时自动出现、暂停后自动隐藏：圆形封面 + 律动频谱（颜色跟随封面）。点一下展开播放面板：点封面或歌名打开播放器、收藏、可拖动进度条、上一首 / 暂停 / 下一首，音乐支持时还可开关歌词显示。胶囊上左右滑动切歌，长按暂停并收起胶囊。面板固定宽度、弹出时背景虚化、点空白处关闭；胶囊的大小、圆角、配色、弹窗留白都能在「设置 → 音乐胶囊」里调 |
-| App 资源库 | 分类卡视图 + iOS 风格 A–Z 字母列表，右侧字母索引条可点可拖 |
-| 桌面小组件 | 长按主屏空白 → 添加系统小组件，自由摆放、拖拽、按行列调整大小；选择器自带搜索框，输名字就能快速找到想要的小组件 |
-| 全局搜索 | 应用 + 通讯录联系人 + 网页搜索三合一；回车直达首个结果，网页用系统默认浏览器打开 |
-| 字母键快捷键 | 字母键绑定应用或系统功能，短按 / 长按分别设置。默认只在桌面拦截按键；「其他应用内长按触发」默认开、「短按触发」默认关（应用里短按字母就是正常打字）。打字时自动让位（微信 / 企业微信 / 闲鱼等重点适配）；关闭的档位不再拦截按键，哔哩哔哩短按 F 全屏这类应用自带快捷键照常可用 |
-| 镜像通知图标 | 桌面状态栏镜像显示系统通知图标，通知已读 / 清除后自动消失（需安装 DuoStatus LSP 模块） |
-| 通知角标 | 图标右上角未读数字，苹果风格描边气泡，8 种颜色可选 |
-| 手势 | 下滑分段呼出通知栏 / 控制中心、右滑呼出搜索、双击息屏 |
-| 图标包 | 支持 Smartisan 等第三方图标包，单个应用也能手动挑图标 |
-| 锁屏及桌面壁纸自动切换 | 相册多选导入壁纸，按设定间隔自动轮换，桌面上滑立即切下一张；开启「同步锁屏壁纸」后锁屏与桌面同步切换 |
-| 分类管理 | 按应用类型自动归类，也可逐个应用手动指定分类，支持隐藏应用 |
-| 多语言界面 | 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia / Tiếng Việt / Türkçe 九种，默认跟随设备语言，设置里可手动指定 |
-| 内置用户指南 | 设置最下方一页说明，按主屏 / 资源库 / 搜索 / 程序坞 / 音乐胶囊 / 手势按键 / 备份分节，跟随界面语言 |
-| 空桌面起步 | 新安装默认主屏不放任何应用图标，桌面完全由自己布置 |
-| 设置备份 | 一键导出 / 导入 JSON，覆盖主屏布局、程序坞、文件夹、分类、图标、语言等全部设置 |
-| 长按打开主屏菜单 | 长按主屏空白处弹出菜单：编辑主屏幕 / 添加应用 / 添加系统小组件 / 启动器设置 / 更换壁纸 |
-| 底部无图标 | 主屏底部不再有设置 / 搜索图标；设置走长按空白，搜索走最左页右滑或程序坞动作 |
+| Glassmorphism | Live-blurred glass for the dock, search pill and settings cards; adjustable blur intensity and light/dark glass |
+| Two status-bar styles | **Duo style**: ring battery + signal dots + WiFi + brand logo, all in one; **iOS style**: time on the left, signal / WiFi / battery on the right. Switchable side, 12/24-hour clock; 33 built-in brand logos (Apple, BlackBerry and more) plus custom images |
+| System status-bar replacement | With the DuoStatus module (Root + LSP framework), the status bar on the lock screen, notification shade, control center and inside apps is replaced by the Duo / iOS style, with a date readout at the top-left of the lock screen and shade; the module updates itself silently |
+| Dock (formerly sidebar) | A vertical column of favorite apps on the right (or left / bottom); fully editable, reorderable, with its own icon scale |
+| Global dock | A touch bar on the left or right screen edge; swipe inward to open a glass panel, in any app. Panel content: recent apps / desktop dock / custom apps / mixed. Mount side switchable, tab draggable vertically with adjustable length, hidden on the lock screen, auto-retracted in immersive fullscreen, with periodic micro-shifts against burn-in |
+| Music capsule | A status-bar capsule that floats above any app, appearing automatically while music plays and hiding again once it is paused: round cover art + animated spectrum tinted from the cover. Tap to expand a fixed-width playback panel: tap the cover or track title to open the player; it also has favorite, draggable seek bar, previous / pause / next, and a lyrics toggle when the music app supports it. Swipe the capsule sideways to change tracks; long-press to pause and hide it. Tap outside to close; the capsule's size, corner radius, colors and card padding are all adjustable in Settings → Music Capsule |
+| App Library | Category cards plus an iOS-style A–Z list; the right-hand index bar supports tap and drag |
+| Home-screen widgets | Long-press an empty home area to add system widgets, place, drag and resize them by columns and rows; the picker has a search box to find widgets by name |
+| Unified search | Apps + phone contacts + web search in one place; Enter opens the first result, web search opens in the default browser |
+| Letter-key shortcuts | Bind letter keys to apps or system actions with separate short-press and long-press bindings. By default keys are only intercepted on the home screen; "Trigger in other apps (long press)" is ON and "(short press)" is OFF by default, so typing in apps stays normal. Yields automatically while you type (WeChat, WeCom, Xianyu and similar are specifically handled); a disabled slot no longer intercepts the keypress, so an app's own shortcuts (e.g. Bilibili F-for-fullscreen) keep working |
+| Mirrored notification icons | The desktop status bar can mirror system notification icons, cleared automatically once read or dismissed (requires the DuoStatus LSP module) |
+| Notification badges | Unread counts on icons, Apple-style outlined bubbles, 8 colors |
+| Gestures | Split swipe-down for notifications / quick settings, swipe right for search, double-tap to sleep |
+| Icon packs | Third-party packs (e.g. Smartisan) with per-app manual icon override |
+| Lock screen & home wallpaper auto-rotation | Multi-select wallpapers from your album; they rotate on a set interval, and swiping up on the home screen switches to the next one instantly; with "Sync lock screen wallpaper" on, the lock screen and home screen switch together |
+| Category management | Automatic grouping by app type, manual per-app override, hide apps |
+| **Multilingual UI** | Simplified Chinese, Traditional Chinese, English, Japanese, Korean, Spanish, Bahasa Indonesia, Vietnamese and Turkish; follows the device language automatically, with a manual override in Settings |
+| **Built-in user guide** | A page at the bottom of Settings covering home screen, library, search, dock, music capsule, gestures, keys and backup; follows the UI language |
+| **Clean start** | A fresh install leaves the home screen grid empty; you decide what goes on it |
+| **Settings backup** | Export / import a JSON file covering home layout, dock, folders, categories, icons, language and every other setting |
+| **Long-press for the home menu** | Long-press an empty home area for Edit Home Screen / Add App / Add System Widget / Launcher Settings / Change Wallpaper |
+| **No bottom icons** | The bottom-left Settings and bottom-right Search icons are gone; Settings opens from long-press, Search from swipe-right on the leftmost page or a dock action |
 
 ---
 
-## 二、操作说明
+## 2. Usage
 
-### 1. 桌面
+### 2.1 Home screen
 
-- **新安装默认是空主屏**：桌面网格不放任何应用图标（右侧仍保留一排默认程序坞）。想放图标，长按主屏空白处 → **添加应用到主屏幕**，或在 App 资源库里长按应用后选「添加到主屏幕」。已有配置升级后不会被清空。
-- **打开应用**：点图标。
-- **翻页**：左右滑动。默认右滑为「回上一页」，最左页再右滑会打开搜索（见手势）。
-- **移动 / 排序图标**：长按图标拖到目标位置，桌面会自动让位。
-- **编辑主屏幕**：长按主屏空白处 → 「编辑主屏幕」，图标抖动且左上角出现 iOS 风格 `-`。点 `-` 弹出「从主屏幕移除 / 卸载应用 / 取消」——「从主屏幕移除」只把图标收回 App 资源库，**不会卸载应用**。长按图标仍可调出更多菜单（换图标 / 应用信息 / 卸载）。再次长按空白处，在菜单里点「完成编辑」退出。
-- **主屏幕菜单**（长按主屏空白处）：编辑主屏幕 / 添加应用到主屏幕 / 添加系统小组件 / 启动器设置 / 更换壁纸。
-- **底部没有常驻图标**：主屏底部只剩页面指示点；设置从上面的菜单进入，搜索走最左页右滑，也可在程序坞动作里添加「搜索」按钮直接打开。
+- **A fresh install starts empty**: no app icons are placed on the home grid (the default dock is still there). To add one, long-press an empty home area → **Add App to Home**, or long-press an app in the App Library. Upgrading an existing setup never clears your icons.
+- **Open an app**: tap its icon.
+- **Change page**: swipe left or right. By default, swiping right goes back one page; swiping right on the leftmost page opens Search (see Gestures).
+- **Move / reorder icons**: long-press and drag; the grid makes room automatically.
+- **Edit Home Screen**: long-press an empty home area → **Edit Home Screen**. Icons jiggle and an iOS-style `-` badge appears at their top-left. Tapping `-` offers **Remove from Home Screen / Uninstall / Cancel** — removing from the Home Screen only sends the icon back to the App Library and does **not** uninstall the app. Long-pressing an icon still opens the full menu (change icon / app info / uninstall). Long-press the empty area again and choose Done in the menu to exit edit mode.
+- **Home menu** (long-press an empty home area): Edit Home Screen / Add App to Home / Add System Widget / Launcher Settings / Change Wallpaper.
+- **No persistent bottom icons**: only the page indicator dots remain at the bottom; Settings opens from the menu above, Search from swipe-right on the leftmost page, or with a Search action added to the dock.
 
-### 2. 程序坞（原侧边栏）
+### 2.2 Dock
 
-屏幕右侧竖排的常用应用，点一下直接打开；显示位置可选右 / 左 / 底部。程序坞放了多少个图标，行间距会自动收紧，避免与主屏图标挤在一起。
+The former sidebar, now called the dock, with a new bottom position option. A vertical strip of frequently used apps on the right edge. Tap to launch. Spacing tightens automatically as you add icons so it does not crowd the home icons.
 
-- 显示 / 隐藏：设置 → 程序坞 → **显示程序坞**。关掉后主屏图标不再为程序坞留白，顶部状态指示器仍保留。
-- 位置：设置 → 程序坞 → 显示位置（右 / 左 / 底部）。
-- 内容：设置 → 程序坞 → 编辑程序坞，可添加应用或操作按键、拖拽调整顺序。
-- 尺寸：设置 → 程序坞 → 坞图标大小（与主屏图标分开控制）。
-- 长按程序坞图标：编辑程序坞 / 从程序坞移除 / 应用信息。
+- Show / hide: Settings → Dock → **Show dock**. When off, home icons use the full width; the status indicator stays.
+- Position: Settings → Dock → Position (Right / Left / Bottom).
+- Contents: Settings → Dock → Edit Dock — add apps or action buttons, drag to reorder.
+- Size: Settings → Dock → Dock icon size (separate from home icon size).
+- Long-press a dock icon: Edit Dock / Remove from Dock / App Info.
 
-### 3. 全局程序坞
+### 2.3 Global dock
 
-屏幕左 / 右边缘有一条触控条，从边缘向内滑即可呼出玻璃面板，**任意应用中都能用**（需开启无障碍服务）。
+A touch bar sits on the left or right edge of the screen; swipe inward from the edge to open the glass panel — **usable in any app** (requires the accessibility service).
 
-- 总开关与挂载：设置 → 全局程序坞 → 开启全局程序坞、挂载位置（左 / 右）。
-- 面板内容四选一：最近使用 / 桌面程序坞 / 自定义应用 / 自定义+最近。自定义应用可增删与排序；「最近」数据源可选系统最近（需授予使用情况访问权限）或启动器内最近。
-- 触控条：按住上下拖动可调位置，长度可调（48–160dp）。锁屏自动隐藏；前台进入沉浸式全屏（看图、看视频）时自动收起、退出全屏自动恢复；还会定时微调位置防烧屏。
+- Master switch and mount side: Settings → Global Dock → Enable, Mount position (Left / Right).
+- Panel content, four choices: Recent apps / Desktop dock / Custom apps / Mixed. Custom apps can be added, removed and reordered; the recent source can be system recents (needs usage access) or launcher-local recents.
+- Touch bar: drag it vertically to reposition, adjust its length (48–160dp). Hidden on the lock screen; auto-retracted while the foreground app is in immersive fullscreen and restored on exit; shifts slightly from time to time to prevent burn-in.
 
-### 4. App 资源库
+### 2.4 App Library
 
-在桌面左滑进入（开启「反转左右滑页方向」后出现在左边）。有两种**互斥**视图：
+Swipe left from the home screen (or right, if **Reverse swipe direction** is enabled). Two **mutually exclusive** views:
 
-| 视图 | 内容 | 切换方式 |
+| View | Content | How to switch |
 |---|---|---|
-| 分类卡视图 | 3 列玻璃卡，每张卡内是同类应用，带分类名 | 点右上角「列表」图标，或在页面顶部下拉 |
-| 字母列表视图 | iOS 风格 A–Z 分组列表，铺满全屏 | 点右上角「四宫格」图标，或在页面顶部下拉 |
+| Category cards | 3-column glass cards, each holding apps of one category | Tap the list icon in the top-right, or pull down at the top of the page |
+| A–Z list | Full-screen iOS-style grouped list | Tap the grid icon, or pull down at the top of the page |
 
-- 分类卡视图里点卡片空白处（或第 4 格文件夹位）会弹出该分类的全部应用。
-- 列表视图右侧有 A–Z 索引条：**点按或上下拖动**都能直达分组，命中时中间会浮出大字母气泡。索引条只在列表视图出现，只在内容滚过顶部后淡入。
-- 下拉切换视图只在**页面已经在顶部**时生效，从列表中段滑回顶部再下拉不会误切。
-- 中文应用按**拼音首字母**分组（爱酱 → A，哔哩哔哩 → B），数字和符号归到 `#` 组并排在最后。
+- In card view, tapping empty space in a card (or its 4th folder slot) opens all apps in that category.
+- The A–Z index bar on the right supports **tap and vertical drag**; a large letter bubble appears on hit. It only exists in list view and fades in after the content has scrolled.
+- Pull-to-switch only fires when the list is **already at the top**, so scrolling back up from the middle won't trigger it by accident.
+- Chinese app names are grouped by **pinyin initial** (爱酱 → A, 哔哩哔哩 → B). Numbers and symbols go to `#`, always last.
 
-### 5. 搜索
+### 2.5 Search
 
-两种方式打开：在主屏（最左页）**右滑**，或在程序坞动作里添加「搜索」后点按。设置 → 手势可关掉右滑手势。
+Open it by **swiping right on the home screen** (the leftmost page), or with a Search action added to the dock. The swipe gesture can be turned off in Settings → Gestures.
 
-- **应用**：输入即按名称 / 包名过滤；未输入时显示「最近常用」，数量可选 0 / 5 / 10 / 15 / 20 个（选 0 即不显示）。
-- **联系人**：按姓名、号码匹配通讯录（首次使用会申请「读取通讯录」权限）。点条目打开联系人详情，点右侧电话图标直接拨号。
-- **网页搜索**：结果底部一条「使用 百度 / 必应 / 谷歌 搜索」。点它、或在没有应用 / 联系人命中时直接回车，都用**系统默认浏览器**打开，应用内不嵌网页。
-- **回车直达**：键盘按搜索 / 回车，按顺序打开第一个结果（应用 → 联系人 → 网页搜索）。
-- **搜索设置**：搜索页右上角齿轮，或设置 → 搜索，可改最近常用数量、搜索引擎、是否搜索联系人；显示搜索栏、显示搜索页面在设置 → 搜索里，两处状态同步。
-- 关闭方式：**左滑**、**上滑**、**返回键**（关闭时会主动收起输入法，不会在桌面底部留下键盘快捷栏）。
+- **Apps**: filters names and package names as you type. With an empty query it shows **Recent** apps — the count is configurable (0 / 5 / 10 / 15 / 20); 0 hides the section.
+- **Contacts**: matches names and phone numbers (the Contacts permission is requested on first use). Tap a row to open the contact, tap the phone icon to dial directly.
+- **Web search**: a "Search with Baidu / Bing / Google" row at the bottom. Tapping it — or pressing Enter when no app or contact matches — opens the **system default browser**; there is no embedded web view.
+- **Enter = first result**: pressing Search / Enter on the keyboard opens the first result in order (app → contact → web search).
+- **Search settings**: the gear in the top-right of the search page, or Settings → Search, controls the recent count, search engine and contact toggle; the search bar and the whole search page can be turned off in Settings → Search. Both edit the same state.
+- To close: **swipe left**, **swipe up**, or press **Back**. The IME is explicitly hidden on close, so no keyboard toolbar is left behind on the home screen.
 
-### 6. 字母键快捷键
+### 2.6 Letter-key shortcuts
 
-字母键可绑定应用或系统功能，**短按与长按分别设置**，在任意应用中生效（需开启无障碍服务）。设置 → 按键设置 → 字母快捷键。
+Bind apps or system actions to letter keys with **separate short-press and long-press bindings**; they work in any app (requires the accessibility service). Settings → Shortcut Keys → Letter shortcuts.
 
-- 默认：「其他应用内短按触发」关、「其他应用内长按触发」开——应用里短按字母就是正常打字，长按才触发快捷键；两个开关都能在 设置 → 按键设置 里随时切换。
-- 打字时自动让位：焦点在输入框、或微信 / 企业微信 / 闲鱼等应用里输入文字时，快捷键不会抢按键。
-- 「短按触发」「长按触发」任一档位关闭后，对应按键仅在桌面生效，且不再拦截按键——应用内的短按 / 长按会完整透传给前台应用（如哔哩哔哩短按 F 全屏等应用自带快捷键恢复正常）。
-- 字母键已被系统快捷键占用时以橙色标记，可跳转系统「快捷键设置」页清除；启动器内绑定与系统页绑定互相兼容。
+- Defaults: "Trigger in other apps (short press)" OFF, "(long press)" ON — short-pressing a letter in apps types normally, long-pressing fires the shortcut; both switches live in Settings → Shortcut Keys.
+- Shortcuts yield while you type: focus in an input field, or typing in WeChat / WeCom / Xianyu and similar apps, never triggers a shortcut.
+- Turning either switch off makes that key home-screen-only and stops intercepting it, so keypresses pass through to the foreground app (e.g. an app's own F-for-fullscreen shortcut works again).
+- Letter keys already taken by system shortcuts are marked in orange; tap through to the system shortcut settings to clear them. Launcher bindings and system bindings coexist.
 
-### 7. 手势一览
+### 2.7 Gestures
 
-| 手势 | 作用 | 备注 |
+| Gesture | Action | Notes |
 |---|---|---|
-| 左滑 / 右滑 | 翻页 | 资源库在最右（或最左）一页 |
-| **右滑（最左页）** | 打开搜索 | 其它页右滑仍是翻回上一页 |
-| **下滑 · 左半屏** | 通知栏 | 累计下滑 ≥ 96dp 触发 |
-| **下滑 · 右半屏** | 控制中心（快捷开关） | 起手点在哪半屏就开哪个 |
-| **双击桌面空白** | 息屏 | 需开启无障碍服务 |
-| **长按空白** | 打开主屏菜单 | 编辑 / 添加应用 / 添加小组件 / 设置 / 壁纸都在这里 |
+| Swipe left / right | Change page | App Library sits at the far right (or far left) |
+| **Swipe right (leftmost page)** | Open Search | On other pages it still goes back one page |
+| **Swipe down · left half** | Notifications | Fires after ≥ 96dp of accumulated travel |
+| **Swipe down · right half** | Quick Settings | The half where the gesture starts decides which panel opens |
+| **Double-tap empty area** | Sleep | Requires the accessibility service |
+| **Long-press empty area** | Open the home menu | Edit / Add App / Add Widget / Settings / Wallpaper are all here |
 
-> 下滑只接管竖直方向，与左右翻页、图标长按拖拽互不干扰；小幅滑动不会误触发。
+> The swipe-down handler only claims vertical drags. It does not interfere with page swipes or icon long-press drags, and short swipes are ignored.
 
-### 8. 通知角标
+### 2.8 Notification badges
 
-1. 设置 → 外观 → 主屏幕 → 通知角标：授予「通知使用权」（`NotificationListenerService`）。
-2. 打开「显示未读角标」，并选一个角标颜色（红 / 粉 / 橙 / 绿 / 蓝 / 紫 / 石墨 / 黑）。
-3. 图标右上角出现数字，点开应用后自动清除。
+1. Settings → Appearance → Home Screen → Notification badges: grant **Notification access** (`NotificationListenerService`).
+2. Enable **Show unread badges** and pick a color (red / pink / orange / green / blue / purple / graphite / black).
+3. A number appears on the icon and clears when you open the app.
 
-计数口径：一般应用按通知条数统计；微信、QQ 这类会合并通知的应用，读取通知自带的 `android.number` 数值。
+Counting: most apps count notifications; apps that bundle them (WeChat, QQ) use the notification's own `android.number` value.
 
-### 9. 应用的右键菜单（长按）
+### 2.9 App context menu (long-press)
 
-在编辑模式或资源库里长按图标，可以：
+In edit mode or in the App Library, long-press an icon to:
 
-- 添加到主屏幕（主屏为空时最常用）
-- 更换图标（从当前图标包里手挑一个）
-- 应用信息（系统应用详情页）
-- 卸载应用
+- Add to Home Screen (most useful when the home screen is empty)
+- Change Icon (pick manually from the active icon pack)
+- App Info (system app details page)
+- Uninstall
 
-### 10. 桌面小组件
+### 2.10 Home-screen widgets
 
-长按主屏空白处 → **添加系统小组件**：顶部搜索框输入名字即可快速定位，点一下就把小组件放到桌面。长按小组件可拖动换位置、调整大小（按行列）、或移除。小组件里的应用图标可以直接点开对应应用。
+Long-press an empty home area → **Add System Widget**: type a name in the search box to find it quickly, tap to drop it on the home screen. Long-press a widget to move it, resize it (by columns and rows) or remove it. App icons inside widgets open the corresponding app directly.
 
 ---
 
-## 三、设置项
+## 3. Settings
 
-设置分四个 tab：**外观 / 状态栏 / 交互 / 系统**，tab 内再按分组陈列：
+Settings is organized into four tabs — **Appearance / Status Bar / Interaction / System** — each holding several groups:
 
-| Tab | 分组 | 主要设置 |
+| Tab | Group | Main items |
 |---|---|---|
-| 外观 | 主屏幕 | 图标行列、状态栏与页面点、翻页方向与布局锁定、批量添加 / 清除、App 资源库与通知角标 |
-| 外观 | 程序坞 | 显示程序坞、显示位置（右 / 左 / 底部）、编辑程序坞、图标大小与玻璃 |
-| 外观 | 图标与壁纸 | 透明图标、图标包、玻璃模糊强度、壁纸轮换 |
-| 状态栏 | 应用内状态栏 | 应用内状态栏样式（Duo / iOS）与显示 |
-| 状态栏 | 系统状态栏 | 锁屏、通知栏与控制中心的状态栏替换（需 Root 与 DuoStatus 模块） |
-| 状态栏 | 桌面状态栏 | 时钟、通知镜像图标、Logo 位置（叠在时间上方 / 时间左侧）、布局与间距 |
-| 状态栏 | 模块环境 | DuoStatus 模块安装与运行状态、静默自动更新 |
-| 交互 | 音乐胶囊 | 胶囊显示、大小与配色；手势在「手势」分组 |
-| 交互 | 手势 | 双击息屏、下滑呼出通知栏 / 控制中心、右滑搜索、音乐胶囊手势 |
-| 交互 | 按键设置 | 系统快捷键与字母键快捷键，短按 / 长按分设，应用内触发开关（默认：短按关、长按开） |
-| 交互 | 搜索 | 搜索引擎、最近常用数量、搜索联系人、显示搜索栏 / 搜索页 |
-| 系统 | 更新与关于 | 检查更新、备份与恢复、隐私与统计、默认桌面、语言与版本；用户指南 / 新手引导 / 赞助打赏 |
+| Appearance | Home Screen | Icon grid, status bar and page dots, swipe direction and layout lock, batch add / remove, App Library and notification badges |
+| Appearance | Dock | Show dock, position (right / left / bottom), edit dock, icon size and glass |
+| Appearance | Icons & Wallpaper | Transparent icons, icon pack, glass blur intensity, wallpaper rotation |
+| Status Bar | In-App Status Bar | Status bar style (Duo / iOS) and display inside apps |
+| Status Bar | System Status Bar | Replace the status bar on the lock screen, notification shade and control center (needs Root + DuoStatus module) |
+| Status Bar | Desktop Status Bar | Clock, mirrored notification icons, logo position (stacked above time / left of time), layout and spacing |
+| Status Bar | Module Environment | DuoStatus module installation and runtime status, silent auto-update |
+| Interaction | Music Capsule | Show capsule, size and colors; gestures live on the Gestures page |
+| Interaction | Gestures | Double-tap sleep, swipe-down panels, swipe-right search, capsule gestures |
+| Interaction | Shortcut Keys | System shortcuts and letter keys, short / long press, in-app trigger switches (defaults: short-press off, long-press on) |
+| Interaction | Search | Search engine, recent count, contacts, search bar / page toggles |
+| System | Updates & About | Update checks, backup and restore, privacy and statistics, default launcher, language; user guide / onboarding / sponsor |
 
-入口：长按主屏空白处 → 启动器设置。
+Open it by long-pressing an empty home area → Launcher Settings.
 
-### 多语言（新增越南语、土耳其语）
+### 3.1 Language (Vietnamese and Turkish added)
 
-内置**简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia / Tiếng Việt / Türkçe** 九套界面文案。
+DuoLauncher ships with **Simplified Chinese**, **Traditional Chinese**, **English**, **Japanese**, **Korean**, **Spanish**, **Bahasa Indonesia**, **Vietnamese** and **Turkish**.
 
-- 默认**跟随设备语言**：系统语言（含 Android 13+ 的「按应用设定语言」）为已支持的语种时自动切换，其它语言回退中文。
-- 手动指定：设置 → 系统 → **语言** → 跟随系统 / 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia / Tiếng Việt / Türkçe。选择后立即生效，且切换完仍停留在设置页，方便对照。
-- 语言名在列表里一律用该语言自己的文字显示（如「繁體中文」「日本語」），不随当前界面语言翻译。
-- 选择保存在本机，重启后依然有效；手动选择优先于系统语言，选「跟随系统」即交还给系统。
-- 应用分类名、快捷动作名、日期与星期都会跟随语言；你自己起的文件夹名、便签等内容不会被翻译。
+- By default it **follows the device language** — including per-app language set in Android 13+ system settings. Other device locales fall back to Chinese.
+- To override: Settings → System → **Language** → choose Follow system / 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / Bahasa Indonesia / Tiếng Việt / Türkçe. The change applies immediately and Settings stays open so you can see the result.
+- Language names are always shown in their own script (e.g. 繁體中文, 日本語) rather than translated into the current interface language.
+- The choice is persisted locally and survives restarts. A manual choice always takes priority over the device language; pick **Follow system** to give control back to the system.
+- App labels, category names, dates and weekday names follow the active language. User data you created (folder names, notes) is never translated.
 
-译文在 `app/src/main/res/values/`（英文骨架）、`values-zh/`、`values-zh-rTW/`、`values-ja/`、`values-ko/`、`values-es/`、`values-in/`、`values-vi/`、`values-tr/`；`util/Lang.kt` 负责语言切换，并提供 `Lang.s()` 供非 Composable 代码取文案。
+Translations live in `app/src/main/res/values/` (English base), `values-zh/`, `values-zh-rTW/`, `values-ja/`, `values-ko/`, `values-es/`, `values-in/`, `values-vi/` and `values-tr/`. `util/Lang.kt` handles locale switching and exposes `Lang.s()` for string lookups outside composables.
 
-### 设置备份与恢复
+### 3.2 Backup and restore
 
-设置 → **备份与恢复**：
+Settings → **Backup and restore**:
 
-- **导出设置**：弹出系统「保存文件」对话框，默认名 `DuoLauncher-backup-年月日-时分.json`，保存位置由你自己选（本机、网盘、发给另一台设备都可以）。
-- **导入设置**：选一份之前导出的 JSON，先弹出摘要（导出时间、版本、主屏 / 程序坞 / 文件夹 / 隐藏应用 / 小组件数量）供核对，确认后才覆盖当前配置并自动重启启动器。
+- **Export settings**: opens the system "Save file" dialog. The suggested name is `DuoLauncher-backup-YYYYMMDD-HHmm.json` and you choose where it goes (local storage, cloud drive, another device).
+- **Import settings**: pick a previously exported JSON. A summary is shown first (export time, version, counts of home icons / dock items / folders / hidden apps / widgets); only after confirming does it replace the current configuration and restart the launcher.
 
-备份是整份本地配置：主屏布局与排序、程序坞、文件夹、隐藏应用、分类与单个应用的图标覆盖、图标包、外观与手势、角标设置、搜索设置、界面语言、更新源与更新检查记录。**不包含**匿名统计 ID（单独存放，导入别人的备份不会串号）、通知角标已读状态、壁纸图片、应用数据、通讯录和账号。文件只写到你选择的位置，不会自动上传，导入时也不会读取别处的数据。
+A backup holds the full local configuration: home layout and order, dock, folders, hidden apps, categories and per-app icon overrides, icon pack, appearance and gestures, badge settings, search settings, UI language, update source and update-check records. It **does not** contain the anonymous statistics ID (kept separately, so importing someone else's backup cannot mix IDs), badge read state, wallpaper images, app data, contacts or accounts. The file is written only to the location you pick — nothing is uploaded, and importing reads only that one file.
 
-导入是**整体覆盖**、不能只挑某一项，建议先导出一份当前设置留底。跨设备恢复时，备份里引用了本机未安装应用的图标会被自动忽略，其余布局保持不变。
+Import **replaces everything**; there is no per-item selection, so export your current setup first. When restoring on another device, icons referencing apps that are not installed there are skipped; the rest of the layout is preserved.
 
 ---
 
-## 四、权限说明
+## 4. Permissions & privacy
 
-| 权限 / 服务 | 用途 | 是否必需 |
+| Permission / service | Purpose | Required? |
 |---|---|---|
-| 通知使用权 | 读取未读通知条数以显示角标 | 需要角标才开 |
-| 无障碍服务（DuoLauncher 息屏服务） | 双击息屏；下滑呼出通知栏 / 控制中心的备用通道；全局程序坞边缘触控条；字母键快捷键 | 用到对应功能才开 |
-| `EXPAND_STATUS_BAR` | 展开通知栏 / 快捷开关面板 | 普通权限，安装即授予 |
-| `QUERY_ALL_PACKAGES` | 列出并启动已安装应用 | 必需 |
-| `READ_CONTACTS` | 在搜索结果里匹配通讯录联系人 | 可选，按需申请 |
-| `REQUEST_DELETE_PACKAGES` | 卸载应用 | 可选 |
-| `REQUEST_INSTALL_PACKAGES` | 在线更新时调起系统安装器（需用户在系统设置里允许「安装未知来源应用」） | 可选，仅手动点「下载并安装」时用到 |
-| `INTERNET` | 检查更新、在线下载安装、可选的匿名使用统计 | 可选，关掉这两项后不产生业务请求 |
-| `BIND_APPWIDGET` | 承载桌面小组件 | 可选 |
+| Notification access | Read unread counts for badges | Only for badges |
+| Accessibility (DuoLauncher Sleep Service) | Double-tap to sleep; fallback path for opening system panels; global dock edge touch bar; letter-key shortcuts | Enable for the features you use |
+| `EXPAND_STATUS_BAR` | Expand notifications / quick settings | Normal permission, granted at install |
+| `QUERY_ALL_PACKAGES` | List and launch installed apps | Required |
+| `READ_CONTACTS` | Match phone contacts in search results | Optional, requested on demand |
+| `REQUEST_DELETE_PACKAGES` | Uninstall apps | Optional |
+| `REQUEST_INSTALL_PACKAGES` | Opens the system installer for in-place updates (requires granting Install unknown apps in system settings) | Optional, only when you tap Download and install |
+| `INTERNET` | Update checks, in-place downloads and optional anonymous statistics | Optional; no business requests when both are disabled |
+| `BIND_APPWIDGET` | Host home screen widgets | Optional |
 
-布局与偏好只保存在本机 `SharedPreferences`，应用没有账号、不读取也不上传个人内容。**唯一可能离开设备的数据是可关闭的匿名使用统计**（随机匿名 ID + 版本 + 界面语言 + Android API 等级 + 设备机型名 + 上报类型）：首次启动会先询问一次，设置 → 系统 → 更新与关于 可随时关闭，关闭即删除本机匿名 ID。机型仅取通用型号名（如 Titan 2 Elite），不含序列号 / IMEI / Android ID 等唯一标识。详见 [PRIVACY.md](PRIVACY.md)。
+Layouts and preferences are stored locally in `SharedPreferences`. There are no accounts and the app never reads or uploads personal content. **The only data that can leave the device is the opt-out anonymous usage statistic** (random ID + version + UI language + Android API level + device model name + report type): you are asked once on first launch, and Settings → System → Updates & About can turn it off at any time, which immediately deletes the local anonymous ID. The model is only a generic model name (e.g. Titan 2 Elite), with no serial / IMEI / Android ID or other unique identifier. See [PRIVACY.md](PRIVACY.md) for details.
 
 ---
 
-## 五、构建
+## 5. Building
 
-环境要求：
+Requirements:
 
 - JDK 17
-- Android SDK Platform 34（`compileSdk = 34`）
-- Gradle 8.9（随 wrapper 提供）
+- Android SDK Platform 34 (`compileSdk = 34`)
+- Gradle 8.9 (provided by the wrapper)
 
 ```bash
-git clone https://gitee.com/d3ja7u/DuoLauncher.git   # 国内推荐
-# 或：git clone https://github.com/d3ja7u/DuoLauncher.git
+git clone https://gitee.com/d3ja7u/DuoLauncher.git   # recommended in China
+# or: git clone https://github.com/d3ja7u/DuoLauncher.git
 cd DuoLauncher
 
-# 指向本机 Android SDK（该文件不入库）
+# Point to your local Android SDK (this file is not committed)
 echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties
 
 ./gradlew assembleDebug
-# 产物：app/build/outputs/apk/debug/app-debug.apk
+# Output: app/build/outputs/apk/debug/app-debug.apk
 
-# 正式发行包（release 变体：开启 R8 与资源缩减，约 2.1 MB、非 debuggable）
+# Distributable build (release variant: R8 + resource shrinking, ~2.1 MB, not debuggable)
 ./gradlew assembleRelease
-# 产物：app/build/outputs/apk/release/app-release.apk
+# Output: app/build/outputs/apk/release/app-release.apk
 ```
 
-也可以直接用 Android Studio（Koala 及以上）打开根目录。
+You can also open the project root in Android Studio (Koala or newer).
 
-**依赖镜像**：`settings.gradle.kts` 里预置了阿里云镜像（国内构建更快）。若在海外构建卡住，把 `maven { url = uri("https://maven.aliyun.com/...") }` 几行去掉，保留 `google()` / `mavenCentral()` 即可。
+**Dependency mirrors**: `settings.gradle.kts` includes Aliyun mirrors for faster builds in mainland China. If you build outside China, remove the `maven { url = uri("https://maven.aliyun.com/...") }` lines and keep `google()` / `mavenCentral()`.
 
-版本矩阵：
+Version matrix:
 
-| 组件 | 版本 |
+| Component | Version |
 |---|---|
 | AGP | 8.5.2 |
 | Kotlin | 1.9.24 |
 | Compose BOM | 2024.06.00 |
 | Gradle | 8.9 |
 | compileSdk / targetSdk | 34 |
-| minSdk | 28（Android 9） |
+| minSdk | 28 (Android 9) |
 
 ---
 
-## 六、已知限制
+## 6. Known limitations
 
-- **为方屏适配**：布局尺寸、状态栏位置、挖孔避让都是按 1080×1200 / density 331 调的。换到普通 20:9 手机上能跑，但玻璃卡片留白、网格密度需要自行调 `DuoState` 里的默认值。
-- **字母分组依赖拼音**：用 `Transliterator("Han-Latin")` 取汉字首字母，多音字按 ICU 默认读音，个别人名/品牌名可能归错组。
-- **控制中心是一次到位展开**：Android 16 起 `expandSettingsPanel()` 直接展开磁贴面板，没有「先露通知再拉全」的中间态。想看通知请用左半屏。
-- 状态栏的信号格数来自 `TelephonyManager` / `WifiManager` 的强度分级，个别 ROM 上可能显示为满格。
+- **Tuned for a square screen**: spacing, status bar position and cutout padding assume 1080×1200 / density 331. It runs on ordinary 20:9 phones, but glass card padding and grid density will need tweaking in `DuoState`.
+- **Pinyin grouping** uses `Transliterator("Han-Latin")`; polyphonic characters follow ICU's default reading, so a few names may land in the wrong group.
+- **Quick Settings expands in one step**: from Android 16, `expandSettingsPanel()` opens the full tile panel with no intermediate "peek" state. Use the left half of the screen for notifications.
+- Signal strength buckets come from `TelephonyManager` / `WifiManager`; some ROMs report full strength at all times.
 
 ---
 
-## 七、版本记录
+## 7. Changelog
 
-| 版本 | 变更 |
+| Version | Changes |
 |---|---|
-| 2.0.1 | 微信等部分 APP 全局快捷键适配优化；修复小组件相关问题；小组件选择器新增搜索；全局状态栏显示优化（通知 / 控制中心状态栏偶发消失、日期缺失、白底不可见、锁屏重叠等） |
-| 2.0 | 原侧边栏更名「程序坞」并新增底部显示；新增全局程序坞：屏幕边缘触控条向内滑出玻璃面板，任意应用可用；字母键快捷键支持全局触发，短按 / 长按分设，关闭的档位不再拦截按键、输入框自动让位；桌面状态栏可镜像系统通知图标（配合 DuoStatus 模块），修复已读 / 清除后残留；状态栏替换覆盖锁屏与通知 / 控制中心，模块支持静默自动更新；新增首次启动向导与玻璃图标效果（可开关）；设置界面 iOS 风格重构、弹窗统一磨砂玻璃卡片；新增越南语、土耳其语；性能与功耗优化 |
-| 1.8.1 | 音乐胶囊切歌时，歌曲封面左右翻转效果；新增支持 QQ 音乐的歌词开关与收藏；设置中新增「用户指南」，内容随系统语言显示；音乐胶囊的歌词按钮改为图标；开启音乐胶囊时缺少权限，会引导逐项完成授权；优化连接耳机时三合一状态耳机图标显示效果 |
-| 1.8.0 | 音乐胶囊升级支持在任意应用上方状态栏显示，播放时自动显示，暂停后自动隐藏；音乐胶囊支持左右滑动切歌，长按暂停并收起胶囊；新增繁体中文、韩语、西班牙语、印尼语语言支持；优化侧边栏背景显示效果；优化三合一状态显示效果；优化流畅度及性能 |
-| 1.7.2 | 长按桌面小组件可选择「调整大小」，按列数、行数自定义组件尺寸；设置 → 侧边栏新增「侧栏图标间距」；修复关闭「显示搜索页面」后主屏首页空白、新添加的小组件显示在第二页、左右滑动回不到首页的问题；修复小组件移动到其他主屏页面后不显示的问题；修复部分全键盘设备「按键设置」无法正常显示的问题 |
-| 1.7.1 | 修复使用字母快捷键打开应用后输入框仍继续输入字母的问题；修复部分设备使用触摸板左右滑动切换桌面时页面停在两页之间的问题；字母键已被系统快捷键占用时以橙色标记提示，并可直接前往系统设置清除；适配安卓 17，优化桌面图标与小组件移动、图标加载与翻页流畅度，降低功耗 |
-| 1.7.0 | 新增桌面快捷键：为字母键指定应用或功能，短按与长按可分别设置，系统已配置的字母快捷键自动显示并可直达系统设置；新增「锁定布局」；检查更新可选 Gitee 或 GitHub 服务器并可设置检查间隔，发现新版本时桌面底部显示提示，点击即可查看说明并下载安装；设置界面按分类整理并适配平板等大屏；优化图标与小组件的移动体验、图标加载与翻页流畅度，降低功耗；适配安卓 17 |
-| 1.6.1 | 音乐胶囊点击展开播放面板，支持进度拖动、收藏、上一首 / 下一首与歌词入口，长按暂停或继续；面板位置可选靠顶、居中、靠底；状态栏时间与三合一状态可分别关闭；搜索页支持单独关闭搜索栏或整个页面，最近常用数量可选 0（不显示）；优化音乐胶囊频谱显示与专辑封面的加载切换 |
-| 1.6.0 | 主屏幕长按空白可添加应用或系统小组件，图标与小组件可自由摆放、拖进文件夹、拖到屏幕边缘移到相邻一屏；设置 → 分类管理支持新建/重命名/删除分类并可恢复；设置中可隐藏 App 资源库；优化平板等大屏设备的显示效果 |
-| 1.5.16 | 设置 → 双击桌面息屏新增「备用息屏方式」，可选无障碍模式与设备管理员两种方案；优化深色壁纸下桌面时间与三合一状态图标黑白自动切换的判断逻辑；修复备用息屏方式无法开启、已启用备用方式时仍跳转无障碍授权的问题 |
-| 1.5.15 | 进一步优化功耗，全面优化应用性能 |
-| 1.5.14 | 设置 → 壁纸新增「同步锁屏壁纸」开关，开启后锁屏与主屏壁纸同步切换；优化主屏幕滑动体验，降低功耗 |
-| 1.5.13 | 设置新增「壁纸自动切换」（相册多选、按间隔更换、上滑切换）与三合一「显示电量数字」开关；三合一图标随耳机、个人热点、省电模式、充电状态及壁纸明暗自动变化；优化壁纸显示与网络制式显示 |
-| 1.5.12 | 双卡状态下三合一图标改为 Duo 风格双排信号点（上排卡 1、下排卡 2），单卡仍为原样式；设置新增「网络制式显示」5G / LTE 切换；优化双击息屏的无障碍授权状态 |
-| 1.5.11 | 搜索页改为原生分页，切换更顺滑；设置 → 主屏幕新增桌面图标「批量添加」「批量清除」（清除有二次确认）与「新装应用自动加到桌面」开关；修复 5 列以上空白第二页、5G 信号格不一致、「靠下居中」位置 |
-| 1.5.10 | 修复搜索页 / 资源库返回主屏后输入法工具栏残留与闪动，搜索框改用系统原生控件；状态徽标的 WiFi 圆点与移动信号按真实强度显示；修复资源库搜索偶发无法输入 |
-| 1.5.9 | 新增音乐胶囊（封面 + 频谱、轻点打开播放器、长按暂停）与设置开关；主屏新增图标列数 / 行数、侧栏垂直对齐与玻璃浓度；磨砂背景重做，UI 效果大量优化 |
-| 1.5.8 | 修复克隆空间 / 多用户应用（如微信分身）无法正常显示与搜索的问题 |
-| 1.5.6 | 新增可关闭的匿名使用统计：首次启动询问、设置开关 / 上报地址 / 查看统计、关闭即删除匿名 ID；自带零依赖统计服务端脚本；隐私政策三语同步改写 |
-| 1.5.5 | 检查更新支持在线下载并直接安装：下载进度、取消、安装权限引导、私有缓存 + FileProvider、失败回退下载页；订阅源也能拼出 APK 直链 |
-| 1.5.4 | 应用、文档与发版说明术语统一：「熄屏」改为「息屏」 |
-| 1.5.3 | 长按主屏空白可直接进入启动器设置；左下角设置图标、右下角搜索图标支持在设置中隐藏，隐藏后仍可用长按 / 手势进入 |
-| 1.5.2 | 搜索新增联系人 / 网页 / 最近常用，回车直达首个结果；编辑主屏改用 iOS 风格减号；新装默认空主屏；设置支持 JSON 备份与导入 |
-| 1.5.1 | 搜索页改为跟手滑入 / 滑出；修复通知角标（排除常驻通知、已读状态持久化）；改用 release 构建，APK 从 52 MB 降至约 2 MB |
-| 1.5.0 | 多语言界面：简体中文 / English / 日本語，默认跟随设备语言，设置里可手动指定；新增英文版 README |
-| 1.4.1 | 更新源编辑弹窗改为实底、长地址折行显示；保存时自动去掉空白字符 |
-| 1.4.0 | 设置新增「更新」分组：可配置 GitHub Releases 更新源、手动/自动检查更新、失败自动回退官方订阅源 |
-| 1.3.9 | 发版自动化：打 tag 即由 Actions 编译并发布 Release，CI 包与本机同签名可覆盖安装 |
-| 1.3.8 | 设置「关于」的版本号改为从包信息动态读取 |
-| 1.3.7 | 搜索框占位文字精简为「搜索」 |
-| 1.3.6 | 去掉搜索页右上角关闭按钮，保留左滑 / 上滑 / 返回键关闭 |
-| 1.3.5 | 搜索页支持左滑关闭，移除底部提示文案 |
-| 1.3.4 | 桌面右滑打开搜索（仅最左页接管） |
-| 1.3.3 | 下滑手势：左半屏通知栏、右半屏控制中心 |
-| 1.3.2 | 移除下滑搜索；修复退出搜索后键盘快捷栏残留 |
-| 1.3.1 | 资源库拆成「分类卡 / 字母列表」两个互斥视图，索引条加宽；修正字母分组顺序 |
-| 1.3.0 | 资源库新增 iOS 风格 A–Z 字母列表与索引条 |
-| 1.2.x | 玻璃外观调校、通知角标、状态栏位置、去除负一屏 |
+| 2.0.1 | Better global shortcut compatibility for WeChat and select other apps; widget fixes; search box in the widget picker; global status-bar display fixes (status bar occasionally missing in the notification shade / control center, missing date, invisible on light backgrounds, lock-screen overlap) |
+| 2.0 | The former sidebar is renamed "Dock" and can now sit at the bottom; new Global Dock: an edge touch bar that swipes into a glass panel, usable in any app; letter-key shortcuts now work globally in any app with per-key short/long-press switches, disabled slots no longer intercept keys, and typing states are yielded automatically; the desktop status bar can mirror system notification icons (with the DuoStatus module), fixing icons lingering after read/clear; status bar replacement now covers the lock screen and notification/control center, with silent module auto-updates; new first-run onboarding and glass icon effect (optional); iOS-style settings redesign with frosted-glass popups; added Vietnamese and Turkish; performance and battery improvements |
+| 1.8.1 | Album art flips when the track changes in the music capsule; lyrics toggle and favorite now work with QQ Music; a User Guide is added in Settings, shown in your system language; the lyrics button in the music capsule now uses an icon; missing permissions are guided step by step when enabling the music capsule; improved the earbuds icon in the tri-status badge when headphones are connected |
+| 1.8.0 | The music capsule is upgraded to sit in the status bar above any app, showing up automatically while music plays and hiding again once it is paused; swipe the capsule sideways to change tracks, long-press to pause and hide it; added Traditional Chinese, Korean, Spanish and Bahasa Indonesia; improved the sidebar background rendering; improved the tri-status badge; improved smoothness and performance |
+| 1.7.2 | Long-press a home screen widget to resize it by columns and rows; new "Sidebar icon spacing" in Settings → Sidebar; fixed the home screen shifting by one page after turning off "Show search page", which left the first page blank, put newly added widgets on the second page and made it impossible to swipe back; fixed widgets not showing after being moved to another home screen page; fixed the "Key settings" entry not showing on some full-keyboard devices |
+| 1.7.1 | Fixed the input box still receiving letters after opening an app with a letter shortcut; fixed the home screen stopping between two pages when switching with a trackpad on some devices; letter keys already used by system shortcuts are now marked in orange with a shortcut to clear them in the system settings. Android 17 support, smoother icon and widget moving, faster icon loading and page switching, lower power use |
+| 1.7.0 | Desktop letter shortcuts: assign an app or action to a letter key, with separate short-press and long-press bindings; letter shortcuts already configured in the system appear automatically and open the system settings. New "Lock layout". Update checks can use Gitee or GitHub with a configurable interval, and a new version shows a banner at the bottom of the home screen that opens the notes and download. Settings regrouped by category with better large-screen layouts. Smoother icon and widget moving, faster icon loading and page switching, lower power use. Android 17 support |
+| 1.6.1 | Tapping the music capsule opens a playback panel with progress dragging, favourite, previous / next and a lyrics entry, while a long press pauses or resumes; the panel can sit at the top, centre or bottom; the status bar clock and tri-status badge can be hidden independently; the search bar or the whole search page can be turned off, and the recent-apps count accepts 0 to hide the section; improved the capsule spectrum and album art loading and switching |
+| 1.6.0 | Long-press an empty area of the home screen to add apps or system widgets; icons and widgets can be placed freely, dragged into folders, or dragged to the screen edge to move to an adjacent screen; Manage Categories supports creating, renaming and deleting categories with restore; the App Library can be hidden in Settings; improved display on tablets and other large-screen devices |
+| 1.5.16 | Added a "backup sleep method" for double-tap-to-sleep with accessibility or device-admin schemes; improved how the desktop clock and tri-status badge choose black or white icons on dark wallpapers; fixed the backup method failing to enable and the accessibility prompt still appearing when it is enabled |
+| 1.5.15 | Further reduced power consumption and optimised overall app performance |
+| 1.5.14 | Added a "Sync lock-screen wallpaper" toggle in Settings → Wallpaper; when enabled the lock screen and home wallpaper switch together; improved home-screen scrolling and reduced power use |
+| 1.5.13 | Added wallpaper rotation in Settings (pick multiple photos, interval-based, swipe-up to switch) and a "Show battery percentage" toggle for the tri-status badge; the badge now follows headset, hotspot, power-saving and charging state and adapts its colour to the wallpaper; improved wallpaper rendering and network-type labels |
+| 1.5.12 | Dual-SIM status badge now uses two rows of signal dots (upper row SIM 1, lower row SIM 2); single-SIM layout unchanged; added a 5G / LTE label switch in Settings; improved the accessibility authorization state for double-tap-to-sleep |
+| 1.5.11 | Search now uses native paging like the App Library; batch add / remove home icons (with confirmation) and an auto-add toggle for newly installed apps in Settings; fixed the blank second page with 5+ columns, 5G signal bars and bottom-center alignment |
+| 1.5.10 | Fixed the IME toolbar lingering / flickering after leaving Search or the App Library; search fields now use the native EditText; status-bar Wi-Fi dots and cellular bars follow real signal strength; fixed occasional input loss in the library search |
+| 1.5.9 | Now Playing capsule (album art + spectrum, tap to open player, long-press to pause) with a Settings toggle; home grid column / row counts, sidebar vertical alignment and glass intensity; frosted backdrop reworked with broad UI polish |
+| 1.5.8 | Fixed cloned / multi-user apps (e.g. a second WeChat) not showing up or being searchable |
+| 1.5.6 | Opt-out anonymous usage statistics: first-launch notice, Settings toggle / endpoint / View statistics, turning it off deletes the local ID; bundled zero-dependency stats server; privacy policy rewritten in three languages |
+| 1.5.5 | In-place updates: download progress, cancel, install-permission guidance, private cache + FileProvider, fallback to download page; Atom fallback now derives the APK link too |
+| 1.5.4 | Unified "screen off" wording across the app, docs and release notes (Chinese terminology cleanup) |
+| 1.5.3 | Long-press an empty home area opens Settings directly; the bottom-left Settings and bottom-right Search icons can be hidden (long-press / gestures still work) |
+| 1.5.2 | Search now covers contacts, the web and recent apps, with Enter opening the first result; iOS-style minus in home edit mode; fresh installs start with an empty home screen; JSON settings backup / restore |
+| 1.5.1 | Follow-the-finger search transition; notification badges fixed (persistent notifications excluded, read state persisted); switched to release builds, cutting the APK from 52 MB to ~2 MB |
+| 1.5.0 | Multilingual UI: Chinese / English / Japanese, follows the device language, manual override in Settings; this English README |
+| 1.4.1 | Solid background for the update-source dialog, long URLs wrap, whitespace stripped on save |
+| 1.4.0 | New Updates section: configurable GitHub Releases source, manual / silent auto check, fallback to the official Atom feed |
+| 1.3.9 | Automated releases: pushing a tag builds and publishes the APK via GitHub Actions; CI builds share the local debug signature |
+| 1.3.8 | "About" version is read from package info |
+| 1.3.7 | Search placeholder simplified |
+| 1.3.6 | Removed the search close button; swipe left / up / Back still close |
+| 1.3.5 | Swipe-left to close search, removed the footer hint |
+| 1.3.4 | Swipe right on the home screen opens search (leftmost page only) |
+| 1.3.3 | Split swipe-down: left half for notifications, right half for quick settings |
+| 1.3.2 | Removed swipe-down search; fixed the IME toolbar lingering after closing search |
+| 1.3.1 | App Library split into two exclusive views (cards / A–Z), wider index bar, fixed letter ordering |
+| 1.3.0 | iOS-style A–Z list and index bar in the App Library |
+| 1.2.x | Glass refinements, notification badges, status bar position, Today page retired |
 
 ---
 
-## 八、下载与发行版
+## 8. Downloads and releases
 
-**不想自己编译**：到 [GitHub Releases](https://github.com/d3ja7u/DuoLauncher/releases/latest) 或 [Gitee Releases](https://gitee.com/d3ja7u/DuoLauncher/releases/latest) 下载最新一版的 `DuoLauncher-x.y.z.apk` 安装（两边同步发布，任选其一）。
+**Don't want to build it?** Grab `DuoLauncher-x.y.z.apk` from [GitHub Releases](https://github.com/d3ja7u/DuoLauncher/releases/latest) or [Gitee Releases](https://gitee.com/d3ja7u/DuoLauncher/releases/latest) (both are kept in sync; pick either one).
 
-发版流程：改 `app/build.gradle.kts` 里的 `versionName` / `versionCode` → 提交 → 打 `v*` tag → **GitHub 与 Gitee 两边都推送源码和 tag**，并分别在两个平台创建 Release、上传同一个 APK 包。两端的版本号、更新说明和资产保持一致。
+Release flow: bump `versionName` / `versionCode` in `app/build.gradle.kts` → commit → tag `v*` → **push source and tags to both GitHub and Gitee**, then create a Release and upload the same APK on each platform. Version numbers, release notes and assets stay identical on both.
 
 ```bash
 git tag 2.0
-git push origin main --tags                                     # Gitee（origin）
+git push origin main --tags                                     # Gitee (origin)
 git push https://github.com/d3ja7u/DuoLauncher.git main --tags  # GitHub
 ```
 
-签名说明：正式包用 `assembleRelease` 产出（R8 与资源缩减、非 debuggable）。签名沿用本机 `~/.android/debug.keystore`，与旧版同签名，可直接覆盖安装。
+**Signing**: the release APK is built with `assembleRelease` (R8 + resource shrinking, not debuggable) and signed with the local `~/.android/debug.keystore`, the same signature as older versions, so it can be installed over them.
 
-### 在启动器里检查更新
+### Checking for updates inside the launcher
 
-长按主屏空白处 → **启动器设置** → 系统 tab → **更新与关于**：
+Long-press an empty home area → **Launcher Settings** → System tab → **Updates & About**:
 
-| 项目 | 说明 |
+| Item | Details |
 |---|---|
-| 检查更新 | 立即请求更新源，弹窗显示当前/最新版本号、发布日期、安装说明，可直接**下载并安装** |
-| 自动检查更新 | 回到桌面时静默检查，距上次超过设定间隔才真正发请求（可选 12 / 24 / 48 / 72 小时，默认 24）；发现新版本时在桌面底部显示一条常驻提示，点击即可查看说明并下载安装，点「×」只是本次先不提示 |
-| 更新源 | 二选一：**Gitee（默认）** 或 GitHub，两台服务器返回同一份发布信息；国内访问 Gitee 更稳 |
+| Check for updates | Queries the update source immediately; shows current vs latest version, publish date and release notes, with a single **Download and install** button |
+| Auto-check for updates | Silently checks when you return to the home screen, throttled to the configured interval (12 / 24 / 48 / 72 hours, 24 by default). When a new version is found, a persistent banner appears at the bottom of the home screen — tap it to read the notes and download; the "×" only dismisses it for this run |
+| Update source | Two choices: **Gitee (default)** or GitHub; both servers return the same release info, and Gitee is more stable from China |
 
-**在线下载安装**：点「下载并安装」后，应用把 APK 下载到自己的私有缓存 `cache/updates/`，显示进度、可随时取消；下载完校验包名，再调起系统安装器，由你在系统弹窗里确认安装。首次使用需要允许「安装未知来源应用」——应用会跳到系统设置页，授权后返回自动继续。下载或安装失败会给出原因，可直接重试。APK 不写入公共目录、不需要外部存储权限，只通过 FileProvider 临时授权给安装器；系统安装器仍会按签名校验，签名不一致的包无法覆盖安装。应用不会在后台自动下载或静默安装，每一步都由你点击触发。
+**In-place update**: tapping *Download and install* fetches the APK into the app's private cache (`cache/updates/`), shows progress and lets you cancel. The package name is verified before the system installer is opened, where you confirm the install. On first use you must grant the *Install unknown apps* permission — the app opens the system settings page and resumes automatically when you return. Any download or install failure is reported with a reason and can be retried. The APK never goes to shared storage, needs no storage permission, and is shared with the installer only through a temporary FileProvider grant. The system installer still verifies signing certificates, so a differently signed APK cannot replace the app. Nothing is downloaded or installed silently in the background; every step starts with a tap.
 
-更新源提供 **Gitee（默认）** 和 GitHub 两个选择，两台服务器返回同一份发布。GitHub 匿名 API 每个 IP 每小时只有 60 次，校园网 / 运营商共享出口容易撞限——撞限后会自动交叉回退到另一台官方服务器，还会用 GitHub 官方 `releases.atom` 订阅源兜底（无配额限制，只是少了 APK 大小；订阅源会按项目固定的 `DuoLauncher-<版本>.apk` 命名规则拼出直链，仍能在线下载）；两个源都失败才提示检查网络或更换更新源。检查只需 `INTERNET` 权限，不用登录，客户端不保存任何 token。
+The update source offers two choices: **Gitee (default)** and GitHub; both servers return the same release info. The anonymous GitHub API allows only 60 requests per IP per hour — easy to exhaust on a shared campus or carrier NAT. When that happens the launcher automatically cross-falls back to the other official server, and also uses the official GitHub `releases.atom` feed as a last resort (no quota; it lacks the APK size but derives the direct link from the project's fixed `DuoLauncher-<version>.apk` naming rule, so in-place updates still work). Only if both fail does it ask you to check the connection or switch the update source. Only `INTERNET` is required; no login, no token stored on the device.
 
-版本号按数字段比较，`1.3.10` 会正确识别为比 `1.3.9` 新。
+Versions are compared segment by segment, so `1.3.10` is correctly newer than `1.3.9`.
 
-### 匿名使用统计
+### Anonymous usage statistics
 
-只上报随机匿名 ID、版本号、界面语言、Android API 等级、设备机型名（通用型号，如 Titan 2 Elite）和上报类型；机型不含序列号 / IMEI / Android ID 等唯一标识，也不含任何个人内容；可在「设置 → 系统 → 更新与关于」随时关闭（关闭即删除本机 ID）。细节见 [PRIVACY.md](PRIVACY.md)。
+Only a random anonymous ID, app version, UI language, Android API level, device model name (a generic model such as Titan 2 Elite) and report type are sent — no serial / IMEI / Android ID or other unique identifier, and no personal content. Turn it off any time in Settings → System → Updates & About (which immediately deletes the local ID). See [PRIVACY.md](PRIVACY.md) for details.
 
 ---
 
-## 九、许可
+## 9. License
 
 [GPL v3](LICENSE) © 2026 d3ja7u
 
-本项目基于 GPL v3 协议开源：你可以自由使用、修改和分发，但衍生作品必须以相同协议开源；商用同样允许，但不允许闭源使用。
+This project is licensed under GPL v3: free to use, modify and distribute, as long as derivative works are released under the same license. Commercial use is allowed, but closed-source derivatives are not.
 
 ---
 
-## 十、说明
+## 10. Notes
 
-个人自用项目，按自己的使用习惯长出来的，代码结构以「能改得动」为先，没有做多机型适配与单元测试。欢迎提 Issue 交流思路。
+A personal project that grew out of my own daily use. The code favors "easy to change" over broad device support or unit tests. Issues and ideas are welcome.
 
 
 ---
 
-## 十一、赞助打赏
+## 11. Sponsor
 
-感谢使用 DuoLauncher！如果觉得好用的话，欢迎打赏，多少随意，没有也一样免费使用。
+Thanks for using DuoLauncher! If you find it handy, feel free to tip — any amount is welcome, and the app stays free either way.
 
-- 应用内：设置 → 系统 tab → 底部「赞助打赏」，整页展示收款码；点「存码并打开微信」会把收款码存进相册，再在微信「扫一扫 → 右上角相册」里选 `duo_donate_qr` 即可付款。
-- 或直接扫描下方二维码：
+- In-app: Settings → System tab → **Sponsor** at the bottom — a full-screen tip page. Tap *Save QR code and open WeChat* to store the payment QR in your album, then in WeChat use *Scan → Album* and pick `duo_donate_qr` to pay.
+- Or scan the QR code below directly:
 
-<p align="center"><img src="docs/donate_qr.png" width="220" alt="微信收款码"></p>
+<p align="center"><img src="docs/donate_qr.png" width="220" alt="WeChat QR code"></p>
 
-不想打赏也没关系：在 [GitHub](https://github.com/d3ja7u/DuoLauncher) / [Gitee](https://gitee.com/d3ja7u/DuoLauncher) 给项目点一颗 ⭐ Star，或把 DuoLauncher 推荐给身边有需要的朋友，同样是很大的支持。
+Not into tipping? No problem — dropping a ⭐ Star on [GitHub](https://github.com/d3ja7u/DuoLauncher) / [Gitee](https://gitee.com/d3ja7u/DuoLauncher), or recommending DuoLauncher to friends who might like it, supports the project just as much.
